@@ -8784,6 +8784,7 @@
         let barcode = '';
         let extraBarcodes = [];
         let unitType = 'UN';
+        let unitExplicit = false; // [FIX importação] true só quando a unidade veio da lista (não troca KG por UN à toa)
         let ncm = '';
         let cfop = '';
         let csosn = '';
@@ -8833,6 +8834,7 @@
             else if (role === 'cfop') cfop = String(val).replace(/\D/g, '').slice(0, 4);
             else if (role === 'csosn') csosn = String(val).replace(/\D/g, '').slice(0, 4);
             else if (role === 'unit_type') {
+              unitExplicit = true;
               const uRaw = String(val || '').trim().toUpperCase();
               if (uRaw.includes('QUILO') || uRaw === 'KG') unitType = 'KG';
               else if (uRaw.includes('PACOTE') || uRaw.includes('UNID')) unitType = 'UN';
@@ -8876,6 +8878,7 @@
               ncm = digitsOnly;
             } else if (/^(un|kg|g|l|ml|m|pc|pct|cx|fd|dp|par)$/i.test(part.trim())) {
               unitType = normalizeBulkUnit(part);
+              unitExplicit = true;
             } else if (/^(icms|st|isento|tributado)$/i.test(part)) {
               // ignore tax regime
             } else if (categories.includes(part) && part !== "Todos") {
@@ -8904,7 +8907,7 @@
         if (!name || (/^(produto|descrição|item|nome)$/i.test(name) && price === null)) return;
         const foundWeight = weights.find(w => w !== "Sem peso/medida" && name.toLowerCase().includes(w.toLowerCase()));
         if (foundWeight) weight = foundWeight;
-        if (unitType === 'UN' && /\b(GRANEL|AVULSO)\b/i.test(name)) unitType = 'KG';
+        if (unitType === 'UN' && /\b(GRANEL|AVULSO)\b/i.test(name)) { unitType = 'KG'; unitExplicit = true; }
         const isGranelRow = (unitType === 'KG' || /\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(name));
         if (document.getElementById('bulk-granel-pdv-only')?.checked && isGranelRow) {
           showInCatalog = false;
@@ -8935,6 +8938,7 @@
           barcode,
           extraBarcodes,
           unitType,
+          unitExplicit,
           ncm,
           cfop,
           csosn,
@@ -8990,6 +8994,33 @@
       renderBulkPreview();
     }
 
+    // [FIX importação] Decide o status de cada linha do lote num lugar só.
+    // A tela de conferência e a gravação usam esta MESMA função, então mostram e fazem a mesma coisa.
+    // _batchDupOf = linha repetida de outra linha marcada da mesma lista (será ignorada).
+    // _dupId = produto que já existe no cadastro (por código de barras, PLU ou nome).
+    function computeBulkRowStatus() {
+      const seen = [];
+      bulkRows.forEach((r, idx) => {
+        r._batchDupOf = null;
+        const bKey = normalizeBarcodeKey(r.barcode);
+        const pluKey = String(r.internalCode || '').trim().toLowerCase();
+        const nKey = normalizeProductNameKey(r.name);
+        if (r.checked) {
+          const prev = seen.find(s =>
+            (bKey && s.bKey === bKey) ||
+            (pluKey && s.pluKey === pluKey) ||
+            (nKey && s.nKey === nKey && !(bKey && s.bKey && s.bKey !== bKey))
+          );
+          if (prev) r._batchDupOf = prev.idx;
+          else seen.push({ idx, bKey, pluKey, nKey });
+        }
+        const dup = findDuplicateProduct(r.name, r.barcode, null, r.internalCode);
+        r._dupId = dup ? dup.match.id : null;
+        r._dupReason = dup ? dup.reason : null;
+        r._similarMatch = !dup ? findSimilarExistingProduct(r.name) : null;
+      });
+    }
+
     function renderBulkPreview() {
       const wrap = document.getElementById('bulk-preview-wrap');
       const list = document.getElementById('bulk-preview-list');
@@ -9001,22 +9032,25 @@
       }
       wrap.classList.remove('hidden');
       const dupMode = document.getElementById('bulk-duplicate-mode')?.value || 'update';
+      computeBulkRowStatus();
       let newCount = 0;
       let dupCount = 0;
+      let batchDupCount = 0;
       bulkRows.forEach(r => {
-        const dup = findDuplicateProduct(r.name, r.barcode, null, r.internalCode);
-        r._dupId = dup ? dup.match.id : null;
-        r._dupReason = dup ? dup.reason : null;
-        r._similarMatch = !dup ? findSimilarExistingProduct(r.name) : null;
-        if (dup) dupCount++; else newCount++;
+        if (r._batchDupOf !== null) batchDupCount++;
+        else if (r._dupId) dupCount++;
+        else newCount++;
       });
-      const activeCount = bulkRows.filter(r => r.checked && !(dupMode === 'skip' && r._dupId)).length;
-      count.textContent = `${activeCount} a processar (${newCount} novos • ${dupCount} já cadastrados)`;
+      const activeCount = bulkRows.filter(r => r.checked && r._batchDupOf === null && !(dupMode === 'skip' && r._dupId)).length;
+      count.textContent = `${activeCount} a processar (${newCount} novos • ${dupCount} já cadastrados${batchDupCount ? ` • ${batchDupCount} repetidos na lista` : ''})`;
       const validCats = categories.filter(c => c !== "Todos");
       list.innerHTML = bulkRows.map((r, i) => {
         const isDup = !!r._dupId;
-        const skipped = isDup && dupMode === 'skip';
-        const statusBadge = isDup
+        const isBatchDup = r._batchDupOf !== null;
+        const skipped = isBatchDup || (isDup && dupMode === 'skip');
+        const statusBadge = isBatchDup
+          ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">🔁 Repetido na lista (igual à linha ${r._batchDupOf + 1}) — será ignorado</span>`
+          : isDup
           ? (skipped ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">⏭️ Pular (já existe)</span>` : `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">🔄 Atualizar existente</span>`)
           : `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">🆕 Novo</span>`;
         const metaParts = [];
@@ -9079,18 +9113,26 @@
       const toInsertMeta = [];
       const toUpdate = [];
       const batchIndexToSavedId = {};
+      let skippedRepeats = 0;
+      let pausedNoPrice = 0;
+
+      // [FIX importação] mesma regra da tela de conferência (inclui PLU e repetidos na lista)
+      computeBulkRowStatus();
 
       selected.forEach(r => {
         const origIdx = bulkRows.indexOf(r);
-        const dup = findDuplicateProduct(r.name, r.barcode);
+        if (r._batchDupOf !== null) { skippedRepeats++; return; }
+        const dupId = r._dupId;
         const autoZero = !!storeConfig.autoPauseZeroStock && r.stockQty !== null && r.stockQty !== undefined && Number(r.stockQty) <= 0;
-        const shouldPause = pauseAllImported || ((pauseZeroStock || !!storeConfig.autoPauseZeroStock) && r.stockQty !== null && r.stockQty !== undefined && Number(r.stockQty) <= 0);
-        if (dup) {
+        let shouldPause = pauseAllImported || ((pauseZeroStock || !!storeConfig.autoPauseZeroStock) && r.stockQty !== null && r.stockQty !== undefined && Number(r.stockQty) <= 0);
+        if (dupId) {
           if (dupMode === 'update') {
-            toUpdate.push({ id: dup.match.id, row: r, origIdx, shouldPause });
-            batchIndexToSavedId[origIdx] = dup.match.id;
+            toUpdate.push({ id: dupId, row: r, origIdx, shouldPause });
+            batchIndexToSavedId[origIdx] = dupId;
           }
         } else {
+          // [FIX importação] produto NOVO sem preço entra pausado (não aparece na vitrine a R$ 0,00)
+          if (!(r.price > 0) && !shouldPause) { shouldPause = true; pausedNoPrice++; }
           const payload = {
             store_id: currentStoreId,
             name: r.name.trim(),
@@ -9114,7 +9156,7 @@
             parent_product_id: (r.parentLink && r.parentLink.type === 'existing') ? r.parentLink.id : null,
             conversion_factor: (r.parentLink && r.parentLink.kg) ? r.parentLink.kg : null,
             active: shouldPause ? false : true,
-            auto_paused_zero_stock: (!pauseAllImported && autoZero) ? true : false,
+            auto_paused_zero_stock: (!pauseAllImported && autoZero && r.price > 0) ? true : false,
             brand: r.brand || "Sem Marca",
             weight: r.weight || "Sem peso/medida",
             image_url: "",
@@ -9131,6 +9173,7 @@
       }
 
       let insertedCount = 0;
+      let importError = null;
       const costUpserts = [];
       const deferredParentLinks = [];
 
@@ -9139,8 +9182,9 @@
         const metaBatch = toInsertMeta.slice(i, i + 100);
         const { data, error } = await sb.from('products').insert(batch).select('*');
         if (error) {
-          showToast("⚠️ Erro ao importar! Verifique se o SQL da Etapa 2 foi rodado no Supabase.");
-          return;
+          // [FIX importação] não abandona: guarda custos/vínculos do que já foi salvo e avisa no final
+          importError = error;
+          break;
         }
         if (data) {
           insertedCount += data.length;
@@ -9185,16 +9229,29 @@
 
       let updatedCount = 0;
       for (const item of toUpdate) {
+        if (importError) break;
         const r = item.row;
-        const patch = {
-          price: r.price || 0,
-          barcode: r.barcode || null,
-          ncm: r.ncm || null,
-          stock_qty: r.stockQty !== undefined ? r.stockQty : null
-        };
+        const localBefore = products.find(p => p.id === item.id);
+        // [FIX importação] só atualiza o que VEIO preenchido na lista. Coluna vazia/ausente NÃO apaga o que já existe.
+        const patch = {};
+        if (r.price > 0) patch.price = r.price;
+        if (r.ncm) patch.ncm = r.ncm;
+        if (r.stockQty !== null && r.stockQty !== undefined) patch.stock_qty = r.stockQty;
+        // Código de barras: nunca apaga o atual. Se vier um diferente, guarda como código extra.
+        const newB = normalizeBarcodeKey(r.barcode);
+        const oldB = normalizeBarcodeKey(localBefore?.barcode);
+        const oldExtras = (localBefore?.extraBarcodes || []).map(normalizeBarcodeKey).filter(Boolean);
+        const extrasSet = new Set(oldExtras);
+        (r.extraBarcodes || []).forEach(x => { const k = normalizeBarcodeKey(x); if (k) extrasSet.add(k); });
+        if (newB) {
+          if (!oldB) patch.barcode = newB;
+          else if (newB !== oldB) extrasSet.add(newB);
+        }
+        extrasSet.delete(patch.barcode || oldB);
+        const newExtras = [...extrasSet];
+        if (newExtras.length !== oldExtras.length || newExtras.some(x => !oldExtras.includes(x))) patch.extra_barcodes = newExtras;
         if (r.internalCode) patch.internal_code = r.internalCode;
-        if (r.unitType) patch.unit_type = r.unitType;
-        if (r.extraBarcodes && r.extraBarcodes.length) patch.extra_barcodes = r.extraBarcodes;
+        if (r.unitType && r.unitExplicit) patch.unit_type = r.unitType;
         if (r.cfop) patch.cfop = r.cfop;
         if (r.csosn) patch.csosn = r.csosn;
         if (r.minStock !== null && r.minStock !== undefined) patch.min_stock = r.minStock;
@@ -9209,7 +9266,6 @@
         } else if (r.parentLink && r.parentLink.type === 'batch') {
           deferredParentLinks.push({ childId: item.id, parentBatchIdx: r.parentLink.batchIdx, kg: r.parentLink.kg });
         }
-        const localBefore = products.find(p => p.id === item.id);
         if ((pauseZeroStock || storeConfig.autoPauseZeroStock) && r.stockQty !== null && r.stockQty !== undefined) {
           if (Number(r.stockQty) <= 0) {
             if (!localBefore || localBefore.active !== false) {
@@ -9221,7 +9277,10 @@
             patch.auto_paused_zero_stock = false;
           }
         }
-        const { error: upErr } = await sb.from('products').update(patch).eq('id', item.id);
+        let upErr = null;
+        if (Object.keys(patch).length > 0) {
+          ({ error: upErr } = await sb.from('products').update(patch).eq('id', item.id));
+        }
         if (!upErr) {
           updatedCount++;
           if (r.costPrice != null && !isNaN(r.costPrice)) {
@@ -9229,10 +9288,14 @@
           }
           const local = products.find(p => p.id === item.id);
           if (local) {
-            local.price = patch.price;
+            if (patch.price !== undefined) local.price = patch.price;
             if (patch.barcode) local.barcode = patch.barcode;
             if (patch.ncm) local.ncm = patch.ncm;
-            if (patch.stock_qty !== null) local.stockQty = patch.stock_qty;
+            if (patch.stock_qty !== undefined) local.stockQty = patch.stock_qty;
+            if (patch.cfop) local.cfop = patch.cfop;
+            if (patch.csosn) local.csosn = patch.csosn;
+            if (patch.min_stock !== undefined) local.minStock = patch.min_stock;
+            if (patch.expiry_date) local.expiryDate = patch.expiry_date;
             if (patch.internal_code) local.internalCode = patch.internal_code;
             if (patch.unit_type) local.unitType = patch.unit_type;
             if (patch.extra_barcodes) local.extraBarcodes = patch.extra_barcodes;
@@ -9266,10 +9329,20 @@
 
       filterProducts();
       renderManagerProducts();
+      if (importError) {
+        // [FIX importação] janela continua aberta; o que já foi salvo agora aparece como "já cadastrado"
+        renderBulkPreview();
+        showToast(`⚠️ A importação parou no meio. ${insertedCount} novo(s) já foram salvos, o resto NÃO. Confira a lista e clique em importar de novo (os já salvos não vão duplicar).`);
+        return;
+      }
       closeBulkModal();
       document.getElementById('bulk-textarea').value = '';
       bulkRows = [];
-      showToast(`✅ ${insertedCount} novo(s) importado(s) e ${updatedCount} atualizado(s)!${costUpserts.length ? ` (${costUpserts.length} custos 🔒 salvos)` : ''}`);
+      const extras = [];
+      if (costUpserts.length) extras.push(`${costUpserts.length} custos 🔒 salvos`);
+      if (skippedRepeats) extras.push(`${skippedRepeats} repetido(s) na lista ignorado(s)`);
+      if (pausedNoPrice) extras.push(`${pausedNoPrice} sem preço entraram pausados`);
+      showToast(`✅ ${insertedCount} novo(s) importado(s) e ${updatedCount} atualizado(s)!${extras.length ? ` (${extras.join(' • ')})` : ''}`);
     }
 
     function exportJSON() {
