@@ -11424,10 +11424,11 @@
     return `<section class="bk-panel"><div class="bk-label">Categorias da planilha</div><p class="bk-hint">Cada sistema chama as categorias de um jeito. Escolha onde cada uma entra na sua loja.</p>
       <div class="bk-cols">${list.map(([k,v],i)=>{ const sel=B.catMap[k]||""; const nova=titleCase(v.raw)+"|||Geral";
         return `<div class="bk-col ${sel?"on":""}"><div class="h"><span>${esc(k)}</span><small>${v.n} produto${v.n>1?"s":""}</small></div><select id="bk-cm-${i}" data-bkcat="${esc(k)}">${pairOptions(sel,(!storePairs().some(p=>p.v===nova)&&sel!==nova)?`<option value="${esc(nova)}">➕ Criar categoria "${esc(titleCase(v.raw))}"</option>`:"")}</select>${vNewCat("cm:"+k)}</div>`; }).join("")}</div></section>`; }
-  function vBulk(){ const sp=B.rows.filter(r=>willCreate(r)&&!(r.price>0)&&r.cost>0).length, sc=B.rows.filter(r=>willCreate(r)&&!r.cat).length; if(!sp&&!sc&&!B.msg)return "";
+  function vBulk(){ const sp=B.rows.filter(r=>willCreate(r)&&!(r.price>0)&&r.cost>0).length, sc=B.rows.filter(r=>willCreate(r)&&!r.cat).length; const tk=B.bulk.twk||"brand", tl=pickList(tk);
     return `<div class="bk-bulk"><h4>⚡ Completar de uma vez</h4>
       ${sp?`<div class="r">💲 <strong>${sp}</strong> sem preço de venda, mas com custo. Preço = custo + <input type="number" id="bk-mg" data-bkb="margem" value="${B.bulk.margem}" min="0" max="500" style="width:70px">% <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-ar" data-bkb="arred" ${B.bulk.arred?"checked":""}>terminar em ,90</label><button class="bk-btn sm pri" data-bk="margem">Calcular preços</button></div>`:""}
       ${sc?`<div class="r">🏷️ <strong>${sc}</strong> sem categoria. Colocar em <select id="bk-bc" data-bkb="pair">${pairOptions(B.bulk.pair)}</select><button class="bk-btn sm pri" data-bk="categoria">Aplicar</button></div>${vNewCat("bulk")}`:""}
+      <div class="r">🔁 Produtos com <input type="text" id="bk-tw" data-bkb="tw" value="${esc(B.bulk.tw||"")}" placeholder="palavra, ex: SUPREME" style="width:150px"> no nome: colocar <select id="bk-twk" data-bkb="twk"><option value="brand" ${tk==="brand"?"selected":""}>a marca</option><option value="supplier" ${tk==="supplier"?"selected":""}>o fornecedor</option></select> <input type="text" id="bk-tv" data-bkb="tv" list="bk-twl" value="${esc(B.bulk.tv||"")}" placeholder="escolha ou digite" style="width:150px"><datalist id="bk-twl">${tl.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><button class="bk-btn sm pri" data-bk="trocar">Aplicar</button></div>
       ${B.msg?`<div class="bk-toast">${esc(B.msg)}</div>`:""}</div>`; }
   function vOpts(){ const has={neg:B.rows.some(r=>r.qty!=null&&r.qty<0)}, o=B.opts, it=[];
     if(has.neg)it.push(`<label class="bk-opt"><input type="checkbox" data-bkopt="zeroNeg" ${o.zeroNeg?"checked":""}><span><span class="bk-why">apareceu porque há estoque negativo</span><strong>Trocar estoque negativo por 0</strong></span></label>`);
@@ -11444,11 +11445,20 @@
       ${vBulk()}${vOpts()}</section>
       ${list.map(({r,i})=>vItem(r,i)).join("")||`<div class="bk-keep" style="text-align:center;padding:16px">Nada aqui.</div>`}
       ${all.length>B.limit?`<button class="bk-btn" data-bk="mais" style="align-self:center">Mostrar mais (faltam ${all.length-B.limit})</button>`:""}`; }
+  // [marca-forn-v1] listas de marcas e fornecedores (loja + planilha + criados agora)
+  function pickList(k){ const m=new Map(), add=x=>{ const v=String(x||"").trim(); if(v&&!m.has(normLabelKey(v)))m.set(normLabelKey(v),v); };
+    if(k==="brand"){ (brands||[]).forEach(add); B.rows.forEach(r=>{ if(r.brand)add(brandOf(r.brand)); }); (B.xBrands||[]).forEach(add); }
+    else { Object.values(productCostsMap||{}).forEach(c=>add(c.supplier)); B.rows.forEach(r=>add(r.supplier)); (B.xSups||[]).forEach(add); }
+    return [...m.values()].sort((a,b)=>a.localeCompare(b,"pt-BR")); }
+  function vPick(r,i,k){ const isB=k==="brand", cur=isB?(r.brand?brandOf(r.brand):"Sem Marca"):String(r.supplier||"").trim(), L=pickList(k);
+    if(cur&&!L.includes(cur))L.push(cur);
+    if(B.pickNew===k+":"+i) return `<label class="bk-f"><span>${isB?"Marca nova":"Fornecedor novo"}</span><span style="display:flex;gap:6px"><input type="text" id="bk-pk-in" data-pk="${k}:${i}" maxlength="40" placeholder="${isB?"ex: PremieR":"ex: Distribuidora X"}" style="flex:1;min-width:0"><button type="button" class="bk-btn sm pri" data-bk="pkOk">OK</button><button type="button" class="bk-btn sm" data-bk="pkX" aria-label="Cancelar">✕</button></span></label>`;
+    return `<label class="bk-f"><span>${isB?"Marca":"Fornecedor (só você vê)"}</span><select id="bk-${k}-${i}" data-bkfield="${k}" data-i="${i}">${isB?"":`<option value="">— Sem fornecedor —</option>`}${L.map(n=>`<option value="${esc(n)}" ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}<option value="__pk__">${isB?"+ Nova marca…":"+ Novo fornecedor…"}</option></select></label>`; }
   function vFields(r,i){ const F=(l,k,v,req,ph,mode)=>`<label class="bk-f ${req?"req":""} ${!v&&k!=="brand"?"miss":""}"><span>${l}</span><input type="text" id="bk-${k}-${i}" data-bkfield="${k}" data-i="${i}" value="${esc(v)}" placeholder="${ph}" inputmode="${mode||"text"}"></label>`;
     const pv=r.cat?r.cat+"|||"+(r.sub||"Geral"):"";
     return `<div class="bk-fields">${F("Preço de venda","price",r.price>0?br2(r.price):"",true,"0,00","decimal")}${F("Preço de custo","cost",r.cost!=null?br2(r.cost):"",false,"0,00","decimal")}
       <label class="bk-f wide req ${r.cat?"":"miss"}"><span>Categoria › Subcategoria</span><select id="bk-cat-${i}" data-bkfield="pair" data-i="${i}">${pairOptions(pv)}</select></label>${vNewCat("row:"+i)}
-      ${F("Estoque","qty",r.qty!=null?qtd(stockOf(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${F("Marca","brand",r.brand,false,"Sem Marca")}
+      ${F("Estoque","qty",r.qty!=null?qtd(stockOf(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
       <label class="bk-f"><span>Unidade</span><select id="bk-unit-${i}" data-bkfield="unit" data-i="${i}">${["UN","KG","G","L","ML","M","PC","PCT","CX","FD","DP","PAR"].map(u=>`<option ${u===r.unit?"selected":""}>${u}</option>`).join("")}</select></label></div>`; }
   function parentOptions(r){ const n=normName(r.name), cur=r.parentRef; const val=cur?(cur.id!=null?"E:"+cur.id:"L:"+cur.line):"";
     const bat=B.rows.filter(x=>x!==r&&(willCreate(x)||x.status==="exi")&&((x.pq||1)>(r.pq||1)||weightOf(x.name)>=2000)).map(x=>({v:"L:"+x.line,t:"🆕 "+x.name+" (desta lista)",s:dice(n,normName(x.name))}));
@@ -11515,19 +11525,32 @@
     else if(a==="vitAll"||a==="vitNone"){ B.rows.forEach(r=>{ if(willCreate(r))r.vitrine=(a==="vitAll"); }); keep(render); }
     else if(a==="ncOk"){ applyNewCat(); keep(render); }
     else if(a==="ncX"){ B.newCat=null; keep(render); }
+    else if(a==="pkOk"){ const inp=$("bk-pk-in"), [k,i]=String(inp&&inp.dataset.pk||"").split(":"); let v=String(inp&&inp.value||"").trim().replace(/\s+/g," ");
+      if(v){ const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=ex||v; if(k==="brand"){ (B.xBrands=B.xBrands||[]).push(v); B.rows[+i].brand=v; } else { (B.xSups=B.xSups||[]).push(v); B.rows[+i].supplier=v; } }
+      B.pickNew=null; keep(render); }
+    else if(a==="pkX"){ B.pickNew=null; keep(render); }
+    else if(a==="trocar"){ const w=normName(B.bulk.tw||""), k=B.bulk.twk||"brand"; let v=String(B.bulk.tv||"").trim().replace(/\s+/g," ");
+      if(!w||!v){ B.msg="Escreva a palavra do nome e a marca/fornecedor."; keep(render); return; }
+      const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=ex||v; let n=0;
+      B.rows.forEach(r=>{ if(normName(r.name).split(" ").join(" ").includes(w)){ if(k==="brand")r.brand=v; else r.supplier=v; n++; } });
+      if(k==="brand")(B.xBrands=B.xBrands||[]).push(v); else (B.xSups=B.xSups||[]).push(v);
+      B.msg=`✅ ${k==="brand"?"Marca":"Fornecedor"} "${v}" ${k==="brand"?"colocada":"colocado"} em ${n} produto(s) com "${String(B.bulk.tw).trim()}" no nome.`; keep(render); }
     else if(a==="verduv"){ B.step=2; B.filter="duv"; render(); } else if(a==="verfalta"){ B.step=2; B.filter="falta"; render(); }
   });
   let tmr=null;
-  document.addEventListener("keydown",ev=>{ const t=ev.target; if(ev.key==="Enter"&&t&&(t.id==="bk-nc-cat"||t.id==="bk-nc-sub")){ ev.preventDefault(); applyNewCat(); keep(render); } });
+  document.addEventListener("keydown",ev=>{ const t=ev.target; if(ev.key==="Enter"&&t&&t.id==="bk-pk-in"){ ev.preventDefault(); const b=document.querySelector('#bk2-modal [data-bk="pkOk"]'); if(b)b.click(); return; } if(ev.key==="Enter"&&t&&(t.id==="bk-nc-cat"||t.id==="bk-nc-sub")){ ev.preventDefault(); applyNewCat(); keep(render); } });
   document.addEventListener("input",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
     if(t.id==="bk-txt"){ B.text=t.value; clearTimeout(tmr); tmr=setTimeout(()=>{ const pos=t.selectionStart; loadTable(tableFromText(B.text),""); const nt=$("bk-txt"); if(nt){nt.focus(); try{nt.setSelectionRange(pos,pos);}catch(_){}} },600); }
     if(t.dataset.bkb&&t.value!=="__new__"){ B.bulk[t.dataset.bkb]=t.type==="checkbox"?t.checked:t.value; } });
   document.addEventListener("change",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
+    if(t.id==="bk-twk"){ B.bulk.twk=t.value; keep(render); return; }
     if(t.dataset.bkmap!==undefined){ const i=+t.dataset.bkmap, v=t.value; if(v)B.map=B.map.map((m,j)=>j!==i&&m===v?"":m); B.map[i]=v; buildRows(); keep(render); return; }
     if(t.value==="__new__"){ B.newCat=t.dataset.bkcat!==undefined?"cm:"+t.dataset.bkcat:(t.dataset.bkb?"bulk":"row:"+t.dataset.i); t.value=""; keep(render); setTimeout(()=>{const c=document.getElementById("bk-nc-cat"); if(c)c.focus();},30); return; }
     if(t.dataset.bkcat!==undefined){ B.catMap[t.dataset.bkcat]=t.value; buildRows(); keep(render); return; }
     if(t.id==="bk-hdr"){ B.det.header=t.checked; if(t.checked){ B.map=autoMap(B.table).map; } buildRows(); keep(render); return; }
     if(t.dataset.bkfield){ const r=B.rows[+t.dataset.i], k=t.dataset.bkfield, v=t.value;
+      if(v==="__pk__"){ B.pickNew=k+":"+t.dataset.i; keep(render); setTimeout(()=>{ const c=document.getElementById("bk-pk-in"); if(c)c.focus(); },30); return; }
+      if(k==="supplier"){ r.supplier=v; return; }
       if(k==="price"){r.price=num(v);r.priceAuto=false;} else if(k==="cost")r.cost=num(v); else if(k==="qty"){r.qty=num(v);r.qtyNeg=null;} else if(k==="barcode")r.barcode=digits(v); else if(k==="ncm")r.ncm=digits(v).slice(0,8); else if(k==="brand")r.brand=v; else if(k==="unit"){r.unit=v;r.unitRaw="";}
       else if(k==="cq"||k==="pqn"){ const f=num(v); r[k]=f>0?f:null; if(isGranel(r))r.cq=1; r.factor=(r.cq>0&&r.pqn>0)?r2(r.pqn/r.cq):null; r.parentAuto=false; }
       else if(k==="parent"){ r.parentAuto=false; if(!v){r.parentRef=null;r.factor=null;} else { const [t,id]=[v.slice(0,1),v.slice(2)];
