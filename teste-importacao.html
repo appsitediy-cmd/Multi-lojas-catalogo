@@ -2484,6 +2484,19 @@
       ], () => !!window.Html5Qrcode);
     }
 
+    // [pag-v1] Busca em páginas de 1.000 (o servidor entrega no máximo 1.000 linhas por vez)
+    async function fetchAllRows(makeQuery, pageSize = 1000, maxRows = 50000) {
+      let all = [];
+      for (let from = 0; from < maxRows; from += pageSize) {
+        const res = await makeQuery().range(from, from + pageSize - 1);
+        if (res && res.error) return { data: all.length ? all : null, error: res.error };
+        const rows = (res && res.data) || [];
+        all = all.concat(rows);
+        if (rows.length < pageSize) break;
+      }
+      return { data: all, error: null };
+    }
+
     async function fetchWithRetry(fn, attempts = 3, timeoutMs = 25000) {
       let lastErr = null;
       for (let i = 0; i < attempts; i++) {
@@ -2506,8 +2519,9 @@
 
     function saveStoreLocalCache(storeObj, prodArr) {
       try {
-        const slimProds = (prodArr || []).slice(0, 800);
-        localStorage.setItem(getStoreCacheKey(), JSON.stringify({ ts: Date.now(), store: storeObj, products: slimProds }));
+        const slimProds = (prodArr || []).slice(0, 6000);
+        try { localStorage.setItem(getStoreCacheKey(), JSON.stringify({ ts: Date.now(), store: storeObj, products: slimProds })); }
+        catch (eBig) { localStorage.setItem(getStoreCacheKey(), JSON.stringify({ ts: Date.now(), store: storeObj, products: slimProds.slice(0, 1500) })); }
       } catch (e) {
         // Se estourar o limite do navegador, remove o cache antigo em vez de salvar produtos sem foto
         try { localStorage.removeItem(getStoreCacheKey()); } catch (e2) {}
@@ -2632,7 +2646,7 @@
 
         // 3. Busca todos os produtos com retry automático (suporta >1000 itens se necessário)
         const { data: prodList, error: prodErr } = await fetchWithRetry(() =>
-          sb.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(2000), 3
+          fetchAllRows(() => sb.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('id', { ascending: false })), 3, 60000
         );
 
         if (!prodErr && Array.isArray(prodList)) {
@@ -3850,7 +3864,7 @@
         const { data: existingSt } = await sb.from('stores').select('*').eq('slug', storeSlug).maybeSingle();
         if (existingSt) {
           hydrateStoreState(existingSt);
-          const { data: pList } = await sb.from('products').select('*').eq('store_id', existingSt.id).order('created_at', { ascending: false }).limit(2000);
+          const { data: pList } = await fetchAllRows(() => sb.from('products').select('*').eq('store_id', existingSt.id).order('created_at', { ascending: false }).order('id', { ascending: false }));
           if (Array.isArray(pList)) products = mapDbProducts(pList);
         }
       }
@@ -4626,7 +4640,11 @@
       }
 
       empty.classList.add('hidden');
-      grid.innerHTML = displayCards.map(card => {
+      // [pag-v1] mostra aos poucos (lojas com milhares de produtos não travam o celular)
+      const __vSig = displayCards.length + '|' + (displayCards[0] ? (displayCards[0].groupKey || displayCards[0].items[0].id) : '');
+      if (window.__vitSig !== __vSig) { window.__vitSig = __vSig; window.__vitLimit = 120; }
+      const __vShown = displayCards.slice(0, window.__vitLimit || 120), __vFalta = displayCards.length - __vShown.length;
+      grid.innerHTML = __vShown.map(card => {
         const isGroup = card.items.length > 1;
         let p = card.items[0];
         if (isGroup && card.groupKey) {
@@ -4750,7 +4768,7 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + (__vFalta > 0 ? `<div class="col-span-full flex justify-center py-4"><button type="button" onclick="window.__vitLimit=(window.__vitLimit||120)+120;filterProducts()" class="bg-white border border-slate-300 text-slate-800 font-black text-sm rounded-full px-6 py-3 shadow-sm">Ver mais produtos (${__vFalta})</button></div>` : '');
     }
 
     function addToCart(productId) {
@@ -6025,7 +6043,7 @@
       productCostsMap = {};
       if (!sb || !currentStoreId || !currentUser) return;
       try {
-        const { data, error } = await sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', currentStoreId);
+        const { data, error } = await fetchAllRows(() => sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', currentStoreId).order('product_id'));
         if (!error && Array.isArray(data)) {
           data.forEach(c => {
             productCostsMap[String(c.product_id)] = {
@@ -7006,7 +7024,11 @@
         return;
       }
 
-      list.innerHTML = filtered.map(p => {
+      // [pag-v1] lista aos poucos: a busca procura em todos, a tela mostra 150 por vez
+      const __mSig = filtered.length + '|' + (filtered[0] ? filtered[0].id : '');
+      if (window.__mgrSig !== __mSig) { window.__mgrSig = __mSig; window.__mgrLimit = 150; }
+      const __mShown = filtered.slice(0, window.__mgrLimit || 150), __mFalta = filtered.length - __mShown.length;
+      list.innerHTML = __mShown.map(p => {
         const isActive = p.active !== false;
         const flashItem = typeof getFlashItemForProduct === 'function' ? getFlashItemForProduct(p) : null;
         const flashStyle = flashItem && typeof getFlashBadgeStyle === 'function' ? getFlashBadgeStyle() : null;
@@ -7059,7 +7081,7 @@
             <button onclick="deleteProduct(${p.id})" class="btn-pill-white btn-pill-danger px-2.5 py-1.5 text-xs shrink-0 py-1.5 px-1 rounded-xl text-xs font-bold transition" title="Excluir">🗑️</button>
           </div>
         </div>
-      `; }).join('');
+      `; }).join('') + (__mFalta > 0 ? `<div class="flex justify-center py-3"><button type="button" onclick="window.__mgrLimit=(window.__mgrLimit||150)+300;renderManagerProducts()" class="btn-pill-white px-5 py-2.5 text-xs font-black">Mostrar mais ${Math.min(300, __mFalta)} (faltam ${__mFalta}) · ou use a busca</button></div>` : '');
     }
 
     async function toggleProductActive(id) {
@@ -7815,7 +7837,7 @@
         const { data: siblings } = await sb.from('stores').select('id').eq('owner_id', currentStoreOwnerId).neq('id', currentStoreId);
         if (!Array.isArray(siblings) || !siblings.length) return 0;
         const sibIds = siblings.map(s => s.id);
-        const { data: sibProds } = await sb.from('products').select('id,store_id,name,barcode,internal_code').in('store_id', sibIds);
+        const { data: sibProds } = await fetchAllRows(() => sb.from('products').select('id,store_id,name,barcode,internal_code').in('store_id', sibIds).order('id'));
         if (!Array.isArray(sibProds) || !sibProds.length) return 0;
 
         const bKey = normalizeBarcodeKey(localProd.barcode);
@@ -7894,8 +7916,8 @@
       try {
         const [{ data: srcStore }, { data: srcProds }, { data: srcCosts }] = await Promise.all([
           sb.from('stores').select('categories,subcategories,brands,weights').eq('id', srcStoreId).maybeSingle(),
-          sb.from('products').select('*').eq('store_id', srcStoreId),
-          sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', srcStoreId)
+          fetchAllRows(() => sb.from('products').select('*').eq('store_id', srcStoreId).order('id')),
+          fetchAllRows(() => sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', srcStoreId).order('product_id'))
         ]);
         if (!Array.isArray(srcProds) || !srcProds.length) {
           showToast('⚠️ A loja selecionada não tem produtos para clonar.');
@@ -11530,6 +11552,623 @@
   window.__bk2={B,loadTable,loadText:t=>{B.text=t;loadTable(tableFromText(t),"");},render};
 })();
 </script>
+
+<style id="gestor-visual-v2">
+/* ===== Etapa 1: visual sóbrio do Painel Gestor (só aparência; nenhuma função muda) ===== */
+body.gv2 #manager-view{max-width:1200px}
+/* seções: brancas, borda fina cinza, título escuro */
+body.gv2 #mgr-sec-1,body.gv2 #mgr-sec-2,body.gv2 #mgr-sec-3,body.gv2 #mgr-sec-4{background:#fff!important;border:1px solid #E2E8F0!important;box-shadow:0 1px 2px rgba(15,23,42,.05);border-radius:16px!important}
+body.gv2 #mgr-sec-1>button>span:first-child,body.gv2 #mgr-sec-2>button>span:first-child,body.gv2 #mgr-sec-3>button>span:first-child,body.gv2 #manager-product-count{color:#0F172A!important;letter-spacing:.04em}
+body.gv2 #mgr-sec-arrow-1,body.gv2 #mgr-sec-arrow-2,body.gv2 #mgr-sec-arrow-3,body.gv2 #mgr-sec-arrow-4{color:#64748B!important}
+body.gv2 #mgr-sec-1>button:hover,body.gv2 #mgr-sec-2>button:hover,body.gv2 #mgr-sec-3>button:hover,body.gv2 #mgr-sec-4>div:first-child:hover{background:#F8FAFC!important}
+/* caixinhas internas coloridas (promoção, retirar na loja, atacado, link, foto rápida): fundo neutro, só o título mantém a cor */
+body.gv2 #manager-view .bg-\[\#FDF2F8\],body.gv2 #manager-view .bg-emerald-50\/80,body.gv2 #manager-view .bg-amber-50\/85,body.gv2 #manager-view .bg-\[\#E8F8FA\]{background:#F8FAFC!important;border-color:#E2E8F0!important}
+body.gv2 #manager-view .from-indigo-50{background:#F8FAFC!important;border-color:#E2E8F0!important;border-width:1px!important}
+/* menu "Mais opções" preto e amarelo vira menu comum */
+body.gv2 #manager-view select.bg-slate-900{background:#fff!important;color:#0F172A!important;border:1px solid #CBD5E1!important}
+/* cor da vitrine não vaza para o gestor: botão principal sempre grafite */
+body.gv2 #manager-view .bg-brand-primary{background:#1E293B!important;color:#fff!important}
+/* botões grandes: do tamanho do texto no computador; no celular continuam largos */
+@media (min-width:768px){
+  body.gv2 #manager-view button[onclick="addProduct()"],body.gv2 #manager-view button[onclick="openBulkModal()"]{width:auto!important;display:inline-flex!important;align-items:center;gap:6px;padding:10px 22px!important;font-size:13px!important;border-radius:12px!important;margin-top:4px!important}
+  body.gv2 #manager-view button[onclick="openBulkModal()"]{margin-left:8px!important}
+}
+body.gv2 #manager-view button[onclick="openBulkModal()"]{background:#fff!important;color:#0F172A!important;border:1px solid #CBD5E1!important;box-shadow:none!important}
+body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F9!important}
+</style>
+<script>
+(function(){
+  // textos curtos nos dois botões (só na versão nova)
+  const T={add:["Cadastrar Produto na Nuvem","Salvar produto"],bulk:["📥 Colar Lista em Massa (Vários Produtos)","📥 Cadastrar vários"]};
+  function textos(on){ const a=document.querySelector('#manager-view button[onclick="addProduct()"]'), b=document.querySelector('#manager-view button[onclick="openBulkModal()"]');
+    if(a)a.textContent=on?T.add[1]:T.add[0]; if(b)b.innerHTML=on?'<span>📥</span> Cadastrar vários':'<span>📥</span> Colar Lista em Massa (Vários Produtos)'; }
+  function temaSobrio(on){ const sel=document.getElementById('gestor-sober-theme-select'); const box=sel&&sel.closest('.bg-slate-50'); if(box)box.style.display=on?'none':''; if(on){ const mv=document.getElementById('manager-view'); if(mv)mv.style.backgroundColor='#F8FAFC'; } }
+  window.__setGestorVisual=function(on){ document.body.classList.toggle('gv2',!!on); textos(!!on); temaSobrio(!!on);
+  };
+  function ligar(){ window.__setGestorVisual(true); }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ligar); else ligar();
+  // o gestor redesenha a tela depois do login: reaplica textos e esconde o tema
+  setTimeout(ligar,1500); setTimeout(ligar,4000);
+})();
+</script>
+
+<!-- custo-filho-v1: ao mudar o custo do pai, pergunta se atualiza o custo dos filhos (preço de venda nunca muda) -->
+<style>
+#cf-modal{position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif}
+#cf-modal.hidden{display:none!important}
+#cf-modal *{box-sizing:border-box}
+#cf-box{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+#cf-head{padding:18px 20px 12px;border-bottom:1px solid #E2E8F0}
+#cf-head h3{margin:0;font-size:16px;font-weight:800;color:#0F172A}
+#cf-head p{margin:6px 0 0;font-size:13px;color:#475569}
+#cf-body{padding:14px 20px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.cf-kid{border:1px solid #E2E8F0;border-radius:12px;padding:12px;background:#F8FAFC}
+.cf-kid.off{opacity:.6}
+.cf-top{display:flex;gap:10px;align-items:flex-start}
+.cf-top input{width:18px;height:18px;margin-top:2px;accent-color:#1E293B;flex:none}
+.cf-name{font-weight:700;font-size:13px;color:#0F172A}
+.cf-conta{font-size:12px;color:#64748B;margin-top:2px}
+.cf-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+@media(min-width:480px){.cf-grid{grid-template-columns:repeat(4,1fr)}}
+.cf-cell b{white-space:nowrap}.cf-ant{display:block;font-size:11px;color:#64748B;margin-top:1px}
+.cf-up{color:#15803D!important}.cf-down{color:#B91C1C!important}
+.cf-cell{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:6px 8px}
+.cf-cell small{display:block;font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.03em}
+.cf-cell b{font-size:13px;color:#0F172A}
+.cf-tag{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px}
+.cf-ok{background:#DCFCE7;color:#166534}.cf-low{background:#FEF3C7;color:#92400E}.cf-neg{background:#FEE2E2;color:#991B1B}
+.cf-note{font-size:12px;color:#92400E;margin-top:6px}
+#cf-foot{padding:12px 20px 16px;border-top:1px solid #E2E8F0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#cf-foot button,.cf-rever{border-radius:10px;font-weight:700;font-size:13px;padding:10px 16px;cursor:pointer;border:1px solid #CBD5E1;background:#fff;color:#0F172A}
+#cf-foot .cf-pri{background:#1E293B;color:#fff;border-color:#1E293B}
+#cf-foot button:disabled{opacity:.5;cursor:default}
+.cf-rever{padding:6px 10px;font-size:12px;margin-top:8px;margin-left:6px}
+.cf-info{font-size:12px;color:#475569;background:#F1F5F9;border-radius:10px;padding:8px 10px}
+</style>
+<div id="cf-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="cf-title"><div id="cf-box">
+  <div id="cf-head"><h3 id="cf-title"></h3><p id="cf-sub"></p></div>
+  <div id="cf-body"></div>
+  <div id="cf-foot"></div>
+</div></div>
+<script>
+(function(){
+  if (window.__custoFilho) return; window.__custoFilho = true;
+  const R = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const C = { parent:null, oldCost:0, newCost:0, kids:[], sel:{}, done:false, busy:false };
+
+  function costOf(id){ return (productCostsMap[String(id)] || {}); }
+  function isPeso(p){ return ['KG','G','L','ML','M'].includes(String(p.unitType || p.unit_type || 'UN').toUpperCase()); }
+  function unitWord(p){ const u = String(p.unitType || 'UN').toUpperCase(); return u==='KG'?'kg':u==='L'?'litros':u==='M'?'metros':'unidades'; }
+  function each(p){ const u = String(p.unitType || 'UN').toUpperCase(); return u==='KG'?'o kg':u==='L'?'o litro':u==='M'?'o metro':'cada'; }
+  function margem(p, cost){
+    const c = costOf(p.id), price = Number(p.price) || 0;
+    const tax = (c.taxPct != null ? c.taxPct : 6) / 100, fee = (c.cardFeePct != null ? c.cardFeePct : 3) / 100;
+    if (!(price > 0)) return null;
+    const net = price - cost - price * (tax + fee);
+    return { net, pct: net / price * 100 };
+  }
+  function markup(p, cost){ const price = Number(p.price) || 0; return cost > 0 && price > 0 ? (price - cost) / cost * 100 : null; }
+  function seta(a, b){
+    const f = v => v == null ? '—' : Math.round(v) + '%';
+    let cls = '', ic = '';
+    if (a != null && b != null && Math.round(a) !== Math.round(b)) { cls = b > a ? 'cf-up' : 'cf-down'; ic = b > a ? '▲ ' : '▼ '; }
+    return `<b class="${cls}">${ic}${f(b)}</b><span class="cf-ant">antes ${f(a)}</span>`;
+  }
+  function tag(m){
+    if (!m) return '<span class="cf-tag cf-low">sem preço de venda</span>';
+    const t = Math.round(m.pct) + '%';
+    if (m.net < 0) return `<span class="cf-tag cf-neg">⚠️ Prejuízo: ${R(m.net)} por venda (${t})</span>`;
+    if (m.pct < 15) return `<span class="cf-tag cf-low">⚠️ Margem baixa: ${t}</span>`;
+    return `<span class="cf-tag cf-ok">✓ Margem ${t}</span>`;
+  }
+  function newCostOf(k){ const f = Number(k.conversionFactor) || 0; return f > 0 ? +(C.newCost / f).toFixed(2) : null; }
+
+  function render(){
+    const m = document.getElementById('cf-modal');
+    const body = document.getElementById('cf-body'), foot = document.getElementById('cf-foot');
+    if (!C.done) {
+      document.getElementById('cf-title').textContent = 'Atualizar o custo dos produtos ligados?';
+      document.getElementById('cf-sub').innerHTML = `Você mudou o custo de <b>${esc(C.parent.name)}</b> de <b>${R(C.oldCost)}</b> para <b>${R(C.newCost)}</b>.`;
+      body.innerHTML = C.kids.map(k => {
+        const nc = newCostOf(k), oc = costOf(k.id).costPrice || 0;
+        if (nc == null) return `<div class="cf-kid off"><div class="cf-top"><input type="checkbox" disabled><div><div class="cf-name">${esc(k.name)}</div>
+          <div class="cf-note">Falta dizer quantas ${unitWord(k)} tem o pai. Abra este produto e preencha.</div></div></div></div>`;
+        const ma = margem(k, oc), mb = margem(k, nc);
+        return `<div class="cf-kid${C.sel[k.id] ? '' : ' off'}"><div class="cf-top">
+          <input type="checkbox" data-cf="${k.id}" ${C.sel[k.id] ? 'checked' : ''} aria-label="Atualizar ${esc(k.name)}">
+          <div style="flex:1;min-width:0"><div class="cf-name">${esc(k.name)}</div>
+          <div class="cf-conta">${R(C.newCost)} ÷ ${String(k.conversionFactor).replace('.', ',')} ${unitWord(k)} = <b>${R(nc)} ${each(k)}</b></div></div></div>
+          <div class="cf-grid">
+            <div class="cf-cell"><small>Custo</small><b>${R(nc)}</b><span class="cf-ant">antes ${R(oc)}</span></div>
+            <div class="cf-cell"><small>Preço de venda</small><b>${R(k.price)}</b><span class="cf-ant">não muda</span></div>
+            <div class="cf-cell"><small>Markup</small>${seta(markup(k, oc), markup(k, nc))}</div>
+            <div class="cf-cell"><small>Margem</small>${seta(ma && ma.pct, mb && mb.pct)}</div>
+          </div>${tag(mb)}</div>`;
+      }).join('') + `<div class="cf-info">🔒 O preço de venda <b>nunca muda sozinho</b>. Só o custo é atualizado.</div>`;
+      const n = C.kids.filter(k => C.sel[k.id]).length;
+      foot.innerHTML = `<button type="button" data-cfa="nao">Não, deixar como está</button>
+        <button type="button" class="cf-pri" data-cfa="sim" ${n && !C.busy ? '' : 'disabled'}>${C.busy ? 'Salvando…' : `Sim, atualizar custo (${n})`}</button>`;
+    } else {
+      const upd = C.kids.filter(k => C.sel[k.id]);
+      document.getElementById('cf-title').textContent = '✅ Custo atualizado';
+      document.getElementById('cf-sub').innerHTML = `${upd.length} produto(s) com custo novo. O preço de venda não mudou.`;
+      const alerta = upd.filter(k => { const m = margem(k, costOf(k.id).costPrice || 0); return !m || m.pct < 15; });
+      body.innerHTML = alerta.length
+        ? `<div class="cf-info">Estes ficaram com margem baixa. Quer rever o preço de venda?</div>` + alerta.map(k => {
+            const m = margem(k, costOf(k.id).costPrice || 0);
+            return `<div class="cf-kid"><div class="cf-name">${esc(k.name)}</div><div class="cf-conta">Custo ${R(costOf(k.id).costPrice)} · Venda ${R(k.price)} · Markup ${markup(k, costOf(k.id).costPrice || 0) == null ? '—' : Math.round(markup(k, costOf(k.id).costPrice || 0)) + '%'}</div>${tag(m)}<button type="button" class="cf-rever" data-cfr="${k.id}">✏️ Rever preço</button></div>`;
+          }).join('')
+        : `<div class="cf-info">Todas as margens continuam boas. 👍</div>`;
+      foot.innerHTML = `<button type="button" class="cf-pri" data-cfa="fechar">Fechar</button>`;
+    }
+    m.classList.remove('hidden');
+  }
+
+  async function aplicar(){
+    const upd = C.kids.filter(k => C.sel[k.id] && newCostOf(k) != null);
+    if (!upd.length) return;
+    C.busy = true; render();
+    const rows = upd.map(k => { const c = costOf(k.id); return {
+      product_id: k.id, store_id: currentStoreId, cost_price: newCostOf(k),
+      tax_pct: c.taxPct != null ? c.taxPct : 6, card_fee_pct: c.cardFeePct != null ? c.cardFeePct : 3,
+      supplier: c.supplier || '', updated_at: new Date().toISOString() }; });
+    try {
+      const { error } = await sb.from('product_costs').upsert(rows, { onConflict: 'product_id' });
+      if (error) throw error;
+      rows.forEach(r => { const c = costOf(r.product_id);
+        productCostsMap[String(r.product_id)] = { costPrice: r.cost_price, taxPct: r.tax_pct, cardFeePct: r.card_fee_pct, supplier: c.supplier || '' }; });
+      C.done = true;
+    } catch (e) {
+      console.error('[CustoFilho]', e);
+      try { showToast('⚠️ Não consegui salvar o custo dos filhos. Tente de novo.'); } catch(_) {}
+    }
+    C.busy = false; render();
+  }
+  function fechar(){ document.getElementById('cf-modal').classList.add('hidden'); }
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-cfa]'), r = e.target.closest('[data-cfr]');
+    if (a) { const v = a.dataset.cfa; if (v === 'sim') aplicar(); else fechar(); }
+    if (r) { fechar(); try { openEditProduct(parseInt(r.dataset.cfr, 10)); } catch(_) {} }
+  });
+  document.addEventListener('change', e => {
+    const c = e.target.closest('[data-cf]'); if (!c) return;
+    C.sel[c.dataset.cf] = c.checked; render();
+  });
+
+  function abrir(parent, oldCost, newCost, kids){
+    Object.assign(C, { parent, oldCost, newCost, kids, sel:{}, done:false, busy:false });
+    kids.forEach(k => { if (Number(k.conversionFactor) > 0) C.sel[k.id] = true; });
+    render();
+  }
+  window.__custoFilhoAbrir = abrir;
+
+  function ligar(){
+    if (typeof window.saveEditedProduct !== 'function' || window.saveEditedProduct.__cf) return;
+    const orig = window.saveEditedProduct;
+    const novo = async function(){
+      const id = parseInt(document.getElementById('edit-product-id')?.value || '0', 10);
+      const antes = costOf(id).costPrice || 0;
+      const res = await orig.apply(this, arguments);
+      try {
+        const depois = costOf(id).costPrice || 0;
+        if (depois > 0 && Math.abs(depois - antes) >= 0.005) {
+          const kids = products.filter(p => p.parentProductId == id && p.id != id);
+          const parent = products.find(p => p.id === id);
+          if (kids.length && parent) abrir(parent, antes, depois, kids);
+        }
+      } catch (e) { console.error('[CustoFilho]', e); }
+      return res;
+    };
+    novo.__cf = true;
+    window.saveEditedProduct = novo;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+  setTimeout(ligar, 1500);
+})();
+</script>
+
+<!-- preco-custo-v1: Marca/Peso antes do preço; Preço + Custo + Markup + Margem sempre visíveis -->
+<style>
+.pc-box{border:1px solid #E2E8F0;background:#F8FAFC;border-radius:14px;padding:12px}
+.pc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pc-head b{font-size:12px;font-weight:800;color:#0F172A}
+.pc-priv{font-size:10px;font-weight:700;color:#64748B}
+.pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pc-lbl{display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px}
+.pc-in{width:100%;box-sizing:border-box;background:#fff!important;border:1px solid #CBD5E1!important;border-radius:10px!important;padding:8px 10px!important;font-size:13px!important;font-weight:700!important;color:#0F172A!important}
+.pc-in:focus{outline:none;border-color:#64748B!important}
+.pc-out{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:7px 10px;min-height:38px;box-sizing:border-box}
+.pc-out .pc-lbl{margin-bottom:1px;font-size:10px;color:#64748B;text-transform:uppercase;letter-spacing:.03em}
+.pc-val{font-size:14px!important;font-weight:800!important;color:#0F172A!important}
+.pc-val.pc-bom{color:#15803D!important}.pc-val.pc-ruim{color:#B91C1C!important}
+.pc-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pc-taxbtn{font-size:11px;font-weight:700;color:#475569;background:#fff;border:1px solid #CBD5E1;border-radius:999px;padding:4px 10px;cursor:pointer}
+.pc-taxes{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;font-weight:700;color:#334155}
+.pc-taxes.hidden{display:none}
+.pc-taxes input{width:56px;box-sizing:border-box;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:3px 6px;font-weight:800;color:#0F172A;text-align:center;margin:0 3px}
+.pc-sup{margin-top:8px}
+</style>
+<script>
+(function(){
+  if (window.__precoCusto) return; window.__precoCusto = true;
+  const $ = id => document.getElementById(id);
+  const IDS = {
+    edit: { price:'edit-product-price', brand:'edit-product-brand', weight:'edit-product-weight' },
+    new:  { price:'new-price', brand:'new-brand', weight:'new-weight' }
+  };
+  function taxTxt(p){ return `⚙️ Imposto ${String($(p+'-tax-pct')?.value||'0').replace('.',',')}% · Taxa cartão ${String($(p+'-fee-pct')?.value||'0').replace('.',',')}%`; }
+
+  function montar(p){
+    const ids = IDS[p], price = $(ids.price), brand = $(ids.brand), weight = $(ids.weight), oldSec = $(p+'-sec-cost');
+    if (!price || !brand || !weight || !oldSec || $(p+'-pc-box')) return;
+    const priceWrap = price.parentElement;
+    const bw = brand.parentElement, ww = weight.parentElement;
+
+    // caixa nova de preço e lucro
+    const box = document.createElement('div');
+    box.id = p+'-pc-box'; box.className = 'pc-box' + (p === 'new' ? ' sm:col-span-2' : '');
+    box.innerHTML = `
+      <div class="pc-head"><b>💰 Preço e lucro</b><span class="pc-priv">🔒 custo, markup e margem: só você vê</span></div>
+      <div class="pc-grid">
+        <div data-slot="price"><label class="pc-lbl" for="${ids.price}">Preço de venda (R$)</label></div>
+        <div data-slot="cost"><label class="pc-lbl" for="${p}-cost-price">Custo (R$)</label></div>
+        <div class="pc-out"><span class="pc-lbl">Markup</span><span data-slot="mk"></span></div>
+        <div class="pc-out"><span class="pc-lbl">Lucro / Margem</span><span data-slot="mg"></span></div>
+      </div>
+      <div class="pc-foot">
+        <button type="button" class="pc-taxbtn" data-pctax="${p}"></button>
+        <div class="pc-taxes hidden" data-slot="taxes"></div>
+      </div>
+      <div class="pc-sup" data-slot="sup"><label class="pc-lbl" for="${p}-supplier">🏭 Fornecedor (opcional, só você vê)</label></div>`;
+    const put = (slot, el, cls) => { if (!el) return; if (cls !== undefined) el.className = cls; box.querySelector(`[data-slot="${slot}"]`).appendChild(el); };
+
+    // linha Marca | Peso (antes do preço)
+    if (p === 'edit') {
+      const row = document.createElement('div'); row.className = 'grid grid-cols-2 gap-2';
+      const oldRow = priceWrap.parentElement;            // grid Preço | Marca
+      oldRow.parentElement.insertBefore(row, oldRow);
+      row.appendChild(bw); row.appendChild(ww);           // Peso sai da linha sozinha
+      oldRow.parentElement.insertBefore(box, oldRow);
+      put('price', price, 'pc-in'); oldRow.remove();
+    } else {
+      const grid = priceWrap.parentElement;                // grid do formulário novo
+      grid.insertBefore(bw, priceWrap); grid.insertBefore(ww, priceWrap);
+      grid.insertBefore(box, priceWrap);
+      put('price', price, 'pc-in'); priceWrap.remove();
+    }
+    put('cost', $(p+'-cost-price'), 'pc-in');
+    put('mk', $(p+'-out-markup'), 'pc-val');
+    put('mg', $(p+'-out-margin'), 'pc-val');
+    put('sup', $(p+'-supplier'), 'pc-in');
+    const tx = box.querySelector('[data-slot="taxes"]');
+    [['tax','Imposto (Simples)'],['fee','Taxa do cartão']].forEach(([k,t]) => {
+      const inp = $(`${p}-${k}-pct`); if (!inp) return; inp.className = '';
+      const l = document.createElement('label'); l.append(t+' '); l.appendChild(inp); l.append('%'); tx.appendChild(l);
+      inp.addEventListener('input', () => { box.querySelector('.pc-taxbtn').textContent = taxTxt(p); });
+    });
+    price.addEventListener('input', () => { try { recalcProdMargin(p, ids.price); } catch(_) {} });
+    oldSec.remove();
+    const opt = $(p+'-adv-picker')?.querySelector('option[value="cost"]'); if (opt) opt.remove();
+    box.querySelector('.pc-taxbtn').textContent = taxTxt(p);
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-pctax]'); if (!b) return;
+    b.parentElement.querySelector('.pc-taxes').classList.toggle('hidden');
+  });
+
+  function ligar(){
+    montar('edit'); montar('new');
+    if (typeof window.recalcProdMargin === 'function' && !window.recalcProdMargin.__pc) {
+      const orig = window.recalcProdMargin;
+      const novo = function(prefix, priceId){
+        const r = orig.apply(this, arguments);
+        try {
+          const mg = $(prefix+'-out-margin'), cost = parsePriceBR($(prefix+'-cost-price')?.value || '') || 0;
+          const txt = mg ? mg.textContent : '';
+          mg && mg.classList.remove('pc-bom','pc-ruim');
+          if (mg && cost > 0) mg.classList.add(/-\d|R\$ -/.test(txt) ? 'pc-ruim' : 'pc-bom');
+          if (!(cost > 0)) { const mk = $(prefix+'-out-markup'); if (mk) mk.textContent = '—'; if (mg) mg.textContent = 'preencha o custo'; }
+          document.querySelectorAll(`#${prefix}-adv-pills button`).forEach(x => { if (x.textContent.trim().startsWith('🔐')) x.remove(); });
+          const tb = document.querySelector(`[data-pctax="${prefix}"]`); if (tb) tb.textContent = taxTxt(prefix);
+        } catch(_) {}
+        return r;
+      };
+      novo.__pc = true; window.recalcProdMargin = novo;
+    }
+    try { recalcProdMargin('new', 'new-price'); } catch(_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+  setTimeout(ligar, 1500);
+})();
+</script>
+
+<!-- fornecedor-v1: caixa de escolher fornecedor, com + Novo e ✏️ Editar (renomeia em todos os produtos) -->
+<style>
+.sup-row{display:flex;gap:6px;align-items:center}
+.sup-row select{flex:1;min-width:0}
+.sup-btn{font-size:11px;font-weight:700;border-radius:8px;padding:6px 9px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;cursor:pointer;white-space:nowrap}
+.sup-btn.pri{background:#1E293B;color:#fff;border-color:#1E293B}
+.sup-btn:disabled{opacity:.45;cursor:default}
+.sup-edit{margin-top:6px;border:1px solid #E2E8F0;background:#fff;border-radius:10px;padding:8px}
+.sup-edit.hidden{display:none}
+.sup-edit input{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:700;color:#0F172A}
+.sup-hint{font-size:11px;color:#64748B;margin:5px 0}
+.sup-hint.warn{color:#92400E}
+.sup-acts{display:flex;gap:6px;justify-content:flex-end}
+</style>
+<script>
+(function(){
+  if (window.__fornecedor) return; window.__fornecedor = true;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const novos = new Set();   // criados agora, ainda sem produto salvo
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function lista(){
+    const s = new Set(Object.values(productCostsMap || {}).map(c => String(c.supplier || '').trim()).filter(Boolean));
+    novos.forEach(n => s.add(n));
+    return [...s].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }
+  function usoDe(nome){ return Object.values(productCostsMap || {}).filter(c => String(c.supplier || '').trim() === nome).length; }
+  function opcoes(sel, valor){
+    const l = lista(); if (valor && !l.includes(valor)) l.push(valor);
+    sel.innerHTML = '<option value="">— Sem fornecedor —</option>' + l.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    sel.value = valor || '';
+    const ed = sel.closest('[data-sup]')?.querySelector('[data-supact="editar"]'); if (ed) ed.disabled = !sel.value;
+  }
+
+  function montar(p){
+    const old = $(p + '-supplier');
+    if (!old || old.tagName === 'SELECT') return;
+    const wrap = document.createElement('div'); wrap.dataset.sup = p;
+    wrap.innerHTML = `<div class="sup-row"></div>
+      <div class="sup-edit hidden">
+        <input type="text" maxlength="60" aria-label="Nome do fornecedor">
+        <div class="sup-hint"></div>
+        <div class="sup-acts"><button type="button" class="sup-btn" data-supact="cancelar">Cancelar</button><button type="button" class="sup-btn pri" data-supact="salvar">Salvar</button></div>
+      </div>`;
+    const sel = document.createElement('select'); sel.id = p + '-supplier'; sel.className = old.className;
+    const row = wrap.querySelector('.sup-row'); row.appendChild(sel);
+    row.insertAdjacentHTML('beforeend', `<button type="button" class="sup-btn" data-supact="novo">+ Novo</button><button type="button" class="sup-btn" data-supact="editar" disabled>✏️ Editar</button>`);
+    old.replaceWith(wrap);
+    const refresca = () => { if (wrap.querySelector('.sup-edit').classList.contains('hidden')) opcoes(sel, sel.value); };
+    sel.addEventListener('focus', refresca); sel.addEventListener('mousedown', refresca);
+    sel.addEventListener('change', () => { wrap.querySelector('[data-supact="editar"]').disabled = !sel.value; fecharEd(wrap); });
+    opcoes(sel, '');
+  }
+
+  function abrirEd(wrap, modo){
+    const sel = wrap.querySelector('select'), ed = wrap.querySelector('.sup-edit'), inp = ed.querySelector('input');
+    ed.dataset.modo = modo; ed.dataset.antigo = modo === 'editar' ? sel.value : '';
+    inp.value = modo === 'editar' ? sel.value : '';
+    inp.placeholder = modo === 'novo' ? 'Nome do fornecedor novo' : '';
+    ed.classList.remove('hidden'); dica(wrap); inp.focus();
+  }
+  function fecharEd(wrap){ wrap.querySelector('.sup-edit').classList.add('hidden'); }
+  function dica(wrap){
+    const ed = wrap.querySelector('.sup-edit'), inp = ed.querySelector('input'), h = ed.querySelector('.sup-hint');
+    const nome = inp.value.trim(), antigo = ed.dataset.antigo;
+    const igual = lista().find(n => n !== antigo && norm(n) === norm(nome) && nome);
+    h.className = 'sup-hint';
+    if (ed.dataset.modo === 'novo') {
+      h.textContent = igual ? `Já existe "${igual}". Vou usar esse.` : 'Digite o nome e clique em Salvar.';
+      if (igual) h.className = 'sup-hint warn';
+    } else {
+      const n = usoDe(antigo);
+      if (igual) { h.className = 'sup-hint warn'; h.textContent = `"${igual}" já existe. Os ${n} produto(s) de "${antigo}" vão passar para "${igual}" (junta os dois).`; }
+      else h.textContent = `O nome vai mudar em ${n} produto(s).`;
+    }
+  }
+
+  async function salvar(wrap){
+    const sel = wrap.querySelector('select'), ed = wrap.querySelector('.sup-edit'), inp = ed.querySelector('input');
+    let nome = inp.value.trim().replace(/\s+/g, ' ');
+    if (!nome) { try { showToast('⚠️ Digite o nome do fornecedor.'); } catch(_) {} return; }
+    const antigo = ed.dataset.antigo;
+    const igual = lista().find(n => n !== antigo && norm(n) === norm(nome));
+    if (igual) nome = igual;
+    if (ed.dataset.modo === 'novo') {
+      novos.add(nome); opcoes(sel, nome); fecharEd(wrap); return;
+    }
+    if (nome === antigo) { fecharEd(wrap); return; }
+    const btn = ed.querySelector('[data-supact="salvar"]'); btn.disabled = true; btn.textContent = 'Salvando…';
+    try {
+      const { error } = await sb.from('product_costs').update({ supplier: nome, updated_at: new Date().toISOString() }).eq('store_id', currentStoreId).eq('supplier', antigo);
+      if (error) throw error;
+      let n = 0;
+      Object.values(productCostsMap).forEach(c => { if (String(c.supplier || '').trim() === antigo) { c.supplier = nome; n++; } });
+      if (novos.has(antigo)) { novos.delete(antigo); novos.add(nome); }
+      document.querySelectorAll('[data-sup] select').forEach(s => opcoes(s, s.value === antigo ? nome : s.value));
+      try { syncManagerQuickFilterUI(); } catch(_) {}
+      fecharEd(wrap);
+      try { showToast(`🏭 Fornecedor atualizado em ${n} produto(s).`); } catch(_) {}
+    } catch (e) {
+      console.error('[Fornecedor]', e);
+      try { showToast('⚠️ Não consegui renomear. Tente de novo.'); } catch(_) {}
+    }
+    btn.disabled = false; btn.textContent = 'Salvar';
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-supact]'); if (!b) return;
+    const wrap = b.closest('[data-sup]'), a = b.dataset.supact;
+    if (a === 'novo') abrirEd(wrap, 'novo');
+    else if (a === 'editar') abrirEd(wrap, 'editar');
+    else if (a === 'cancelar') fecharEd(wrap);
+    else if (a === 'salvar') salvar(wrap);
+  });
+  document.addEventListener('input', e => { const w = e.target.closest('[data-sup] .sup-edit'); if (w) dica(w.closest('[data-sup]')); });
+  document.addEventListener('keydown', e => { const w = e.target.closest('[data-sup] .sup-edit input'); if (w && e.key === 'Enter') { e.preventDefault(); salvar(w.closest('[data-sup]')); } });
+
+  function ligar(){
+    montar('edit'); montar('new');
+    if (typeof window.openEditProduct === 'function' && !window.openEditProduct.__sup) {
+      const orig = window.openEditProduct;
+      const novo = function(id){
+        const r = orig.apply(this, arguments);
+        try { const s = $('edit-supplier'); if (s && s.tagName === 'SELECT') { opcoes(s, String((productCostsMap[String(id)] || {}).supplier || '').trim()); const w = s.closest('[data-sup]'); if (w) fecharEd(w); } } catch(_) {}
+        return r;
+      };
+      novo.__sup = true; window.openEditProduct = novo;
+    }
+    const sn = $('new-supplier'); if (sn && sn.tagName === 'SELECT') opcoes(sn, sn.value);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+  setTimeout(ligar, 1700); setTimeout(ligar, 4200);
+})();
+</script>
+
+<!-- duplicar-v1: botão "Salvar e duplicar" no cadastro novo e na edição -->
+<style>
+.dup-btn{border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-weight:800;font-size:13px;border-radius:14px;padding:10px 22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dup-btn:hover{background:#F8FAFC}
+.dup-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.dup-wrap>button{min-height:42px;box-sizing:border-box}
+.dup-chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.dup-chk input{width:16px;height:16px;accent-color:#1E293B}
+.dup-hl{background:#FEF9C3!important;border-color:#EAB308!important;box-shadow:0 0 0 2px rgba(234,179,8,.25)!important}
+#dup-note{border:1px solid #FDE68A;background:#FFFBEB;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#78350F;display:flex;gap:10px;align-items:flex-start}
+#dup-note b{color:#451A03}
+#dup-note.warn{border-color:#FCA5A5;background:#FEF2F2;color:#7F1D1D}
+#dup-note button{margin-left:auto;background:none;border:0;font-size:16px;line-height:1;color:inherit;cursor:pointer}
+@media(max-width:767px){.dup-btn{width:100%}}
+</style>
+<script>
+(function(){
+  if (window.__duplicar) return; window.__duplicar = true;
+  const $ = id => document.getElementById(id);
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  // campos copiados: [campo da edição, campo do cadastro novo]
+  const COPIA = [
+    ['edit-product-name','new-name'],['edit-product-cat','new-category'],['edit-product-subcat','new-subcategory'],
+    ['edit-product-brand','new-brand'],['edit-product-weight','new-weight'],['edit-product-price','new-price'],
+    ['edit-product-image','new-image'],['edit-product-ncm','new-ncm'],['edit-unit-type','new-unit-type'],
+    ['edit-cost-price','new-cost-price'],['edit-tax-pct','new-tax-pct'],['edit-fee-pct','new-fee-pct'],
+    ['edit-supplier','new-supplier'],['edit-cfop','new-cfop'],['edit-csosn','new-csosn'],['edit-min-stock','new-min-stock'],
+    ['edit-show-catalog','new-show-catalog'],['edit-is-service','new-is-service']
+  ];
+  const DESTAQUE = ['new-name','new-weight','new-price','new-barcode'];
+  const D = { origId:null, origName:'', avisado:false };
+
+  function ler(prefixIdx){ const o = {}; COPIA.forEach(par => { const el = $(par[prefixIdx]); if (el) o[par[1]] = el.type === 'checkbox' ? el.checked : el.value; }); return o; }
+  function setVal(id, v){
+    const el = $(id); if (!el) return;
+    if (el.type === 'checkbox') { el.checked = !!v; return; }
+    if (el.tagName === 'SELECT' && v && ![...el.options].some(o => o.value === v)) { const op = document.createElement('option'); op.value = v; op.textContent = v; el.appendChild(op); }
+    el.value = v == null ? '' : v;
+  }
+  function preencher(snap, origId, origName, variacao){
+    setVal('new-category', snap['new-category']);
+    try { updateSubcatDropdown('new-category', 'new-subcategory'); } catch(_) {}
+    Object.keys(snap).forEach(k => { if (k !== 'new-category') setVal(k, snap[k]); });
+    try { updateImagePreview('new-image', 'new-image-preview'); } catch(_) {}
+    try { updateCharCount('new-name', 'count-new-name', 60); } catch(_) {}
+    try { recalcProdMargin('new', 'new-price'); } catch(_) {}
+    try { renderProdAdvPills('new'); } catch(_) {}
+    if (variacao && origId) { try { pendingNewVariantLinkedIds.add(origId); renderVariantLinkedList('new'); } catch(_) {} }
+    Object.assign(D, { origId, origName, avisado:false });
+    DESTAQUE.forEach(id => $(id)?.classList.add('dup-hl'));
+    nota(`📄 <span><b>Cópia de "${esc(origName)}".</b> Mude o que for diferente (destacado em amarelo): nome, peso, preço e código de barras. Estoque começa vazio.${variacao ? ' Vai ficar no mesmo card do original (variação).' : ''}</span>`);
+    try { managerSectionState[3] = true; renderManagerSectionState(3); } catch(_) {}
+    setTimeout(() => { $('mgr-sec-3')?.scrollIntoView({ behavior:'smooth', block:'start' }); const n = $('new-name'); if (n) { n.focus(); n.select(); } }, 150);
+  }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function nota(html, warn){
+    let n = $('dup-note');
+    if (!n) { n = document.createElement('div'); n.id = 'dup-note'; n.setAttribute('role', 'status'); const body = $('mgr-sec-body-3'); body && body.insertBefore(n, body.firstChild); }
+    n.className = warn ? 'warn' : ''; n.innerHTML = html + '<button type="button" aria-label="Fechar aviso" data-dupx>×</button>';
+  }
+  function limparCopia(){ DESTAQUE.forEach(id => $(id)?.classList.remove('dup-hl')); $('dup-note')?.remove(); Object.assign(D, { origId:null, origName:'', avisado:false }); }
+  function variacaoMarcada(ctx){ const c = document.querySelector(`[data-dupvar="${ctx}"]`); return !c || c.checked; }
+
+  async function salvarEDuplicarNovo(){
+    const snap = ler(1); const nome = snap['new-name'];
+    const antes = new Set(products.map(p => p.id));
+    await window.addProduct();
+    const novo = products.find(p => !antes.has(p.id) && norm(p.name) === norm(nome));
+    if (!novo) return;                      // não salvou (faltou algo): o próprio cadastro já avisou
+    preencher(snap, novo.id, novo.name, variacaoMarcada('new'));
+  }
+  async function salvarEDuplicarEdicao(){
+    const id = parseInt($('edit-product-id')?.value || '0', 10);
+    const snap = ler(0);
+    await window.saveEditedProduct();
+    const modalAberto = !$('edit-product-modal')?.classList.contains('hidden');
+    if (modalAberto) { try { closeEditProductModal(); } catch(_) {} }
+    if (document.getElementById('cf-modal') && !$('cf-modal').classList.contains('hidden')) {
+      // janela do custo pai→filho aberta: espera ela fechar
+      await new Promise(r => { const t = setInterval(() => { if ($('cf-modal').classList.contains('hidden')) { clearInterval(t); r(); } }, 300); });
+    }
+    const p = products.find(x => x.id === id); if (!p) return;
+    preencher(snap, id, p.name, variacaoMarcada('edit'));
+  }
+
+  function montar(){
+    const add = document.querySelector('button[onclick="addProduct()"]');
+    if (add && !$('dup-new-btn')) {
+      const w = document.createElement('div'); w.className = 'dup-wrap';
+      w.innerHTML = `<button type="button" id="dup-new-btn" class="dup-btn">📄 Salvar e duplicar</button>
+        <label class="dup-chk"><input type="checkbox" data-dupvar="new" checked> 🧩 cópia no mesmo card (variação)</label>`;
+      add.insertAdjacentElement('afterend', w);
+      w.insertBefore(add, w.firstChild); add.style.marginTop = '0';
+    }
+    const sv = [...document.querySelectorAll('button[onclick="saveEditedProduct()"]')].pop();
+    if (sv && !$('dup-edit-btn')) {
+      const w = document.createElement('div'); w.className = 'dup-wrap'; w.style.marginTop = '0';
+      sv.insertAdjacentElement('afterend', w); w.appendChild(sv);
+      w.insertAdjacentHTML('beforeend', `<button type="button" id="dup-edit-btn" class="dup-btn" style="padding:8px 16px;font-size:12px">📄 Salvar e duplicar</button>
+        <label class="dup-chk"><input type="checkbox" data-dupvar="edit" checked> 🧩 no mesmo card</label>`);
+    }
+    if (typeof window.addProduct === 'function' && !window.addProduct.__dup) {
+      const orig = window.addProduct;
+      const novo = async function(){
+        if (D.origId && !D.avisado && norm($('new-name')?.value) === norm(D.origName)) {
+          D.avisado = true;
+          nota('⚠️ <span><b>O nome está igual ao do original.</b> Mude o nome (ex.: o peso ou o tamanho) para não confundir no caixa. Se quiser salvar assim mesmo, clique de novo.</span>', true);
+          $('new-name')?.focus(); try { showToast('⚠️ Nome igual ao original'); } catch(_) {}
+          return;
+        }
+        const antes = products.length;
+        const r = await orig.apply(this, arguments);
+        if (products.length > antes) limparCopia();
+        return r;
+      };
+      novo.__dup = true; window.addProduct = novo;
+    }
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#dup-new-btn')) salvarEDuplicarNovo();
+    else if (e.target.closest('#dup-edit-btn')) salvarEDuplicarEdicao();
+    else if (e.target.closest('[data-dupx]')) $('dup-note')?.remove();
+  });
+  document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('dup-hl') && e.target.id !== 'new-name') e.target.classList.remove('dup-hl'); });
+  document.addEventListener('change', e => { if (e.target.id === 'new-weight') e.target.classList.remove('dup-hl'); });
+  document.addEventListener('input', e => { if (e.target.id === 'new-name' && norm(e.target.value) !== norm(D.origName)) e.target.classList.remove('dup-hl'); });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+  setTimeout(montar, 1600); setTimeout(montar, 4300);
+})();
+</script>
+
+<!-- gestor-visual-v3: caixas Promoção / Retirar / Atacado coloridas; card selecionado discreto -->
+<style>
+/* Promoção (rosa), Retirar na loja (verde), Atacado (amarelo): cor mais forte */
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> div > label > input#new-promo), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> div > label > input#edit-product-promo){background:#FCE7F3!important;border:1.5px solid #F472B6!important}
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#new-pickup-enabled), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#edit-pickup-enabled){background:#D1FAE5!important;border:1.5px solid #34D399!important}
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#new-wholesale-enabled), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#edit-wholesale-enabled){background:#FEF3C7!important;border:1.5px solid #FBBF24!important}
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> div > label > input#new-promo) input:not([type=checkbox]), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> div > label > input#edit-product-promo) input:not([type=checkbox]),
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#new-pickup-enabled) input:not([type=checkbox]), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#edit-pickup-enabled) input:not([type=checkbox]),
+body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#new-wholesale-enabled) input:not([type=checkbox]), body.gv2 :is(#manager-view,#edit-product-modal) div:has(> label > input#edit-wholesale-enabled) input:not([type=checkbox]){background:#fff!important}
+
+/* Produto selecionado: discreto (borda escura, fundo cinza claro, ✓ no canto) */
+body.gv2 #manager-product-list > div.border-\[\#E94793\]{border-color:#1E293B!important;background:#F1F5F9!important;--tw-ring-color:rgba(30,41,59,.10)!important;position:relative}
+body.gv2 #manager-product-list > div.border-\[\#E94793\]::after{content:"✓";position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:999px;background:#1E293B;color:#fff;font:800 12px/22px Inter,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+body.gv2 #manager-view input[type=checkbox].accent-\[\#E84D9A\]:not(#new-promo){accent-color:#1E293B!important}
+body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color:#0F172A!important;border:1px solid #CBD5E1!important}
+</style>
 
 </body>
 </html>
