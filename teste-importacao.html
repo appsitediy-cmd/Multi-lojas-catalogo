@@ -11407,12 +11407,16 @@
   function checklist(){ const has=new Set(B.det.free?["name","price"]:B.map.filter(Boolean)); return `<div class="bk-check">${KEY.map(([k,l,req])=>`<span class="bk-ck ${has.has(k)?"yes":"no"} ${req?"req":""}">${has.has(k)?"✔":"✖"} ${l}</span>`).join("")}</div>`; }
   function pairOptions(sel,extra){ const ps=storePairs(); let h=`<option value="">Escolher…</option>`+ps.map(p=>`<option value="${esc(p.v)}" ${p.v===sel?"selected":""}>${esc(p.label)}</option>`).join(""); if(sel&&!ps.some(p=>p.v===sel)){ const sp=splitPair(sel); h+=`<option value="${esc(sel)}" selected>➕ ${esc(sp.cat)} › ${esc(sp.sub)} (nova)</option>`; } if(extra)h+=extra; h+=`<option value="__new__">➕ Nova categoria…</option>`; return h; }
   // formulário curto para criar categoria (ou subcategoria numa categoria que já existe)
+  // subcategorias que já existem: da categoria digitada (ou todas, se ainda não digitou)
+  function subOpts(catTyped){ const k=normLabelKey(String(catTyped||"").trim()); const seen=new Set(), out=[];
+    storePairs().forEach(o=>{ if(k&&normLabelKey(o.cat)!==k)return; const sk=normLabelKey(o.sub); if(seen.has(sk))return; seen.add(sk); out.push(o.sub); });
+    return out.sort((a,b)=>a.localeCompare(b,"pt-BR")).map(s=>`<option value="${esc(s)}">`).join(""); }
   function vNewCat(target){ if(B.newCat!==target)return "";
     const cats=(categories||[]).filter(c=>c&&c!=="Todos");
     return `<div class="bk-fam on" style="grid-column:1/-1"><b>➕ Nova categoria</b>
       <div class="bk-fields" style="grid-template-columns:1fr 1fr"><label class="bk-f"><span>Categoria (nova ou uma que já existe)</span><input type="text" id="bk-nc-cat" list="bk-catlist" placeholder="ex: Ferragens"></label>
-      <label class="bk-f"><span>Subcategoria (opcional)</span><input type="text" id="bk-nc-sub" placeholder="Geral"></label></div>
-      <datalist id="bk-catlist">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+      <label class="bk-f"><span>Subcategoria (nova ou uma que já existe)</span><input type="text" id="bk-nc-sub" list="bk-sublist" placeholder="Geral"></label></div>
+      <datalist id="bk-catlist">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist><datalist id="bk-sublist">${subOpts("")}</datalist>
       <div class="bk-row"><button class="bk-btn sm pri" data-bk="ncOk">Criar e usar</button><button class="bk-btn sm" data-bk="ncX">Cancelar</button><span class="bk-hint">Ela entra na loja quando você confirmar o cadastro.</span></div></div>`; }
   function applyNewCat(){ const ci=document.getElementById("bk-nc-cat"), si=document.getElementById("bk-nc-sub"); const raw=(ci&&ci.value||"").trim(); if(!raw){ ci&&ci.focus(); return; }
     const allP=storePairs(), cat=(allP.find(o=>normLabelKey(o.cat)===normLabelKey(raw))||{}).cat||raw; const sraw=(si&&si.value||"").trim()||"Geral";
@@ -11582,6 +11586,7 @@
   let tmr=null;
   document.addEventListener("keydown",ev=>{ const t=ev.target; if(ev.key==="Enter"&&t&&t.id==="bk-pk-in"){ ev.preventDefault(); const b=document.querySelector('#bk2-modal [data-bk="pkOk"]'); if(b)b.click(); return; } if(ev.key==="Enter"&&t&&(t.id==="bk-nc-cat"||t.id==="bk-nc-sub")){ ev.preventDefault(); applyNewCat(); keep(render); } });
   document.addEventListener("input",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
+    if(t.id==="bk-nc-cat"){ const dl=document.getElementById("bk-sublist"); if(dl)dl.innerHTML=subOpts(t.value); return; }
     if(t.id==="bk-txt"){ B.text=t.value; clearTimeout(tmr); tmr=setTimeout(()=>{ const pos=t.selectionStart; loadTable(tableFromText(B.text),""); const nt=$("bk-txt"); if(nt){nt.focus(); try{nt.setSelectionRange(pos,pos);}catch(_){}} },600); }
     if(t.dataset.bkb&&t.value!=="__new__"){ B.bulk[t.dataset.bkb]=t.type==="checkbox"?t.checked:t.value; } });
   document.addEventListener("change",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
