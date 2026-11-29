@@ -11243,12 +11243,30 @@
       if(!p){ const g=pairFromCatalog(o.name); if(g){p=g.v;o.catFrom=g.from;} }
       const sp=splitPair(p); o.cat=sp.cat; o.sub=sp.cat?sp.sub:"Geral";
       if(o.cat&&o.sub==="Geral"){ const w=noAcc(o.name).split(/[^A-Za-z]+/).filter(x=>x.length>=4); for(const x of w){ const m=matchSub(o.cat,x); if(m&&m!=="Geral"){o.sub=m;break;} } } });
+    rows.forEach(o=>{ o.brandSheet=o.brand; o.supFromBrand=null; });
+    if(B.brandIsSup==null){ const w=rows.filter(o=>o.brandSheet&&!/^sem marca$/i.test(o.brandSheet)); const fora=w.filter(o=>!(" "+normName(o.name)+" ").includes(" "+normName(o.brandSheet)+" ")).length;
+      B.brandIsSup=w.length>=5&&fora/w.length>0.5; B.brandAuto=true; }
+    applyBrandMode(rows);
     B.rows=rows; pairFamilies(); classify();
   }
+  // Coluna "Marca" da planilha: marca de verdade OU fornecedor (de onde compra). Se for fornecedor, a marca é procurada no nome.
+  function brandCands(rows){ const seen=new Set(), out=[]; const add=b=>{ b=String(b||"").trim(); const k=normName(b); if(!b||k.length<3||k==="sem marca"||seen.has(k))return; seen.add(k); out.push(b); };
+    (brands||[]).forEach(add); rows.forEach(o=>add(o.brandSheet)); (B.xBrands||[]).forEach(add);
+    return out.sort((a,b)=>normName(b).length-normName(a).length); }
+  function guessBrand(name,C){ const nn=" "+normName(name)+" "; const c=C.find(b=>nn.includes(" "+normName(b)+" ")); return c?brandOf(c):""; }
+  function applyBrandMode(rows){ const C=B.brandIsSup?brandCands(rows):null, S=B.brandIsSup?pickList("supplier"):null;
+    rows.forEach(o=>{ if(!o.brandSheet)return;
+      if(B.brandIsSup){ if(!o.supplier||o.supplier===o.supFromBrand){ const v=/^sem marca$/i.test(o.brandSheet)?"":(S.find(n=>normLabelKey(n)===normLabelKey(o.brandSheet))||titleCase(o.brandSheet)); o.supplier=v; o.supFromBrand=v; } o.brand=guessBrand(o.name,C); }
+      else { o.brand=o.brandSheet; if(o.supFromBrand&&o.supplier===o.supFromBrand)o.supplier=""; o.supFromBrand=null; } }); }
+  function vBrandMode(){ if(B.det.free)return ""; const ci=B.map.indexOf("brand"); if(ci<0)return "";
+    let col=B.det.header&&B.table&&B.table[0]?String(B.table[0][ci]||"Marca").trim():"Marca", sup=!!B.brandIsSup; if(/marca/i.test(col))col="Marca"; else if(/fabric/i.test(col))col="Fabricante";
+    return `<div class="bk-bulk"><div class="r">🏷️ A coluna <b>"${esc(col)}"</b> da planilha é:</div>
+      <div class="bk-row" style="gap:6px"><button type="button" class="bk-btn sm" data-bk="bmode" data-v="brand" aria-pressed="${!sup}">A marca do produto</button><button type="button" class="bk-btn sm" data-bk="bmode" data-v="sup" aria-pressed="${sup}">O fornecedor (de onde compro)</button></div>
+      <small class="bk-hint">${sup?"Fornecedor só você vê. A marca eu procurei no nome do produto (ex.: GOLDEN GATO… → Golden). O que não achei fica \"Sem Marca\": dá para trocar no produto ou em massa lá embaixo.":"A marca aparece para o cliente na vitrine."}${B.brandAuto?" · <i>escolhi pelo que vi na planilha, mude se estiver errado</i>":""}</small></div>`; }
   function loadTable(t,label){ t=(t||[]).map(r=>(r||[]).map(cellStr)).filter(r=>r.some(c=>c!==""));
     B.table=t; B.fileName=label||""; B.catMap={}; B.catSeen=null; B.det={free:t.length>0&&t.every(r=>r.length===1)};
     if(!B.det.free){ const a=autoMap(t); B.det.header=a.header; B.map=a.map; } else { B.det.header=false; B.map=[]; }
-    B.limit=40; B.msg=""; B.adv=false; B.pv=0; buildRows();
+    B.limit=40; B.msg=""; B.adv=false; B.pv=0; B.brandIsSup=null; buildRows();
     // [colunas-simples-v1] arquivo entendido sozinho: pula direto para a conferência
     if(label&&!B.det.free&&B.map.includes("name")&&B.rows.length){ go(2); return; }
     render(); }
@@ -11479,7 +11497,7 @@
       <div class="bk-cards">${card("novo","🆕 Novos",c.incompletos?`${c.incompletos} faltando dados`:"prontos")}${c.exi?card("exi","🚫 Já existem","ficam de fora"):""}${c.rep?card("rep","🔁 Repetidos","2x na lista"):""}${c.duv?card("duv","⚠️ Parecidos",`${c.duvOk} de ${c.duv} decididos`):""}</div>
       ${(c.incompletos&&B.filter!=="falta")||B.filter!=="todos"?`<div class="bk-row">${c.incompletos&&B.filter!=="falta"?`<button class="bk-btn sm" data-bkf="falta">Ver só os que faltam dados</button>`:""}${B.filter!=="todos"?`<button class="bk-btn sm" data-bkf="todos">Ver todos</button>`:""}</div>`:""}
       ${c.semFator?`<div class="bk-miss">🔗 ${c.semFator} produto${c.semFator>1?"s":""} ligado${c.semFator>1?"s":""} a uma embalagem fechada sem a quantidade. <button class="bk-btn sm" data-bkf="pf">Ver</button></div>`:""}
-      ${vCatPanel()}${vBulk()}</section>
+      ${vBrandMode()}${vCatPanel()}${vBulk()}</section>
       ${list.map(({r,i})=>vItem(r,i)).join("")||`<div class="bk-keep" style="text-align:center;padding:16px">Nada aqui.</div>`}
       ${all.length>B.limit?`<button class="bk-btn" data-bk="mais" style="align-self:center">Mostrar mais (faltam ${all.length-B.limit})</button>`:""}`; }
   // [marca-forn-v1] listas de marcas e fornecedores (loja + planilha + criados agora)
@@ -11562,6 +11580,7 @@
     else if(a==="ncX"){ B.newCat=null; keep(render); }
     else if(a==="adv"){ B.adv=!B.adv; keep(render); }
     else if(a==="famOpen"){ const r=B.rows[+t.dataset.i]; if(r)r.famOpen=true; keep(render); }
+    else if(a==="bmode"){ B.brandIsSup=t.dataset.v==="sup"; B.brandAuto=false; applyBrandMode(B.rows); keep(render); }
     else if(a==="kidOff"){ const r=B.rows[+t.dataset.i]; if(r){ r.parentRef=null; r.factor=null; r.parentAuto=false; r.famOpen=false; } keep(render); }
     else if(a==="kidNo"){ const r=B.rows[+t.dataset.i]; if(r){ r.include=false; } keep(render); }
     else if(a==="kidEdit"){ const j=+t.dataset.i; if(!B.rows[j])return;
