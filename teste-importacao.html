@@ -11034,6 +11034,20 @@
 #bk2-modal .bk-ck{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--bk-ln);background:var(--bk-s2);color:var(--bk-mu)}
 #bk2-modal .bk-ck.yes{background:var(--bk-news);border-color:transparent;color:var(--bk-new)}
 #bk2-modal .bk-ck.no.req{background:var(--bk-reps);border-color:transparent;color:var(--bk-rep)}
+/* [colunas-simples-v1] tela 1 simples: mostra o 1º produto como vai ficar */
+#bk2-modal .bk-pv{border:1px solid var(--bk-ln);border-radius:14px;background:var(--bk-s);padding:12px;display:flex;flex-direction:column;gap:8px}
+#bk2-modal .bk-pv-n{font-size:15px;font-weight:800;color:var(--bk-fg);line-height:1.25}
+#bk2-modal .bk-pv-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+#bk2-modal .bk-pv-g div{min-width:0}
+#bk2-modal .bk-pv-g small{display:block;font-size:10px;font-weight:800;color:var(--bk-mu);text-transform:uppercase;letter-spacing:.04em}
+#bk2-modal .bk-pv-g b{display:block;font-size:13px;color:var(--bk-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bk2-modal .bk-pv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--bk-mu);font-weight:700}
+#bk2-modal .bk-falta{font-size:12px;color:var(--bk-mu);line-height:1.5}
+#bk2-modal .bk-map2{display:flex;flex-direction:column;gap:6px}
+#bk2-modal .bk-map2 label{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--bk-fg)}
+#bk2-modal .bk-map2 label.on span{color:var(--bk-ac)}
+#bk2-modal .bk-map2 select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+@media (max-width:600px){#bk2-modal .bk-map2 label{grid-template-columns:1fr;gap:3px}}
 #bk2-modal .bk-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #bk2-modal .bk-col{border:1px solid var(--bk-ln);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:5px;background:var(--bk-s2);min-width:0}
 #bk2-modal .bk-col.on{border-color:var(--bk-ac2);background:var(--bk-acs)}
@@ -11074,7 +11088,7 @@
 #bk2-modal .bk-flags{display:flex;flex-wrap:wrap;gap:5px}
 #bk2-modal .bk-flag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--bk-s2);border:1px solid var(--bk-ln)}
 #bk2-modal .bk-fam{border:1px dashed var(--bk-ln);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px;background:var(--bk-s2)}
-#bk2-modal .bk-fam.on{border-style:solid;border-color:var(--bk-ac2);background:var(--bk-acs)}
+#bk2-modal .bk-fam.on{border-style:solid;border-color:var(--bk-ac2);background:var(--bk-acs)}.bk-kid{border-top:1px dashed var(--bk-ln);padding-top:6px;display:flex;flex-direction:column;gap:6px}.bk-item.flash{outline:3px solid var(--bk-ac2);outline-offset:2px}
 #bk2-modal .bk-fam small{color:var(--bk-mu)}
 #bk2-modal .bk-cand{background:var(--bk-duvs);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px}
 #bk2-modal .bk-bulk{display:flex;flex-direction:column;gap:7px;border:1px solid var(--bk-ln);border-radius:14px;padding:11px;background:var(--bk-s2)}
@@ -11232,9 +11246,12 @@
     B.rows=rows; pairFamilies(); classify();
   }
   function loadTable(t,label){ t=(t||[]).map(r=>(r||[]).map(cellStr)).filter(r=>r.some(c=>c!==""));
-    B.table=t; B.fileName=label||""; B.catMap={}; B.det={free:t.length>0&&t.every(r=>r.length===1)};
+    B.table=t; B.fileName=label||""; B.catMap={}; B.catSeen=null; B.det={free:t.length>0&&t.every(r=>r.length===1)};
     if(!B.det.free){ const a=autoMap(t); B.det.header=a.header; B.map=a.map; } else { B.det.header=false; B.map=[]; }
-    B.limit=40; B.msg=""; buildRows(); render(); }
+    B.limit=40; B.msg=""; B.adv=false; B.pv=0; buildRows();
+    // [colunas-simples-v1] arquivo entendido sozinho: pula direto para a conferência
+    if(label&&!B.det.free&&B.map.includes("name")&&B.rows.length){ go(2); return; }
+    render(); }
 
   // ---------- classificação contra o cadastro REAL da loja ----------
   function findExact(r){
@@ -11282,7 +11299,7 @@
     const groups={}; rows.forEach(r=>{ if(r.fk&&!r.granelish)(groups[r.fk]=groups[r.fk]||[]).push(r); });
     Object.values(groups).forEach(g=>{ if(g.length<2)return; const max=Math.max(...g.map(r=>r.pq||1)); if(max<=1)return;
       const tops=g.filter(r=>(r.pq||1)===max); if(tops.length!==1)return; const P=tops[0];
-      g.forEach(C=>{ if(C===P||(C.pq||1)>=max)return; C.parentRef={line:P.line}; C.factor=r2(max/(C.pq||1)); C.parentAuto=true; }); });
+      g.forEach(C=>{ if(C===P||(C.pq||1)>=max)return; if((C.pq||1)>1)return; /* pacote de fábrica (ex.: C/7) é produto à parte */ C.parentRef={line:P.line}; C.factor=r2(max/(C.pq||1)); C.parentAuto=true; }); });
     // b) granel (kg, litro, metro): pai é a embalagem fechada com peso/medida, ex. saco 10kg -> fator 10
     rows.forEach(C=>{ if(!C.granelish||C.parentRef)return;
       const ok=n=>{ const z=packSize(n,C.unit); return z&&z>=2?z:null; };
@@ -11404,16 +11421,33 @@
     const t=B.newCat; B.newCat=null;
     if(t==="bulk")B.bulk.pair=v; else if(t&&t.startsWith("row:")){ const r=B.rows[+t.slice(4)]; if(r){ r.cat=cat; r.sub=sub; } } else if(t&&t.startsWith("cm:")){ B.catMap[t.slice(3)]=v; buildRows(); }
     B.msg=`✅ Categoria "${cat} › ${sub}" criada.`; }
+  // [colunas-simples-v1]
+  const PV_ORDER=["price","cost","barcode","qty","unit","cat","sub","brand","supplier","plu","ncm","cfop","csosn","expiry","min"];
+  const roleName=k=>({name:"Nome do produto",price:"Preço de venda",cost:"Preço de custo",barcode:"Código de barras",plu:"Código interno",ncm:"NCM",qty:"Estoque",unit:"Unidade",cat:"Categoria",sub:"Subcategoria",brand:"Marca",supplier:"Fornecedor",cfop:"CFOP",csosn:"CSOSN",expiry:"Validade",min:"Estoque mínimo"})[k]||k;
+  function pvVal(k,v){ if(v===""||v==null)return ""; if(k==="price"||k==="cost"){ const n=num(String(v)); return n!=null?brl(n):String(v); } if(k==="barcode"){ const d=digits(v); return d.length>=8&&d.length<=14?d:"— (não é código de barras)"; } return String(v); }
+  function vEntendi(data){ const n=data.length; if(!n)return "";
+    const R=B.rows.length?B.rows:null, nn=R?R.length:n, idx=Math.min(Math.max(B.pv||0,0),nn-1), col=k=>B.map.indexOf(k);
+    const F={cat:"catRaw",sub:"subRaw"}, val=k=>{ if(col(k)<0)return ""; if(R){ const r=R[idx], v=r[F[k]||k]; if(k==="price"||k==="cost")return v!=null?brl(v):""; if(k==="barcode")return v||"—"; if(k==="qty")return v!=null?String(v).replace(".",","):""; return v==null?"":String(v); } return pvVal(k,data[idx][col(k)]); };
+    const tem=PV_ORDER.filter(k=>col(k)>=0), falta=["price","cost","barcode","qty","cat"].filter(k=>col(k)<0);
+    const nome=val("name");
+    return `<section class="bk-panel"><div class="bk-label">✅ Entendi sua planilha</div>
+      <p class="bk-hint">Assim vai ficar o produto. Se estiver certo, clique em <strong>Conferir produtos</strong>.</p>
+      ${col("name")<0?`<div class="bk-miss">Não achei o nome dos produtos. Clique em <strong>Ajustar</strong> e diga qual coluna é o nome.</div>`:""}
+      <div class="bk-pv"><div class="bk-pv-n">${esc(nome||"(sem nome)")}</div>
+        <div class="bk-pv-g">${tem.map(k=>`<div><small>${roleName(k)}</small><b>${esc(val(k)||"—")}</b></div>`).join("")}</div>
+        <div class="bk-pv-nav"><button type="button" class="bk-btn sm" data-bk="pvPrev" ${idx<=0?"disabled":""} aria-label="Produto anterior">◀</button><span>Produto ${idx+1} de ${nn}</span><button type="button" class="bk-btn sm" data-bk="pvNext" ${idx>=nn-1?"disabled":""} aria-label="Próximo produto">▶</button></div></div>
+      ${falta.length?`<p class="bk-falta">Não veio na planilha: <strong>${falta.map(roleName).join(", ")}</strong>. Tudo bem: dá para completar na próxima tela.</p>`:""}
+      <div class="bk-row"><button type="button" class="bk-btn sm" data-bk="adv">🔧 Algo errado? Ajustar</button></div></section>`; }
+  function vMapa(data){ const head=i=>B.det.header?String(B.table[0][i]||""):"", ex=i=>{ const v=data.map(r=>r[i]??"").find(x=>x!==""); return v==null?"":String(v); };
+    const opts=k=>{ const c=B.map.indexOf(k); return `<option value="">— não tem —</option>`+B.table[0].map((_,i)=>{ const e=ex(i); return `<option value="${i}" ${c===i?"selected":""}>Coluna ${colLetter(i)}${head(i)?": "+esc(head(i)):""}${e?" (ex: "+esc(e.slice(0,22))+")":""}</option>`; }).join(""); };
+    return `<section class="bk-panel"><div class="bk-label">🔧 Ajustar</div><p class="bk-hint">Para cada informação, escolha de qual coluna da planilha ela vem.</p>
+      <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-hdr" ${B.det.header?"checked":""}> A primeira linha tem os nomes das colunas</label>
+      <div class="bk-map2">${["name"].concat(PV_ORDER).map(k=>`<label class="${B.map.indexOf(k)>=0?"on":""}"><span>${roleName(k)}${k==="name"?" *":""}</span><select data-bkrole="${k}">${opts(k)}</select></label>`).join("")}</div>
+      <div class="bk-row"><button type="button" class="bk-btn sm pri" data-bk="adv">✓ Pronto, ver como ficou</button></div></section>`; }
   function vEnviar(){
     let cols="";
     if(B.table&&!B.det.free){ const data=B.det.header?B.table.slice(1):B.table;
-      cols=`<section class="bk-panel"><div class="bk-label">O que é cada coluna?</div><p class="bk-hint">Já sugeri o que é cada coluna. Se algo estiver errado, troque no menu.</p>${checklist()}
-      ${!B.map.includes("name")?`<div class="bk-miss">Escolha qual coluna é a Descrição (nome do produto) para continuar.</div>`:""}
-      ${!B.map.includes("price")?`<div class="bk-note">Sem preço de venda na planilha? Na próxima etapa dá para calcular pelo custo + margem.</div>`:""}
-      <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-hdr" ${B.det.header?"checked":""}> A primeira linha é o cabeçalho (nomes das colunas)</label>
-      <div class="bk-cols">${B.map.map((m,i)=>{ const head=B.det.header?(B.table[0][i]||""):""; const ex=data.map(r=>r[i]??"").filter(Boolean).slice(0,3);
-        return `<div class="bk-col ${m?"on":""}"><div class="h"><span>Coluna ${colLetter(i)}${head?`: ${esc(head)}`:""}</span><small>${m?"✔":"não usada"}</small></div><div class="ex">${ex.length?ex.map(esc).join(" · "):"(vazia)"}</div>
-        <select id="bk-map-${i}" data-bkmap="${i}">${ROLES.map(([k,l])=>`<option value="${k}" ${m===k?"selected":""}>${l}</option>`).join("")}</select></div>`; }).join("")}</div></section>${vCatPanel()}`; }
+      cols=B.adv?vMapa(data):vEntendi(data); }
     else if(B.table&&B.det.free){ cols=`<section class="bk-panel"><div class="bk-label">O que é cada coluna?</div><p class="bk-hint">Lista simples: li <strong>cada linha como nome + preço de venda no final</strong>. Os outros dados você completa na próxima etapa.</p>${checklist()}</section>`; }
     return `<section class="bk-panel"><div class="bk-label">Cole a lista ou envie o arquivo</div>
       <textarea id="bk-txt" placeholder="Cole aqui do Excel (Ctrl+V), do WhatsApp, da lista do fornecedor ou de outro sistema.">${esc(B.text)}</textarea>
@@ -11421,28 +11455,27 @@
   }
   function vCatPanel(){ const keys={}; B.rows.forEach(r=>{ if(r.catKey){ keys[r.catKey]=keys[r.catKey]||{n:0,raw:r.catRaw||r.subRaw}; keys[r.catKey].n++; } });
     const list=Object.entries(keys); if(!list.length)return "";
-    return `<section class="bk-panel"><div class="bk-label">Categorias da planilha</div><p class="bk-hint">Cada sistema chama as categorias de um jeito. Escolha onde cada uma entra na sua loja.</p>
-      <div class="bk-cols">${list.map(([k,v],i)=>{ const sel=B.catMap[k]||""; const nova=titleCase(v.raw)+"|||Geral";
-        return `<div class="bk-col ${sel?"on":""}"><div class="h"><span>${esc(k)}</span><small>${v.n} produto${v.n>1?"s":""}</small></div><select id="bk-cm-${i}" data-bkcat="${esc(k)}">${pairOptions(sel,(!storePairs().some(p=>p.v===nova)&&sel!==nova)?`<option value="${esc(nova)}">➕ Criar categoria "${esc(titleCase(v.raw))}"</option>`:"")}</select>${vNewCat("cm:"+k)}</div>`; }).join("")}</div></section>`; }
-  function vBulk(){ const sp=B.rows.filter(r=>willCreate(r)&&!(r.price>0)&&r.cost>0).length, sc=B.rows.filter(r=>willCreate(r)&&!r.cat).length; const tk=B.bulk.twk||"brand", tl=pickList(tk);
+    // só pede as que o app não conseguiu encaixar sozinho; as encaixadas ficam guardadas em "ver"
+    B.catSeen=B.catSeen||{}; list.forEach(([k])=>{ if(!(k in B.catSeen))B.catSeen[k]=!!B.catMap[k]; });
+    const card=([k,v])=>{ const i=list.findIndex(x=>x[0]===k); const sel=B.catMap[k]||""; const nova=titleCase(v.raw)+"|||Geral";
+        return `<div class="bk-col ${sel?"on":""}"><div class="h"><span>${esc(k)}</span><small>${v.n} produto${v.n>1?"s":""}</small></div><select id="bk-cm-${i}" data-bkcat="${esc(k)}">${pairOptions(sel,(!storePairs().some(p=>p.v===nova)&&sel!==nova)?`<option value="${esc(nova)}">➕ Criar categoria "${esc(titleCase(v.raw))}"</option>`:"")}</select>${vNewCat("cm:"+k)}</div>`; };
+    const pend=list.filter(([k])=>!B.catSeen[k]), ok=list.filter(([k])=>B.catSeen[k]);
+    return `<div class="bk-bulk">${pend.length?`<h4>🏷️ ${pend.length} categoria${pend.length>1?"s":""} da planilha para encaixar</h4><p class="bk-hint">Escolha onde cada uma entra na sua loja (ou crie uma nova).</p><div class="bk-cols">${pend.map(card).join("")}</div>`:""}
+      ${ok.length?`<details${pend.length?"":" open"}><summary class="bk-hint" style="cursor:pointer">✅ ${ok.length} categoria${ok.length>1?"s":""} já encaixada${ok.length>1?"s":""} sozinha${ok.length>1?"s":""} · ver ou mudar</summary><div class="bk-cols" style="margin-top:8px">${ok.map(card).join("")}</div></details>`:""}</div>`; }
+  function vBulk(){ const sp=B.rows.filter(r=>willCreate(r)&&!(r.price>0)&&r.cost>0).length, sc=B.rows.filter(r=>willCreate(r)&&!r.cat&&!r.catKey).length; const tk=B.bulk.twk||"brand", tl=pickList(tk);
     return `<div class="bk-bulk"><h4>⚡ Completar de uma vez</h4>
       ${sp?`<div class="r">💲 <strong>${sp}</strong> sem preço de venda, mas com custo. Preço = custo + <input type="number" id="bk-mg" data-bkb="margem" value="${B.bulk.margem}" min="0" max="500" style="width:70px">% <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-ar" data-bkb="arred" ${B.bulk.arred?"checked":""}>terminar em ,90</label><button class="bk-btn sm pri" data-bk="margem">Calcular preços</button></div>`:""}
       ${sc?`<div class="r">🏷️ <strong>${sc}</strong> sem categoria. Colocar em <select id="bk-bc" data-bkb="pair">${pairOptions(B.bulk.pair)}</select><button class="bk-btn sm pri" data-bk="categoria">Aplicar</button></div>${vNewCat("bulk")}`:""}
       <div class="r">🔁 Produtos com <input type="text" id="bk-tw" data-bkb="tw" value="${esc(B.bulk.tw||"")}" placeholder="palavra, ex: SUPREME" style="width:150px"> no nome: colocar <select id="bk-twk" data-bkb="twk"><option value="brand" ${tk==="brand"?"selected":""}>a marca</option><option value="supplier" ${tk==="supplier"?"selected":""}>o fornecedor</option></select> <input type="text" id="bk-tv" data-bkb="tv" list="bk-twl" value="${esc(B.bulk.tv||"")}" placeholder="escolha ou digite" style="width:150px"><datalist id="bk-twl">${tl.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><button class="bk-btn sm pri" data-bk="trocar">Aplicar</button></div>
       ${B.msg?`<div class="bk-toast">${esc(B.msg)}</div>`:""}</div>`; }
-  function vOpts(){ const has={neg:B.rows.some(r=>r.qty!=null&&r.qty<0)}, o=B.opts, it=[];
-    if(has.neg)it.push(`<label class="bk-opt"><input type="checkbox" data-bkopt="zeroNeg" ${o.zeroNeg?"checked":""}><span><span class="bk-why">apareceu porque há estoque negativo</span><strong>Trocar estoque negativo por 0</strong></span></label>`);
-    if(!it.length)return "";
-    return `<details class="bk-opts" id="bk-optsbox"><summary><span>⚙️ Opções</span><span class="bk-hint">já estão no modo mais seguro · ${it.length}</span></summary><div class="bk-optl">${it.join("")}</div></details>`; }
   function vConferir(){ const c=counts(); const card=(k,t,s)=>`<button class="bk-card ${k}" data-bkf="${k}" aria-pressed="${B.filter===k}"><span class="n">${c[k]}</span><span class="t">${t}</span><span class="s">${s}</span></button>`;
     const all=B.rows.map((r,i)=>({r,i})).filter(({r})=>B.filter==="todos"||r.status===B.filter||(B.filter==="falta"&&willCreate(r)&&missing(r).req.length)||(B.filter==="pf"&&willCreate(r)&&(r.parentRef||kidsOf(r).length))); const list=all.slice(0,B.limit);
     const usadas=B.det.free?["Descrição","Preço de venda"]:B.map.filter(Boolean).map(m=>RN[m].replace(/ \(.*\)/,""));
-    return `<section class="bk-panel"><div class="bk-row"><span class="bk-label">Colunas usadas</span>${usadas.map(u=>`<span class="bk-tag">${esc(u)}</span>`).join("")}<button class="bk-btn sm" data-bk="go1">✏️ Mudar</button></div>
-      <div class="bk-cards">${card("novo","🆕 Novos",c.incompletos?`${c.incompletos} faltando dados`:"prontos")}${card("exi","🚫 Já existem","ficam de fora")}${card("rep","🔁 Repetidos","2x na lista")}${card("duv","⚠️ Parecidos",c.duv?`${c.duvOk} de ${c.duv} decididos`:"nenhum")}</div>
-      <div class="bk-row" style="justify-content:space-between"><span class="bk-hint">${B.filter==="todos"?`Mostrando <strong>todos os ${B.rows.length}</strong>. Toque num cartão para filtrar.`:`Mostrando ${all.length} de ${B.rows.length}.`}</span><span class="bk-row">${c.incompletos&&B.filter!=="falta"?`<button class="bk-btn sm" data-bkf="falta">Só os que faltam dados</button>`:""}${B.filter!=="todos"?`<button class="bk-btn sm" data-bkf="todos">Ver todos</button>`:""}</span></div>
-      ${c.filhos?`<div class="bk-fam on"><div class="bk-row" style="justify-content:space-between"><span>🔗 <b>${c.filhos}</b> produto${c.filhos>1?"s":""} ligado${c.filhos>1?"s":""} a uma embalagem fechada (pai/filho)${c.semFator?` · <b style="color:var(--bk-upd)">${c.semFator} faltando número</b>`:""}.</span>${B.filter!=="pf"?`<button class="bk-btn sm" data-bkf="pf">Ver pai/filho</button>`:""}</div><small>Ex.: unitário e pacote saem do estoque da caixa. Confira os números em cada um.</small></div>`:""}
-      ${c.criar?`<div class="bk-fam on"><div class="bk-row" style="justify-content:space-between"><span>🛍️ <b>${c.criar-c.pausados}</b> de ${c.criar} vão aparecer na vitrine. Todos vão para o PDV.</span><span class="bk-row"><button class="bk-btn sm" data-bk="vitAll">Marcar todos</button><button class="bk-btn sm" data-bk="vitNone">Desmarcar todos</button></span></div><small>Sem preço, sem estoque ou vendido por peso já vêm desmarcados. Mude na caixinha de cada produto.</small></div>`:""}
-      ${vBulk()}${vOpts()}</section>
+    return `<section class="bk-panel"><div class="bk-row" style="justify-content:space-between"><span class="bk-hint">📄 Li <strong>${B.rows.length}</strong> produto${B.rows.length===1?"":"s"}${B.fileName?` de <strong>${esc(B.fileName)}</strong>`:""}.</span><button class="bk-btn sm" data-bk="go1">🔧 Algo errado? Ajustar</button></div>
+      <div class="bk-cards">${card("novo","🆕 Novos",c.incompletos?`${c.incompletos} faltando dados`:"prontos")}${c.exi?card("exi","🚫 Já existem","ficam de fora"):""}${c.rep?card("rep","🔁 Repetidos","2x na lista"):""}${c.duv?card("duv","⚠️ Parecidos",`${c.duvOk} de ${c.duv} decididos`):""}</div>
+      ${(c.incompletos&&B.filter!=="falta")||B.filter!=="todos"?`<div class="bk-row">${c.incompletos&&B.filter!=="falta"?`<button class="bk-btn sm" data-bkf="falta">Ver só os que faltam dados</button>`:""}${B.filter!=="todos"?`<button class="bk-btn sm" data-bkf="todos">Ver todos</button>`:""}</div>`:""}
+      ${c.semFator?`<div class="bk-miss">🔗 ${c.semFator} produto${c.semFator>1?"s":""} ligado${c.semFator>1?"s":""} a uma embalagem fechada sem a quantidade. <button class="bk-btn sm" data-bkf="pf">Ver</button></div>`:""}
+      ${vCatPanel()}${vBulk()}</section>
       ${list.map(({r,i})=>vItem(r,i)).join("")||`<div class="bk-keep" style="text-align:center;padding:16px">Nada aqui.</div>`}
       ${all.length>B.limit?`<button class="bk-btn" data-bk="mais" style="align-self:center">Mostrar mais (faltam ${all.length-B.limit})</button>`:""}`; }
   // [marca-forn-v1] listas de marcas e fornecedores (loja + planilha + criados agora)
@@ -11467,24 +11500,22 @@
     if(val&&!list.some(o=>o.v===val)){ const po=parentOf(r); list.unshift({v:val,t:po?po.name:"(pai)"}); }
     return `<option value="">— Sem pai (produto independente) —</option>`+list.map(o=>`<option value="${esc(o.v)}" ${o.v===val?"selected":""}>${esc(o.t)}</option>`).join(""); }
   function vFamily(r,i){ const kids=kidsOf(r), po=parentOf(r);
-    if(kids.length&&!r.parentRef) return `<div class="bk-fam"><b>📦 Embalagem fechada (pai)</b> de: ${kids.map(k=>esc(k.name)).join(" · ")}<br><small>Quando vender um desses no caixa, o estoque sai daqui.</small></div>`;
+    if(kids.length&&!r.parentRef) return `<div class="bk-fam"><b>📦 Este é o PAI (pacote inteiro)</b><small>Quando vender o filho no caixa, o estoque sai deste pacote.</small>${kids.map(k=>{ const j=B.rows.indexOf(k); return `<div class="bk-kid"><div>Filho (fracionado): <b>${esc(k.name)}</b></div><div class="bk-row" style="gap:6px"><button type="button" class="bk-btn sm" data-bk="kidEdit" data-i="${j}">✏️ Editar filho</button><button type="button" class="bk-btn sm" data-bk="kidOff" data-i="${j}">✂️ Não é filho (produto à parte)</button><button type="button" class="bk-btn sm" data-bk="kidNo" data-i="${j}">🚫 Não cadastrar</button></div></div>`; }).join("")}</div>`;
     const has=!!r.parentRef;
-    return `<div class="bk-fam ${has?"on":""}"><div class="bk-row" style="gap:6px"><b>🔗 Pai (embalagem fechada)</b>${has&&r.parentAuto?`<span class="bk-tag">achei sozinho</span>`:""}</div>
-      <label class="bk-f"><span>Este produto sai do estoque de:</span><select id="bk-par-${i}" data-bkfield="parent" data-i="${i}">${parentOptions(r)}</select></label>
-      ${has?`<div class="bk-fields" style="grid-template-columns:1fr 1fr">${isGranel(r)?"":`<label class="bk-f req ${r.cq>0?"":"miss"}"><span>Este produto tem quantas unidades?</span><input type="text" id="bk-cq-${i}" data-bkfield="cq" data-i="${i}" value="${r.cq>0?qtd(r.cq):""}" placeholder="ex: 1" inputmode="decimal"></label>`}
-        <label class="bk-f req ${r.pqn>0?"":"miss"}"><span>O pai tem ${unitWord(r)}?</span><input type="text" id="bk-pqn-${i}" data-bkfield="pqn" data-i="${i}" value="${r.pqn>0?qtd(r.pqn):""}" placeholder="ex: ${isGranel(r)?"10":"15"}" inputmode="decimal"></label></div>`:""}
-      ${has&&!po?`<div class="bk-miss">⚠️ O pai escolhido não vai ser cadastrado (desmarcado, repetido ou parecido sem decisão). Sem ele, este produto entra sem ligação.</div>`:""}
+    if(!has&&!r.famOpen) return `<button type="button" class="bk-btn sm" data-bk="famOpen" data-i="${i}" style="align-self:flex-start">🔗 É filho (fracionado) de um pacote, caixa ou fardo?</button>`;
+    return `<div class="bk-fam ${has?"on":""}"><div class="bk-row" style="gap:6px"><b>🔗 Este é FILHO (fracionado)</b>${has&&r.parentAuto?`<span class="bk-tag">achei sozinho</span>`:""}</div>
+      <label class="bk-f"><span>Sai do estoque do PAI (pacote inteiro):</span><select id="bk-par-${i}" data-bkfield="parent" data-i="${i}">${parentOptions(r)}</select></label>
+      ${has?`<div class="bk-fields" style="grid-template-columns:1fr 1fr">${isGranel(r)?"":`<label class="bk-f req ${r.cq>0?"":"miss"}"><span>Este filho tem quantas unidades?</span><input type="text" id="bk-cq-${i}" data-bkfield="cq" data-i="${i}" value="${r.cq>0?qtd(r.cq):""}" placeholder="ex: 1" inputmode="decimal"></label>`}
+        <label class="bk-f req ${r.pqn>0?"":"miss"}"><span>O pacote pai tem ${unitWord(r)}?</span><input type="text" id="bk-pqn-${i}" data-bkfield="pqn" data-i="${i}" value="${r.pqn>0?qtd(r.pqn):""}" placeholder="ex: ${isGranel(r)?"10":"15"}" inputmode="decimal"></label></div>`:""}
+      ${has&&!po?`<div class="bk-miss">⚠️ O pacote pai escolhido não vai ser cadastrado (desmarcado, repetido ou parecido sem decisão). Sem ele, este produto entra sem ligação.</div>`:""}
       ${has&&!(r.factor>0)?`<small>Ex.: ${isGranel(r)?"saco de 10 kg → 10":"este tem 1, a caixa tem 15"}.</small>`:""}</div>`; }
   function vVitrine(r,i){ const on=showsVitrine(r), why=vitReason(r);
     return `<div class="bk-row" style="gap:12px;padding:6px 10px;border-radius:10px;background:${on?"var(--bk-news)":"var(--bk-s2)"};border:1px solid var(--bk-ln)">
       <label class="bk-inc" style="color:var(--bk-fg);font-size:13px"><input type="checkbox" id="bk-vit-${i}" data-bkvit="${i}" ${on?"checked":""} ${r.price>0?"":"disabled"}> 🛍️ Mostrar na vitrine</label>
       <span class="bk-hint">🖥️ Sempre no PDV</span>${!on&&why&&r.vitrine==null?`<span class="bk-hint">· desmarcado: ${why}</span>`:""}${!(r.price>0)?`<span class="bk-hint">· coloque o preço para poder mostrar</span>`:""}</div>`; }
-  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); else if(r.unit!=="UN")fl.push(`unidade ${r.unit}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.eanRemovido)fl.push("sem código de barras (era repetido)");
-    if(r.cost>0&&r.price>0)fl.push(`margem ${Math.round((r.price/r.cost-1)*100)}%`);
-    [["Fornecedor",r.supplier],["CFOP",r.cfop],["CSOSN",r.csosn],["Validade",r.expiry],["Cód. interno",r.plu],["Est. mín.",r.min!=null?qtd(r.min):""]].forEach(([k,v])=>{ if(v)fl.push(`${k}: ${esc(v)}`); });
-    const pause="";
-    return `${m.req.length?`<div class="bk-miss">Falta: ${m.req.join(" e ")}${pause?` · ${pause}`:""}</div>`:`<div class="bk-ready">✔ Pronto para cadastrar${pause?` · ${pause}`:""}</div>`}${m.rec.length?`<div class="bk-keep">Recomendado completar: ${m.rec.join(", ")}.</div>`:""}${fl.length?`<div class="bk-flags">${fl.map(t=>`<span class="bk-flag">${t}</span>`).join("")}</div>`:""}`; }
-  function vItem(r,i){ const meta=[r.barcode&&`EAN ${r.barcode}`,r.qty!=null&&`Qtd ${qtd(r.qty)}`,r.cost!=null&&`Custo ${brl(r.cost)}`,r.price!=null&&`Venda ${brl(r.price)}`,`linha ${r.line}`].filter(Boolean).join(" · ");
+  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.eanRemovido)fl.push("sem código de barras (era repetido)");
+    return `${m.req.length?`<div class="bk-miss">Falta: ${m.req.join(" e ")}</div>`:""}${fl.length?`<div class="bk-flags">${fl.map(t=>`<span class="bk-flag">${t}</span>`).join("")}</div>`:""}`; }
+  function vItem(r,i){ const meta=(r.status==="novo"||(r.status==="duv"&&r.decision==="new"))?"":[r.barcode&&`EAN ${r.barcode}`,r.qty!=null&&`Qtd ${qtd(r.qty)}`,r.cost!=null&&`Custo ${brl(r.cost)}`,r.price!=null&&`Venda ${brl(r.price)}`,`linha ${r.line}`].filter(Boolean).join(" · ");
     const inc=(r.status==="novo"||r.status==="duv")?`<label class="bk-inc"><input type="checkbox" data-bkinc="${i}" ${r.include?"checked":""}>cadastrar</label>`:""; let pill="",body="";
     if(r.status==="novo"){ pill=`<span class="bk-pill novo">🆕 Novo</span>`; body=r.include?vFields(r,i)+vVitrine(r,i)+vFamily(r,i)+vStatus(r):`<div class="bk-keep">Desmarcado: não vai ser cadastrado.</div>`; }
     else if(r.status==="exi"){ pill=`<span class="bk-pill exi">🚫 Já existe</span>`; body=`<div class="bk-keep">Já cadastrado (achei pelo <strong>${r.why}</strong>): <strong>${esc(r.match.name)}</strong> · ${brl(r.match.price)}. Fica de fora, sem mexer em nada.</div>`; }
@@ -11492,7 +11523,7 @@
       body=same?`<div class="bk-keep">Igual à linha ${r.repOf}. Vai ser ignorado para não duplicar.</div>`:`<div class="bk-cand"><span>Tem o <b>mesmo código de barras</b> da linha ${r.repOf} (<b>${esc(f?f.name:"")}</b>), mas o nome é diferente. Vai ser ignorado.</span><div class="bk-row"><button class="bk-btn sm" data-bk="semean" data-i="${i}">É outro produto → cadastrar sem esse código</button></div></div>`; }
     else if(r.status==="duv"){ const p=r.cand; pill=`<span class="bk-pill duv">⚠️ Parecido</span>`;
       body=`<div class="bk-cand"><span>Parecido com um produto que a loja já tem:<br><b>${esc(p.name)}</b> · ${brl(p.price)}</span><div class="bk-row"><button class="bk-btn sm" data-bkdec="${i}:same" aria-pressed="${r.decision==="same"}">É o mesmo → não cadastrar</button><button class="bk-btn sm" data-bkdec="${i}:new" aria-pressed="${r.decision==="new"}">É outro → cadastrar</button></div>${!r.decision?`<span class="bk-hint">Sem decisão, fica de fora.</span>`:""}</div>${r.decision==="new"&&r.include?vFields(r,i)+vVitrine(r,i)+vFamily(r,i)+vStatus(r):""}`; }
-    return `<article class="bk-item ${r.status}${r.include?"":" off"}"><div class="bk-ih"><div style="min-width:0"><div class="bk-nm">${esc(r.name)}</div><div class="bk-meta">${meta}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill}${inc}</div></div>${body}</article>`; }
+    return `<article id="bk-it-${i}" class="bk-item ${r.status}${r.include?"":" off"}${B.flash===i?" flash":""}"><div class="bk-ih"><div style="min-width:0"><div class="bk-nm">${esc(r.name)}</div><div class="bk-meta">${meta}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill}${inc}</div></div>${body}</article>`; }
   function vConfirmar(){ const c=counts(), ex=[], vis=c.criar-c.pausados;
     if(c.criar)ex.push(`🛍️ <strong>${vis}</strong> vão aparecer na vitrine${c.pausados?` e <strong>${c.pausados}</strong> ficam só no PDV por enquanto (caixinha desmarcada)`:""}. Todos vão para o PDV.`);
     if(c.incompletos)ex.push(`${c.incompletos} ainda sem preço de venda ou categoria. <button class="bk-btn sm" data-bk="verfalta">Completar agora</button>`);
@@ -11509,7 +11540,7 @@
       ${L.linked?`<p class="bk-hint">🔗 ${L.linked} ligado(s) pai/filho.</p>`:""}<p class="bk-hint">Feche esta janela para ver os produtos novos na lista do gestor.</p>${L.ids.length?`<div class="bk-row"><button class="bk-btn" data-bk="desfazer" ${B.busy?"disabled":""}>${B.busy?"Desfazendo…":"↩️ Desfazer este cadastro"}</button></div>`:""}</section>`; }
 
   // ---------- eventos ----------
-  function keep(fn){ const body=$("bk2-body"), y=body?body.scrollTop:0, open=$("bk-optsbox")?.open; fn(); if(open&&$("bk-optsbox"))$("bk-optsbox").open=true; if(body)body.scrollTop=y; }
+  function keep(fn){ const body=$("bk2-body"), y=body?body.scrollTop:0; fn(); if(body)body.scrollTop=y; }
   function go(s){ B.step=s; if(s===2){classify(); B.filter="todos"; B.limit=40; B.msg="";} B.err=""; render(); $("bk2-body").scrollTop=0; }
   const r90=v=>Math.max(0.9,Math.ceil(v-0.9)+0.9);
   document.addEventListener("click",ev=>{ const t=ev.target.closest("#bk2-modal [data-bk],#bk2-modal [data-bkf],#bk2-modal [data-bkdec]"); if(!t)return;
@@ -11525,6 +11556,17 @@
     else if(a==="vitAll"||a==="vitNone"){ B.rows.forEach(r=>{ if(willCreate(r))r.vitrine=(a==="vitAll"); }); keep(render); }
     else if(a==="ncOk"){ applyNewCat(); keep(render); }
     else if(a==="ncX"){ B.newCat=null; keep(render); }
+    else if(a==="adv"){ B.adv=!B.adv; keep(render); }
+    else if(a==="famOpen"){ const r=B.rows[+t.dataset.i]; if(r)r.famOpen=true; keep(render); }
+    else if(a==="kidOff"){ const r=B.rows[+t.dataset.i]; if(r){ r.parentRef=null; r.factor=null; r.parentAuto=false; r.famOpen=false; } keep(render); }
+    else if(a==="kidNo"){ const r=B.rows[+t.dataset.i]; if(r){ r.include=false; } keep(render); }
+    else if(a==="kidEdit"){ const j=+t.dataset.i; if(!B.rows[j])return;
+      const inList=()=>B.rows.map((r,i)=>({r,i})).filter(({r})=>B.filter==="todos"||r.status===B.filter||(B.filter==="falta"&&willCreate(r)&&missing(r).req.length)||(B.filter==="pf"&&willCreate(r)&&(r.parentRef||kidsOf(r).length)));
+      let pos=inList().findIndex(x=>x.i===j); if(pos<0){ B.filter="todos"; pos=inList().findIndex(x=>x.i===j); }
+      if(pos>=B.limit)B.limit=pos+10; B.flash=j; render();
+      setTimeout(()=>{ const el=document.getElementById("bk-it-"+j); if(el)el.scrollIntoView({behavior:"smooth",block:"center"}); },40);
+      setTimeout(()=>{ B.flash=null; const el=document.getElementById("bk-it-"+j); if(el)el.classList.remove("flash"); },2500); }
+    else if(a==="pvPrev"){ B.pv=Math.max(0,(B.pv||0)-1); keep(render); } else if(a==="pvNext"){ B.pv=(B.pv||0)+1; keep(render); }
     else if(a==="pkOk"){ const inp=$("bk-pk-in"), [k,i]=String(inp&&inp.dataset.pk||"").split(":"); let v=String(inp&&inp.value||"").trim().replace(/\s+/g," ");
       if(v){ const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=ex||v; if(k==="brand"){ (B.xBrands=B.xBrands||[]).push(v); B.rows[+i].brand=v; } else { (B.xSups=B.xSups||[]).push(v); B.rows[+i].supplier=v; } }
       B.pickNew=null; keep(render); }
@@ -11544,6 +11586,7 @@
     if(t.dataset.bkb&&t.value!=="__new__"){ B.bulk[t.dataset.bkb]=t.type==="checkbox"?t.checked:t.value; } });
   document.addEventListener("change",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
     if(t.id==="bk-twk"){ B.bulk.twk=t.value; keep(render); return; }
+    if(t.dataset.bkrole!==undefined){ const k=t.dataset.bkrole, c=t.value===""?-1:+t.value; B.map=B.map.map(m=>m===k?"":m); if(c>=0)B.map[c]=k; buildRows(); keep(render); return; }
     if(t.dataset.bkmap!==undefined){ const i=+t.dataset.bkmap, v=t.value; if(v)B.map=B.map.map((m,j)=>j!==i&&m===v?"":m); B.map[i]=v; buildRows(); keep(render); return; }
     if(t.value==="__new__"){ B.newCat=t.dataset.bkcat!==undefined?"cm:"+t.dataset.bkcat:(t.dataset.bkb?"bulk":"row:"+t.dataset.i); t.value=""; keep(render); setTimeout(()=>{const c=document.getElementById("bk-nc-cat"); if(c)c.focus();},30); return; }
     if(t.dataset.bkcat!==undefined){ B.catMap[t.dataset.bkcat]=t.value; buildRows(); keep(render); return; }
