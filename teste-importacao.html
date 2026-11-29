@@ -11129,7 +11129,10 @@
   const qtd=n=>n==null?"":(Number.isInteger(n)?String(n):String(+Number(n).toFixed(3)).replace(".",","));
   const noAcc=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"");
   const digits=s=>String(s??"").replace(/\D/g,"");
-  const titleCase=s=>String(s||"").toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+  // tudo MAIÚSCULO ou tudo minúsculo -> "Primeira Letra"; se a pessoa já misturou (ex.: "Golden SP"), respeita e só sobe a 1ª letra
+  const titleCase=s=>{ s=String(s||"").trim().replace(/\s+/g," "); const mixed=/[a-zà-ú]/.test(s)&&/[A-ZÀ-Ú]/.test(s); return mixed?s.replace(/(^|\s)\S/g,m=>m.toUpperCase()):s.toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()).replace(/(?!^)\b(De|Da|Das|Do|Dos|E)\b/g,m=>m.toLowerCase()); };
+  // fornecedor com o mesmo jeito de escrever: usa o que a loja já tem salvo, senão Primeira Letra Maiúscula
+  function supOf(raw){ const b=String(raw||"").trim(); if(!b)return ""; const ex=Object.values(productCostsMap||{}).map(c=>String(c&&c.supplier||"").trim()).find(n=>n&&normLabelKey(n)===normLabelKey(b)); return ex||titleCase(b); }
   const UNITS={UN:"UN",U:"UN",UND:"UN",UNID:"UN",UNIDADE:"UN",KG:"KG",QUILO:"KG",KILO:"KG",QUILOGRAMA:"KG",KILOGRAMA:"KG",QG:"KG",GRAMAS:"G",LITRO:"L",MILILITRO:"ML",METRO:"M",METROLINEAR:"M",G:"G",GR:"G",GRAMA:"G",L:"L",LT:"L",LITRO:"L",ML:"ML",M:"M",MT:"M",MTS:"M",METRO:"M",
     PC:"PC",PCA:"PC",PECA:"PC",PCT:"PCT",PAC:"PCT",PACOTE:"PCT",CX:"CX",CAIXA:"CX",FD:"FD",FARDO:"FD",DP:"DP",DISPLAY:"DP",PAR:"PAR",PR:"PAR",
     KIT:"UN",JG:"UN",JOGO:"UN",CJ:"UN",CONJUNTO:"UN",RL:"UN",ROLO:"UN",SC:"UN",SACO:"UN",BD:"UN",BALDE:"UN",GL:"UN",GALAO:"UN",LATA:"UN",TB:"UN",TUBO:"UN",FR:"UN",FRASCO:"UN",BL:"UN",BLISTER:"UN",DZ:"UN",DUZIA:"UN",BR:"UN",BARRA:"UN",CT:"UN",CENTO:"UN",MIL:"UN",MILHEIRO:"UN",CARTELA:"UN",CART:"UN",POTE:"UN",UNIT:"UN"};
@@ -11234,7 +11237,7 @@
           else if(role==="plu")o.plu=v.slice(0,32); else if(role==="ncm")o.ncm=digits(v).slice(0,8);
           else if(role==="price")o.price=num(v); else if(role==="cost")o.cost=num(v); else if(role==="qty")o.qty=num(v); else if(role==="min")o.min=num(v);
           else if(role==="unit"){const uc=unitCode(v); o.unit=uc.code; if(!uc.known)o.unitRaw=v;}
-          else if(role==="cat")o.catRaw=v; else if(role==="sub")o.subRaw=v; else if(role==="brand")o.brand=v; else if(role==="supplier")o.supplier=v;
+          else if(role==="cat")o.catRaw=v; else if(role==="sub")o.subRaw=v; else if(role==="brand")o.brand=v; else if(role==="supplier")o.supplier=supOf(v);
           else if(role==="cfop")o.cfop=digits(v).slice(0,4); else if(role==="csosn")o.csosn=digits(v).slice(0,4); else if(role==="expiry")o.expiry=v; });
         if(o.name)rows.push(o); }); }
     rows.forEach(o=>{ if(o.unit==="UN"&&/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(o.name))o.unit="KG"; o.isKit=/\b(KIT|COMBO|JOGO|CONJUNTO|CJ)\b/i.test(o.name); o.catKey=catKey(o); if(o.qty!=null&&o.qty<0)o.qtyNeg=o.qty;
@@ -11256,7 +11259,7 @@
   function guessBrand(name,C){ const nn=" "+normName(name)+" "; const c=C.find(b=>nn.includes(" "+normName(b)+" ")); return c?brandOf(c):""; }
   function applyBrandMode(rows){ const C=B.brandIsSup?brandCands(rows):null, S=B.brandIsSup?pickList("supplier"):null;
     rows.forEach(o=>{ if(!o.brandSheet)return;
-      if(B.brandIsSup){ if(!o.supplier||o.supplier===o.supFromBrand){ const v=/^sem marca$/i.test(o.brandSheet)?"":(S.find(n=>normLabelKey(n)===normLabelKey(o.brandSheet))||titleCase(o.brandSheet)); o.supplier=v; o.supFromBrand=v; } o.brand=guessBrand(o.name,C); }
+      if(B.brandIsSup){ if(!o.supplier||o.supplier===o.supFromBrand){ const v=/^sem marca$/i.test(o.brandSheet)?"":supOf(o.brandSheet); o.supplier=v; o.supFromBrand=v; } o.brand=guessBrand(o.name,C); }
       else { o.brand=o.brandSheet; if(o.supFromBrand&&o.supplier===o.supFromBrand)o.supplier=""; o.supFromBrand=null; } }); }
   function vBrandMode(){ if(B.det.free)return ""; const ci=B.map.indexOf("brand"); if(ci<0)return "";
     let col=B.det.header&&B.table&&B.table[0]?String(B.table[0][ci]||"Marca").trim():"Marca", sup=!!B.brandIsSup; if(/marca/i.test(col))col="Marca"; else if(/fabric/i.test(col))col="Fabricante";
@@ -11385,7 +11388,7 @@
       const { data, error } = await sb.from('products').insert(payloads.slice(i,i+100)).select('*');
       if(error){ erro=error; break; }
       (data||[]).forEach((d,k)=>{ const r=sel[i+k]; ids.push(d.id); if(r)idOfLine[r.line]=d.id;
-        if(r&&(r.cost!=null||r.supplier)) costs.push({ store_id:currentStoreId, product_id:d.id, cost_price:r.cost??0, supplier:r.supplier||null, updated_at:new Date().toISOString() });
+        if(r&&(r.cost!=null||r.supplier)) costs.push({ store_id:currentStoreId, product_id:d.id, cost_price:r.cost??0, supplier:supOf(r.supplier)||null, updated_at:new Date().toISOString() });
         products.unshift({ id:d.id, name:d.name, category:d.category, subcategory:d.subcategory, price:parseFloat(d.price)||0, promoPrice:null, barcode:d.barcode||"", extraBarcodes:[],
           internalCode:d.internal_code||"", unitType:d.unit_type||"UN", ncm:d.ncm||"", cfop:d.cfop||"", csosn:d.csosn||"", stockQty:d.stock_qty!=null?(parseFloat(d.stock_qty)||0):null,
           minStock:d.min_stock!=null?(parseFloat(d.min_stock)||0):null, expiryDate:d.expiry_date||"", wholesaleGroup:"", wholesaleQty:null, wholesalePrice:null, showInCatalog:d.show_in_catalog!==false,
@@ -11503,7 +11506,7 @@
   // [marca-forn-v1] listas de marcas e fornecedores (loja + planilha + criados agora)
   function pickList(k){ const m=new Map(), add=x=>{ const v=String(x||"").trim(); if(v&&!m.has(normLabelKey(v)))m.set(normLabelKey(v),v); };
     if(k==="brand"){ (brands||[]).forEach(add); B.rows.forEach(r=>{ if(r.brand)add(brandOf(r.brand)); }); (B.xBrands||[]).forEach(add); }
-    else { Object.values(productCostsMap||{}).forEach(c=>add(c.supplier)); B.rows.forEach(r=>add(r.supplier)); (B.xSups||[]).forEach(add); }
+    else { Object.values(productCostsMap||{}).forEach(c=>add(c.supplier)); B.rows.forEach(r=>add(supOf(r.supplier))); (B.xSups||[]).forEach(s=>add(supOf(s))); }
     return [...m.values()].sort((a,b)=>a.localeCompare(b,"pt-BR")); }
   function vPick(r,i,k){ const isB=k==="brand", cur=isB?(r.brand?brandOf(r.brand):"Sem Marca"):String(r.supplier||"").trim(), L=pickList(k);
     if(cur&&!L.includes(cur))L.push(cur);
@@ -11591,12 +11594,12 @@
       setTimeout(()=>{ B.flash=null; const el=document.getElementById("bk-it-"+j); if(el)el.classList.remove("flash"); },2500); }
     else if(a==="pvPrev"){ B.pv=Math.max(0,(B.pv||0)-1); keep(render); } else if(a==="pvNext"){ B.pv=(B.pv||0)+1; keep(render); }
     else if(a==="pkOk"){ const inp=$("bk-pk-in"), [k,i]=String(inp&&inp.dataset.pk||"").split(":"); let v=String(inp&&inp.value||"").trim().replace(/\s+/g," ");
-      if(v){ const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=ex||v; if(k==="brand"){ (B.xBrands=B.xBrands||[]).push(v); B.rows[+i].brand=v; } else { (B.xSups=B.xSups||[]).push(v); B.rows[+i].supplier=v; } }
+      if(v){ const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=k==="supplier"?supOf(ex||v):(ex||v); if(k==="brand"){ (B.xBrands=B.xBrands||[]).push(v); B.rows[+i].brand=v; } else { (B.xSups=B.xSups||[]).push(v); B.rows[+i].supplier=v; } }
       B.pickNew=null; keep(render); }
     else if(a==="pkX"){ B.pickNew=null; keep(render); }
     else if(a==="trocar"){ const w=normName(B.bulk.tw||""), k=B.bulk.twk||"brand"; let v=String(B.bulk.tv||"").trim().replace(/\s+/g," ");
       if(!w||!v){ B.msg="Escreva a palavra do nome e a marca/fornecedor."; keep(render); return; }
-      const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=ex||v; let n=0;
+      const ex=pickList(k).find(n=>normLabelKey(n)===normLabelKey(v)); v=k==="supplier"?supOf(ex||v):(ex||v); let n=0;
       B.rows.forEach(r=>{ if(normName(r.name).split(" ").join(" ").includes(w)){ if(k==="brand")r.brand=v; else r.supplier=v; n++; } });
       if(k==="brand")(B.xBrands=B.xBrands||[]).push(v); else (B.xSups=B.xSups||[]).push(v);
       B.msg=`✅ ${k==="brand"?"Marca":"Fornecedor"} "${v}" ${k==="brand"?"colocada":"colocado"} em ${n} produto(s) com "${String(B.bulk.tw).trim()}" no nome.`; keep(render); }
@@ -11617,7 +11620,7 @@
     if(t.id==="bk-hdr"){ B.det.header=t.checked; if(t.checked){ B.map=autoMap(B.table).map; } buildRows(); keep(render); return; }
     if(t.dataset.bkfield){ const r=B.rows[+t.dataset.i], k=t.dataset.bkfield, v=t.value;
       if(v==="__pk__"){ B.pickNew=k+":"+t.dataset.i; keep(render); setTimeout(()=>{ const c=document.getElementById("bk-pk-in"); if(c)c.focus(); },30); return; }
-      if(k==="supplier"){ r.supplier=v; return; }
+      if(k==="supplier"){ r.supplier=supOf(v); return; }
       if(k==="price"){r.price=num(v);r.priceAuto=false;} else if(k==="cost")r.cost=num(v); else if(k==="qty"){r.qty=num(v);r.qtyNeg=null;} else if(k==="barcode")r.barcode=digits(v); else if(k==="ncm")r.ncm=digits(v).slice(0,8); else if(k==="brand")r.brand=v; else if(k==="unit"){r.unit=v;r.unitRaw="";}
       else if(k==="cq"||k==="pqn"){ const f=num(v); r[k]=f>0?f:null; if(isGranel(r))r.cq=1; r.factor=(r.cq>0&&r.pqn>0)?r2(r.pqn/r.cq):null; r.parentAuto=false; }
       else if(k==="parent"){ r.parentAuto=false; if(!v){r.parentRef=null;r.factor=null;} else { const [t,id]=[v.slice(0,1),v.slice(2)];
