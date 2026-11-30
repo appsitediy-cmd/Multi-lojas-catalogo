@@ -2210,6 +2210,7 @@
 
     // PAGAMENTO + SALVAMENTO REAL NO SUPABASE (COM FILA OFFLINE)
     function openPaymentScreen() {
+      if (!document.getElementById('modal-payment').classList.contains('hidden')) return;
       if (!cupom.length) {
         if (typeof checkPendingPdvLock === 'function') checkPendingPdvLock(); showToast('⚠️ Passe pelo menos 1 produto antes de receber.'); return; }
       currentPayments = [];
@@ -2494,6 +2495,7 @@
       document.getElementById('pay-receive-input').value = useAmt.toFixed(2).replace('.', ',');
       window._bypassVoucherModal = true;
       applyPayment('Vale Troca');
+      setTimeout(() => document.getElementById('pay-receive-input')?.select(), 30);
     }
 
     function useManualVoucherValue() {
@@ -2501,6 +2503,7 @@
       pendingVoucherCode = '';
       window._bypassVoucherModal = true;
       applyPayment('Vale Troca');
+      setTimeout(() => document.getElementById('pay-receive-input')?.select(), 30);
     }
 
     function printVoucherReceipt(code, client, prodName, amount) {
