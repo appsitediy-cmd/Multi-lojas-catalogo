@@ -1684,7 +1684,7 @@
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
       s: ['💵', 'Sangria / Suprimento', () => openCaixaMoveModal()],
-      d: ['✏️', 'Ajustar valor', () => openDiscountModal()]
+      d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
     };
     function pvScUpdate() {
       const inp = document.getElementById('main-barcode-input'), b = document.getElementById('pv-sc-bubble');
@@ -1804,7 +1804,7 @@
     function runCommand(raw) {
       const low = raw.toLowerCase().trim();
       if (low === 'n1' || low === '1') { openDiversos(); return; }
-      if (low === 'd') { openDiscountModal(); return; }
+      if (low === 'd') { window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal(); return; }
       if (low === 'r') { openReportModal(); return; }
 
       // Granel por valor: PLU$Valor (ex: 42$15)
@@ -1947,7 +1947,7 @@
             </div>
           </td>
           <td class="py-2 px-2 text-center font-black">${fmtQ(it.qty)}</td>
-          <td class="py-2 px-2 text-right font-semibold text-slate-600">${unitHtml}</td>
+          <td class="py-2 px-2 text-right font-semibold text-slate-600" onclick="window.l2OpenAjuste&&l2OpenAjuste(${idx})" style="cursor:pointer" title="Toque para ajustar o valor deste item">${unitHtml}${it.l2Disc?`<div class="text-[10px] font-black text-rose-600">✏️ −${brl(it.l2Disc)}</div>`:''}</td>
           <td style="color: var(--pdv-primary-dark);" class="py-2 px-2 text-right font-black">${brl(it.subtotal)}</td>
           <td class="py-2 pl-2 text-right"><button onclick="window.l2CancelItem?l2CancelItem(${idx}):(cupom.splice(${idx},1), renderCupom());" class="text-rose-500 font-black cursor-pointer">✕</button></td>
         </tr>`;
@@ -4976,15 +4976,16 @@ const ACTS=[
  {k:'cancItem',t:'Cancelar item'},
  {k:'cancVenda',t:'Cancelar venda inteira'},
  {k:'sangria',t:'Sangria / suprimento'},
+ {k:'entrada',t:'Entrada de mercadoria'},
  {k:'devolve',t:'Troca: devolver dinheiro, mudar valor, ver relatório'},
  {k:'func',t:'Equipe, PIN e abrir o Gestor'},
 ];
 const DEF={
- 1:{desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 2:{desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 3:{desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N},
- 4:{desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N},
- 5:{desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S},
+ 1:{entrada:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
+ 2:{entrada:S,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
+ 3:{entrada:S,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N},
+ 4:{entrada:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N},
+ 5:{entrada:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S},
 };
 const L2={ready:false,staff:[],lv:JSON.parse(JSON.stringify(DEF)),op:null,tab:'func',logs:[]};
 const active=()=>L2.ready&&L2.staff.some(s=>s.active);
@@ -5087,10 +5088,12 @@ async function boot(){
 const wait=setInterval(()=>{const g=document.getElementById('pdv-gate');if(typeof currentStore!=='undefined'&&currentStore&&currentStore.id&&g&&g.classList.contains('hidden')&&typeof sb!=='undefined'){clearInterval(wait);boot();}},500);
 
 /* ----- ganchos no caixa ----- */
-window.l2CancelItem=idx=>{const it=cupom[idx];if(!it)return;need('cancItem',0,'cancelar um item',by=>{l2log('cancel_item',`Cancelou item: ${it.name} (${brl(it.subtotal)})`,by);cupom.splice(idx,1);renderCupom();});};
+window.l2CancelItem=idx=>{const it=cupom[idx];if(!it)return;need('cancItem',0,'cancelar um item',by=>{l2log('cancel_item',`Cancelou item: ${it.name} (${brl(it.subtotal)})`,by);if(it.l2Disc)discountAmount=Math.max(0,+(discountAmount-it.l2Disc).toFixed(2));cupom.splice(idx,1);renderCupom();});};
 const _cancel=window.cancelCupom;window.cancelCupom=function(){if(!cupom.length||!active())return _cancel.apply(this,arguments);const tot=getCupomSubtotal();need('cancVenda',0,'cancelar a venda inteira',by=>{l2log('cancel_venda',`Cancelou a venda inteira (${brl(tot)})`,by);_cancel();});};
 const _disc=window.openDiscountModal;window.openDiscountModal=function(){if(active()&&L2.op&&(L2.lv[L2.op.level]||{}).desconto===N&&minLevel('desconto',0)>5)return toast('🚫 Desconto desligado para todos os níveis.');return _disc.apply(this,arguments);};
-const _cdisc=window.confirmDiscount;window.confirmDiscount=function(){if(!active())return _cdisc.apply(this,arguments);const v=parseBrNumber(document.getElementById('disc-input').value);const sub=getCupomSubtotal();if(!v||!sub)return _cdisc.apply(this,arguments);
+const itemDisc=()=>cupom.reduce((a,c)=>a+(+c.l2Disc||0),0);
+const _cdisc0=window.confirmDiscount;const _cdisc=function(){const r=_cdisc0.apply(this,arguments);const s=itemDisc();if(s>0){discountAmount=+(discountAmount+s).toFixed(2);renderCupom();if(!document.getElementById('modal-payment').classList.contains('hidden'))renderPaymentState();}return r;};
+window.confirmDiscount=function(){if(!active())return _cdisc.apply(this,arguments);const v=parseBrNumber(document.getElementById('disc-input').value);const sub=getCupomSubtotal();if(!v||!sub)return _cdisc.apply(this,arguments);
   const pct=discMode==='pct'?Math.min(100,v):Math.min(100,v/sub*100);const p=Math.ceil(pct-0.001);
   need('desconto',p,`dar ${pct.toFixed(1).replace('.',',')}% de desconto`,by=>{_cdisc();l2log('desconto',`Desconto de ${brl(discountAmount)} (${pct.toFixed(1).replace('.',',')}%) numa venda de ${brl(sub)}`,by);});};
 const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const a=arguments;need('sangria',0,'fazer sangria ou suprimento',()=>_san.apply(this,a));};
@@ -5099,6 +5102,48 @@ const _crs=window.cancelRecordedSale;window.cancelRecordedSale=function(idx){con
 const _gm=window.goToManager;window.goToManager=function(){need('func',0,'abrir o Gestor',()=>_gm());};
 const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Sangria':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
 const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}`,null);return r;};
+
+/* ----- ✏️ ajustar valor de um item ----- */
+let ajIdx=null,ajMode='preco',ajList=false;
+const fq=q=>{try{return fmtQ(q)}catch(e){return String(q)}};
+window.l2OpenAjuste=function(idx){if(!cupom.length)return toast('⚠️ Passe um produto primeiro.');ajList=idx==null&&cupom.length>1;ajIdx=idx!=null?idx:(cupom.length===1?0:null);ajMode='preco';openOv('✏️ Ajustar valor',rAj);};
+function rAj(){
+  if(ajIdx==null){
+    body().innerHTML=`<div class="note">Toque no item que vai ficar mais barato.</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${cupom.map((it,i)=>`<button type="button" class="b" data-aj="${i}" style="display:flex;justify-content:space-between;text-align:left;gap:8px"><span><b>${esc(it.name)}</b><br><small style="color:#64748b">${fq(it.qty)} × ${brl(it.unit_price)}</small></span><b>${brl(it.subtotal)}</b></button>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="b sm" id="l2ajall">🏷️ Desconto na venda inteira</button></div>`;
+    body().querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{ajIdx=+b.dataset.aj;rAj();});
+    $('#l2ajall').onclick=()=>{closeOv();setTimeout(()=>openDiscountModal(),40);};return;}
+  const it=cupom[ajIdx];if(!it){ajIdx=null;return rAj();}
+  const unit=+it.unit_price||0,sub=+it.subtotal||0;
+  body().innerHTML=`<div style="font-size:15px;font-weight:900">${esc(it.name)}</div>
+  <div style="color:#64748b;font-size:13px;margin:2px 0 10px">Hoje: ${fq(it.qty)} × ${brl(unit)} = <b>${brl(sub)}</b>${it.l2Disc?` · já tem <b style="color:#be123c">${brl(it.l2Disc)}</b> a menos`:''}</div>
+  <div class="row" style="gap:6px"><button type="button" class="b sm ${ajMode==='preco'?'pri':''}" data-am="preco">Preço novo (R$)</button><button type="button" class="b sm ${ajMode==='pct'?'pri':''}" data-am="pct">Tirar %</button></div>
+  <div class="row" style="margin-top:10px;align-items:center"><input id="l2ajv" class="fld" inputmode="numeric" autocomplete="off" placeholder="${ajMode==='preco'?'0,00':'Ex.: 5'}" style="font-size:20px;font-weight:800;width:160px"><b style="color:#64748b">${ajMode==='preco'?'por unidade':'%'}</b></div>
+  ${ajMode==='preco'?'<div style="color:#64748b;font-size:12px;margin-top:4px">Digite só os números: a vírgula entra sozinha (2390 = 23,90).</div>':''}
+  <div id="l2ajr" class="note" style="margin-top:10px">Digite o valor.</div>
+  <div class="row" style="justify-content:space-between;margin-top:10px">${ajList?'<button type="button" class="b sm" id="l2ajback">← Outro item</button>':'<span></span>'}<button type="button" class="b pri" id="l2ajok">✅ Aplicar</button></div>`;
+  const inp=$('#l2ajv');
+  const calc=()=>{const v=parseBrNumber(inp.value);if(!v)return null;const nu=ajMode==='preco'?v:unit*(1-Math.min(100,v)/100);if(!(nu>0)||nu>=unit)return{bad:true};const amt=+((unit-nu)*(+it.qty||0)).toFixed(2);const pct=(unit-nu)/unit*100;return{nu,amt,pct};};
+  const live=()=>{const x=calc(),el=$('#l2ajr');el.className='note'+(x&&x.bad?' bad':x?' ok':'');el.innerHTML=!x?'Digite o valor.':x.bad?'O preço novo precisa ser menor que o de hoje.':`O item fica <b>${brl(sub-x.amt)}</b> · <b>${brl(x.amt)}</b> a menos (${x.pct.toFixed(1).replace('.',',')}%)`;};
+  const apply=()=>{const x=calc();if(!x||x.bad)return live();const pc=Math.ceil(x.pct-0.001);const at=it;
+    need('desconto',pc,`tirar ${x.pct.toFixed(1).replace('.',',')}% de ${it.name}`,by=>{if(cupom.indexOf(at)<0)return;at.l2Disc=+((+at.l2Disc||0)+x.amt).toFixed(2);discountAmount=+((+discountAmount||0)+x.amt).toFixed(2);
+      l2log('desconto',`Ajuste no item ${at.name}: ${brl(sub)} → ${brl(sub-x.amt)} (${x.pct.toFixed(1).replace('.',',')}%)`,by);closeOv();renderCupom();if(!document.getElementById('modal-payment').classList.contains('hidden'))renderPaymentState();toast(`✏️ ${at.name}: ${brl(x.amt)} a menos.`);});};
+  body().querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{ajMode=b.dataset.am;rAj();});
+  inp.oninput=()=>{if(ajMode==='preco'){if(typeof maskBrlCents==='function')maskBrlCents(inp);}else inp.value=inp.value.replace(/[^\d,]/g,'');live();};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply();}};
+  $('#l2ajok').onclick=apply;if($('#l2ajback'))$('#l2ajback').onclick=()=>{ajIdx=null;rAj();};
+  setTimeout(()=>inp.focus(),40);
+}
+
+/* ----- 📥 entrada de mercadoria: permissão + histórico de estoque ----- */
+const _sem=window.openStockEntryModal;window.openStockEntryModal=function(){const a=arguments;need('entrada',0,'dar entrada de mercadoria',()=>_sem.apply(this,a));};
+const _seb=window.confirmStockEntryBatch;window.confirmStockEntryBatch=async function(){
+  const draft=(stockEntryDraft||[]).map(x=>({id:x.product_id,name:x.name,unit:x.unit,qty:x.qty,cost:x.cost}));
+  const r=await _seb.apply(this,arguments);
+  if(draft.length&&document.getElementById('modal-stock-entry').classList.contains('hidden')){
+    const items=draft.map(d=>{const p=catalog.find(c=>c.id===d.id);return Object.assign(d,{after:p&&p.stock!=null?p.stock:null});});
+    l2log('entrada',items.map(d=>`+${fq(d.qty)} ${d.unit||''} ${d.name}${d.after!=null?` (ficou ${fq(d.after)})`:''}`).join(' · '),null,{items});}
+  return r;};
 
 /* ----- tela da equipe ----- */
 let ovRender=null,ovBy=null;
@@ -5182,17 +5227,18 @@ function rNiv(){
     l2log('equipe','Mudou as permissões dos níveis',ovBy);nMsg='<div class="note ok">✅ Níveis salvos. Já valem neste caixa.</div>';renderOv();};
 }
 function rNivKeep(){const y=$('#l2-body').scrollTop;renderOv();$('#l2-body').scrollTop=y;}
-const AL={entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado'};
-let dFil='';
+const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado'};
+let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item'];
+const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rDia(){
   body().innerHTML=tabs()+'<div class="note">Carregando...</div>';
   const{data,error}=await sb.from('pdv_audit_log').select('created_at,staff_name,action,details').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(200);
   if(L2.tab!=='dia')return;
   if(error){body().innerHTML=tabs()+`<div class="note bad">Não consegui ler o diário: ${esc(error.message)}</div>`;return bindTabs();}
-  const rows=(data||[]).filter(r=>!dFil||r.action===dFil||(dFil==='cancel'&&/^cancel/.test(r.action)));
-  body().innerHTML=tabs()+`<div class="row"><select class="fld" id="l2df"><option value="">Tudo</option><option value="cancel" ${dFil==='cancel'?'selected':''}>🗑️ Cancelamentos</option>${['desconto','troca','venda','entrou','equipe','pin_errado'].map(k=>`<option value="${k}" ${dFil===k?'selected':''}>${AL[k]}</option>`).join('')}</select><span style="color:#64748b;font-weight:700">últimos ${rows.length}</span></div>`+
+  const q=nrm(dQ).trim();const rows=(data||[]).filter(r=>(!dFil||r.action===dFil||(dFil==='cancel'&&/^cancel/.test(r.action))||(dFil==='estoque'&&STK.includes(r.action)))&&(!q||q.split(/\s+/).every(w=>nrm((r.details&&r.details.what)||'').includes(w)||nrm(r.staff_name).includes(w))));
+  body().innerHTML=tabs()+`<div class="row"><select class="fld" id="l2df"><option value="">Tudo</option><option value="estoque" ${dFil==='estoque'?'selected':''}>📦 Estoque (entrou e saiu)</option><option value="cancel" ${dFil==='cancel'?'selected':''}>🗑️ Cancelamentos</option>${['entrada','desconto','troca','venda','sangria','entrou','equipe','pin_errado'].map(k=>`<option value="${k}" ${dFil===k?'selected':''}>${AL[k]}</option>`).join('')}</select><input class="fld" id="l2dq" placeholder="🔎 Produto ou pessoa" value="${esc(dQ)}" style="flex:1 1 150px;min-width:0"><span style="color:#64748b;font-weight:700">${rows.length}</span></div>`+
   (rows.length?rows.map(r=>`<div class="lg"><time>${fmtT(r.created_at)}</time><div style="flex:1;min-width:0"><b>${AL[r.action]||esc(r.action)}</b> · ${esc(r.staff_name||'—')}<div style="color:#334155">${esc(r.details&&r.details.what||'')}${r.details&&r.details.by&&r.details.by!==r.staff_name?` <b style="color:#0f766e">🔑 liberado por ${esc(r.details.by)}</b>`:''}</div></div></div>`).join(''):'<div class="note">Nada anotado ainda.</div>');
-  bindTabs();$('#l2df').onchange=e=>{dFil=e.target.value;rDia();};
+  bindTabs();$('#l2df').onchange=e=>{dFil=e.target.value;rDia();};let dqT=null;$('#l2dq').oninput=e=>{dQ=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{const pos=e.target.selectionStart;rDia().then(()=>{const i=$('#l2dq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}});},350);};
 }
 function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{L2.tab=b.dataset.tab;renderOv();});}
 })();
