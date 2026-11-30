@@ -3773,7 +3773,7 @@
       if (ok) {
         let syncedCount = 0;
         const syncBranches = !!document.getElementById('config-sync-all-branches')?.checked;
-        if (syncBranches && sb && currentStoreOwnerId) {
+        if (syncBranches && sb && currentStoreOwnerId && storeSlug !== 'teste') {
           try {
             const { data: syncedRows, error: syncErr } = await sb
               .from('stores')
@@ -3786,6 +3786,7 @@
               })
               .eq('owner_id', currentStoreOwnerId)
               .neq('id', currentStoreId)
+              .neq('slug', 'teste')
               .select('id');
             if (!syncErr && Array.isArray(syncedRows)) syncedCount = syncedRows.length;
           } catch (e) {}
@@ -7833,8 +7834,9 @@
 
     async function syncEditedProductToSiblingBranches(localProd, updatedRow) {
       if (!sb || !currentStoreOwnerId || !currentStoreId) return 0;
+      if (storeSlug === 'teste') return 0;
       try {
-        const { data: siblings } = await sb.from('stores').select('id').eq('owner_id', currentStoreOwnerId).neq('id', currentStoreId);
+        const { data: siblings } = await sb.from('stores').select('id').eq('owner_id', currentStoreOwnerId).neq('id', currentStoreId).neq('slug', 'teste');
         if (!Array.isArray(siblings) || !siblings.length) return 0;
         const sibIds = siblings.map(s => s.id);
         const { data: sibProds } = await fetchAllRows(() => sb.from('products').select('id,store_id,name,barcode,internal_code').in('store_id', sibIds).order('id'));
