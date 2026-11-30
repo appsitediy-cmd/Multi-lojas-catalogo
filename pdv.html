@@ -181,7 +181,6 @@
   <div style="background-color: var(--pdv-primary-mid);" class="text-white px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex flex-wrap items-center gap-3 sm:gap-4 font-semibold">
       <span>👤 Loja: <strong id="top-store-name" class="font-black">Carregando...</strong></span>
-      <span>📍 Unidade: <strong id="top-unit-badge" class="font-black">002 Dom José</strong></span>
       <span>👤 Cliente: <strong id="top-client-name" class="font-black">Consumidor</strong></span>
       <label class="inline-flex items-center gap-1 bg-white/15 rounded-lg px-2 py-0.5 text-[11px]">
         <span>🪪 CPF:</span>
@@ -196,6 +195,7 @@
   <!-- FAIXA 2: BARRA LARGA DE BIPAGEM + AUTOCOMPLETE INTELIGENTE -->
   <div style="background-color: var(--pdv-primary);" class="relative z-30 px-3 sm:px-5 py-2.5 shadow-md">
     <div class="flex items-center gap-3">
+      <img id="pdv-bar-logo" alt="" class="hidden object-contain rounded-2xl bg-white p-1 shadow shrink-0" style="width:56px;height:56px" />
       <input
         id="main-barcode-input"
         type="text"
@@ -209,6 +209,7 @@
         💰 Receber
       </button>
     </div>
+    <div id="pv-sc-bubble" class="hidden" style="position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:6px;z-index:40;background:#fff;border:2px solid var(--pdv-primary);border-radius:16px;padding:8px 14px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:13px;color:#0f172a;white-space:nowrap"></div>
     <div id="main-search-dropdown" class="hidden absolute left-3 right-3 sm:left-5 sm:right-5 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden max-h-[380px] overflow-y-auto scroll-slim"></div>
   </div>
 
@@ -227,15 +228,15 @@
           </div>
         </div>
         <div class="grid grid-cols-2 gap-1.5 mb-2.5">
-          <button onclick="openMotoboyModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">🛵 Painel (M)</button>
-          <button onclick="openClientsModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">👥 Clientes</button>
+          <button onclick="openMotoboyModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">🛵 <kbd class="font-black">M</kbd> Painel</button>
+          <button onclick="openClientsModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">👥 <kbd class="font-black">C</kbd> Clientes</button>
         </div>
 
         <div id="left-orders-list" class="space-y-2 flex-1 overflow-y-auto scroll-slim pr-0.5"></div>
       </div>
 
       <!-- Barra inferior de ícones rápidos (Padrão White Pill) -->
-      <div style="background-color: var(--pdv-primary-mid);" class="p-2 grid grid-cols-6 gap-1 text-center">
+      <div style="background-color: var(--pdv-primary-mid);grid-template-columns:repeat(5,minmax(0,1fr))" class="p-2 grid grid-cols-5 gap-1 text-center">
         <button onclick="openF3Modal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: F3">
           <span class="text-sm leading-none">📦</span>
           <span class="text-[9px] font-black mt-1">F3 Prod.</span>
@@ -243,10 +244,6 @@
         <button onclick="openDiversos()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: N1">
           <span class="text-sm leading-none">➕</span>
           <span class="text-[9px] font-black mt-1">N1 Div.</span>
-        </button>
-        <button onclick="openDiscountModal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: D">
-          <span class="text-sm leading-none">🏷️</span>
-          <span class="text-[9px] font-black mt-1">D Desc.</span>
         </button>
         <button onclick="openReportModal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: R">
           <span class="text-sm leading-none">📋</span>
@@ -258,7 +255,7 @@
         </button>
         <button onclick="openTrocaModal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Troca, Devolução e Vale-Troca">
           <span class="text-sm leading-none">🔄</span>
-          <span class="text-[9px] font-black mt-1">Troca</span>
+          <span class="text-[9px] font-black mt-1">T Troca</span>
         </button>
       </div>
     </aside>
@@ -268,24 +265,24 @@
 
       <!-- ESTADO 1: CAIXA LIVRE -->
       <div id="state-caixa-livre" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <img id="pdv-free-logo" alt="" class="hidden object-contain rounded-3xl bg-white p-2 shadow-md" style="width:140px;height:140px;margin-bottom:14px;border:3px solid var(--pdv-primary)" />
         <div style="color: var(--pdv-primary-dark);" class="text-5xl sm:text-7xl font-black tracking-tight">Caixa Livre</div>
         <div id="live-clock" style="color: var(--pdv-primary-mid);" class="text-3xl sm:text-4xl font-extrabold mt-3 tabular-nums">00:00:00</div>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button onclick="openF3Modal()" class="btn-pill-white px-3.5 py-2">📦 <kbd class="font-black">F3</kbd> Produtos</button>
           <button onclick="openDiversos()" class="btn-pill-white px-3.5 py-2">➕ <kbd class="font-black">N1</kbd> Diversos</button>
-          <button onclick="openGranelValueModal()" class="btn-pill-white px-3.5 py-2">⚖️ Granel por Valor</button>
-          <button onclick="openDiscountModal()" class="btn-pill-white px-3.5 py-2">🏷️ <kbd class="font-black">D</kbd> Desconto</button>
+          <button onclick="openGranelValueModal()" class="btn-pill-white px-3.5 py-2">⚖️ <kbd class="font-black">G</kbd> Granel por Valor</button>
           <button onclick="openReportModal()" class="btn-pill-white px-3.5 py-2">📋 <kbd class="font-black">R</kbd> Relatório</button>
           <button onclick="openF12Modal()" class="btn-pill-white px-3.5 py-2">📊 <kbd class="font-black">F12</kbd> Fechamento</button>
           <button onclick="reprintLastSale()" class="btn-pill-white px-3.5 py-2">🖨️ <kbd class="font-black">I</kbd> Imprimir Última</button>
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button onclick="openMotoboyModal()" class="btn-pill-white px-3.5 py-2">🛵 <kbd class="font-black">M</kbd> Painel Entregas</button>
-          <button onclick="openClientsModal()" class="btn-pill-white px-3.5 py-2">👥 Clientes</button>
+          <button onclick="openClientsModal()" class="btn-pill-white px-3.5 py-2">👥 <kbd class="font-black">C</kbd> Clientes</button>
           <button onclick="openStockEntryModal(false)" class="btn-pill-white px-3.5 py-2">📥 <kbd class="font-black">E</kbd> Entrada Mercadoria</button>
           <button onclick="openTrocaModal()" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">T</kbd> Troca</button>
-          <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 Sangria / Suprimento</button>
-          <button onclick="syncOfflineQueue(true)" class="btn-pill-white px-3.5 py-2">🔄 Sincronizar</button>
+          <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Sangria / Suprimento</button>
+          <button onclick="syncOfflineQueue(true)" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">F5</kbd> Sincronizar</button>
         </div>
       </div>
 
@@ -299,7 +296,6 @@
               <span id="cupom-mix-badge" class="hidden px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-black">🎉 Atacado Mix Ativo</span>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="openDiscountModal()" class="btn-pill-white px-3 py-1 text-xs">🏷️ D — Desconto</button>
               <button onclick="cancelCupom()" class="btn-pill-white btn-pill-danger px-3 py-1 text-xs">❌ Cancelar Venda</button>
             </div>
           </div>
@@ -355,6 +351,8 @@
       <span id="footer-online-status">🟢 <strong>Online</strong></span>
       <span id="footer-products-count">0 produtos carregados</span>
       <span id="footer-operator">Operador: --</span>
+      <button type="button" onclick="pvOpenTheme()" class="btn-pill-white" style="padding:2px 10px;font-size:11px">🎨 Cor do caixa</button>
+      <button type="button" onclick="pvOpenTxReport()" class="btn-pill-white" style="padding:2px 10px;font-size:11px">📋 Trocas</button>
     </div>
     <div id="footer-last-sale">✓ Pronto para iniciar vendas</div>
   </footer>
@@ -373,7 +371,7 @@
               <span>Acréscimo:</span>
               <button onclick="editPayExtra()" id="pay-extra-val" class="underline cursor-pointer font-black">R$ 0,00</button>
             </div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between" style="opacity:.35">
               <span>Desconto:</span>
               <button onclick="openDiscountModal()" id="pay-disc-val" class="underline cursor-pointer font-black">R$ 0,00</button>
             </div>
@@ -409,6 +407,10 @@
             ESC — Voltar ao Cupom
           </button>
         </div>
+        <button onclick="pvOpenTroca()" class="w-full rounded-xl p-3 flex items-center gap-3 text-left cursor-pointer shadow" style="background:#fffbeb;border:2px solid #f59e0b;color:#78350f">
+          <span class="text-2xl font-black">F6</span>
+          <div><div class="text-sm font-black">🔄 TROCA</div><div class="text-[10px] font-bold opacity-80">CLIENTE DEVOLVEU UM PRODUTO · O CAIXA FAZ A CONTA</div></div>
+        </button>
       </div>
 
       <div class="lg:col-span-5 flex flex-col justify-between gap-3">
@@ -429,7 +431,7 @@
         <div style="background-color: var(--pdv-primary);" class="text-white rounded-2xl p-4 space-y-1.5 text-xs shadow">
           <div class="text-sm font-black border-b border-white/20 pb-1.5 mb-1">Resumo da Venda</div>
           <div class="flex justify-between"><span>Valor Total:</span><strong id="sum-subtotal" class="tabular-nums">R$ 0,00</strong></div>
-          <div class="flex justify-between text-emerald-200"><span>Desconto Total:</span><strong id="sum-disc" class="tabular-nums">- R$ 0,00</strong></div>
+          <div class="flex justify-between text-emerald-200" style="opacity:.35"><span>Desconto Total:</span><strong id="sum-disc" class="tabular-nums">- R$ 0,00</strong></div>
           <div class="flex justify-between text-amber-200"><span>Acréscimo Total:</span><strong id="sum-extra" class="tabular-nums">+ R$ 0,00</strong></div>
           <div class="flex justify-between text-base font-black pt-2 border-t border-white/20 mt-1">
             <span>Total Recebido:</span><span id="sum-received" class="tabular-nums">R$ 0,00</span>
@@ -441,13 +443,13 @@
 
   <!-- ==================== MODAL: F3 CONSULTA DE PRODUTOS ==================== -->
   <div id="modal-f3" class="hidden fixed inset-0 z-50 bg-slate-900/70 items-center justify-center p-3">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 shadow-2xl space-y-3">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 shadow-2xl space-y-3" style="max-height:96vh;display:flex;flex-direction:column">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">📦 F3 — Consulta de Produtos (1 clique = detalhes • 2 cliques = lançar)</h3>
         <button onclick="closeModal('modal-f3')" class="font-black text-slate-400 cursor-pointer">✕</button>
       </div>
       <input id="f3-search" type="text" oninput="f3SelectedIdx=0; renderF3List();" onkeydown="handleF3SearchKey(event)" placeholder="Buscar por nome, parte do nome, código ou PLU... (use ↑/↓ e Enter)" class="w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none" />
-      <div id="f3-results" class="space-y-1.5 max-h-60 overflow-y-auto scroll-slim"></div>
+      <div id="f3-results" class="space-y-1.5 overflow-y-auto scroll-slim" style="height:min(600px,calc(96vh - 250px));min-height:200px;flex:none"></div>
       <div id="f3-detail" style="background-color: var(--pdv-soft); border-color: var(--pdv-border);" class="hidden border rounded-2xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <img id="f3-det-img" onclick="openPdvPhotoZoom(this.src, document.getElementById('f3-det-name').textContent)" title="Clique para dar zoom na foto" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden cursor-zoom-in hover:scale-105 transition" />
@@ -560,7 +562,7 @@
 
   <!-- ==================== MODAL: TROCA / DEVOLUÇÃO / VALE-TROCA ==================== -->
   <div id="modal-troca" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-3">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3.5">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl space-y-3.5">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">🔄 Troca / Devolução</h3>
         <button onclick="closeModal('modal-troca')" class="font-black text-slate-400 cursor-pointer">✕</button>
@@ -568,8 +570,12 @@
       <div class="space-y-2.5 text-xs">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Buscar produto devolvido</label>
-          <input id="tr-search" type="text" oninput="renderTrocaProductOptions()" placeholder="Digite nome, EAN ou PLU..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 font-bold mb-1.5" />
-          <select id="tr-prod" onchange="recalcTrocaSuggestedValue()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold"></select>
+          <input id="tr-prod" type="hidden" />
+          <div id="tr-chosen" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:2px solid var(--pdv-primary);background:var(--pdv-soft);border-radius:14px;padding:10px 12px"></div>
+          <div id="tr-searchbox">
+            <input id="tr-search" type="text" autocomplete="off" oninput="renderTrocaProductOptions()" onkeydown="trKey(event)" placeholder="Digite o nome, bipe o código ou PLU..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-sm" />
+            <div id="tr-list" class="scroll-slim" style="margin-top:6px;max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:5px"></div>
+          </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -733,8 +739,6 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="text-xs font-black text-slate-800">📩 Transferências entre Unidades (Alerta em 3 Estágios)</h4>
             <select id="repo-from-unit" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-[11px] font-bold text-slate-700">
-              <option value="001 Osasco">Pedir de: 001 Osasco</option>
-              <option value="003 São Marcos">Pedir de: 003 São Marcos</option>
             </select>
           </div>
           <div id="repo-transfers-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
@@ -1214,7 +1218,21 @@
       if (typeof discMode !== 'undefined' && discMode === 'rs') maskBrlCents(el);
     }
     function normText(s) {
-      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d)[.,](\d)/g, '$1,$2');
+    }
+    const PV_STOPW = new Set(['de','da','do','das','dos','para','pra','com','e','a','o','racao','racoes']);
+    function fmtQ(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : (v ?? ''); }
+    function smartText(text, q) {
+      q = normText(q).trim(); if (!q) return true;
+      const hay = normText(text); const digits = String(text || '').replace(/\D/g, '');
+      if (hay.includes(q)) return true;
+      const qd = q.replace(/\D/g, ''); if (qd.length >= 3 && qd.length === q.replace(/[\s()+-]/g, '').length && digits.includes(qd)) return true;
+      const words = hay.split(/[^a-z0-9,]+/).filter(Boolean);
+      return q.split(/\s+/).filter(Boolean).every(tok => {
+        if (hay.includes(tok)) return true;
+        if (tok.length >= 4 && /[a-z]/.test(tok)) { const md = tok.length >= 7 ? 2 : 1; return words.some(w => w.length >= 3 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= md); }
+        return false;
+      });
     }
     function levenshteinSmall(a, b) {
       if (Math.abs(a.length - b.length) > 2) return 3;
@@ -1243,6 +1261,7 @@
       const words = hay.split(/[^a-z0-9]+/).filter(Boolean);
       return tokens.every(tok => {
         if (hay.includes(tok)) return true;
+        if (PV_STOPW.has(tok)) return true;
         if (tok.length >= 4) {
           const maxDist = tok.length >= 7 ? 2 : 1;
           return words.some(w => w.length >= 3 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= maxDist);
@@ -1277,12 +1296,21 @@
     }
 
     function applyStoreTheme(primaryHex) {
+      if (window.pvPickTheme) primaryHex = window.pvPickTheme(primaryHex);
       const p = (primaryHex && /^#[0-9a-fA-F]{6}$/.test(primaryHex)) ? primaryHex : '#334155';
       const root = document.documentElement.style;
       // Garante alto contraste para texto branco nos botões mesmo com cores claras da loja
       root.setProperty('--pdv-primary', darkenHex(p, 18));
       root.setProperty('--pdv-primary-dark', darkenHex(p, 42));
       root.setProperty('--pdv-primary-mid', darkenHex(p, 6));
+      // fundo clarinho na cor da marca
+      const n = parseInt(p.slice(1), 16), mix = (c) => Math.round(c + (255 - c) * 0.93);
+      root.setProperty('--pdv-soft', '#' + [n >> 16, (n >> 8) & 255, n & 255].map(c => mix(c).toString(16).padStart(2, '0')).join(''));
+      updateStoreLogo();
+    }
+    function updateStoreLogo() {
+      const url = (typeof currentStore !== 'undefined' && currentStore && currentStore.logo_url) || '';
+      ['pdv-bar-logo', 'pdv-free-logo'].forEach(id => { const im = document.getElementById(id); if (!im) return; if (url) { im.src = url; im.classList.remove('hidden'); } else im.classList.add('hidden'); });
     }
 
     function showToast(msg) {
@@ -1519,7 +1547,7 @@
     function isAnyModalOpen() {
       return !document.getElementById('pdv-gate').classList.contains('hidden') ||
         ['modal-payment', 'modal-f3', 'modal-n1', 'modal-disc', 'modal-report', 'modal-f12', 'modal-print-popup', 'modal-troca', 'modal-caixa-move', 'modal-repo', 'modal-stock-entry', 'modal-pdv-zoom', 'modal-voucher-picker', 'modal-granel-val', 'modal-motoboy', 'modal-clients', 'modal-delivery-checkout', 'modal-delivery-edit', 'modal-delivery-settle', 'modal-motoboy-summary', 'modal-pdv-mix']
-          .some(id => !document.getElementById(id).classList.contains('hidden'));
+          .some(id => !document.getElementById(id).classList.contains('hidden')) || !document.getElementById('pv-theme')?.hidden || !!(window.__txBusy && window.__txBusy());
     }
 
     function openModal(id) {
@@ -1540,6 +1568,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (!document.getElementById('pdv-gate').classList.contains('hidden')) return;
+      if (window.__txBusy && window.__txBusy()) return;
       const popOpen = !document.getElementById('modal-print-popup').classList.contains('hidden');
       if (popOpen) {
         const inCpf = document.activeElement?.id === 'popup-cpf-input';
@@ -1566,10 +1595,12 @@
         else if (e.key === 'F3') { e.preventDefault(); applyPayment('Débito'); }
         else if (e.key === 'F4') { e.preventDefault(); applyPayment('PIX'); }
         else if (e.key === 'F5') { e.preventDefault(); applyPayment('Vale Troca'); }
+        else if (e.key === 'F6') { e.preventDefault(); window.pvOpenTroca && pvOpenTroca(); }
         return;
       }
       if (e.key === 'F3') { e.preventDefault(); openF3Modal(); return; }
       if (e.key === 'F12') { e.preventDefault(); openF12Modal(); return; }
+      if (e.key === 'F5') { e.preventDefault(); if (!isAnyModalOpen()) syncOfflineQueue(true); return; }
 
       if (!isAnyModalOpen()) {
         const mainInp = document.getElementById('main-barcode-input');
@@ -1578,13 +1609,7 @@
         if (!typingElsewhere) {
           const curVal = mainInp.value.trim();
           if (!curVal && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-            if (e.key.toLowerCase() === 'd') { e.preventDefault(); openDiscountModal(); return; }
-            if (e.key.toLowerCase() === 'r') { e.preventDefault(); openReportModal(); return; }
-            if (e.key.toLowerCase() === 'i') { e.preventDefault(); reprintLastSale(); return; }
-            if (e.key.toLowerCase() === 'g') { e.preventDefault(); openGranelValueModal(); return; }
-            if (e.key.toLowerCase() === 'e') { e.preventDefault(); openStockEntryModal(false); return; }
-            if (e.key.toLowerCase() === 't') { e.preventDefault(); openTrocaModal(); return; }
-            if (e.key.toLowerCase() === 'm') { e.preventDefault(); openMotoboyModal(); return; }
+            // atalho por letra agora pergunta antes (aviso embaixo da barra) e abre com Enter
           }
           if (activeEl !== mainInp && !e.ctrlKey && !e.altKey && !e.metaKey) {
             if (e.key === 'Enter') {
@@ -1641,6 +1666,8 @@
           if (nm.startsWith(q)) return 1;
           if (nm.split(/\s+/).some(w => w.startsWith(q))) return 2;
           if (nm.includes(q)) return 3;
+          const tk = q.split(/\s+/).filter(t => t && !PV_STOPW.has(t)), ws = nm.split(/[^a-z0-9,]+/);
+          if (tk.length && tk.every(t => ws.some(w => w.startsWith(t)))) return 3.5;
           return 4;
         };
         const sa = score(a), sb = score(b);
@@ -1648,7 +1675,36 @@
       });
     }
 
+    const PV_SC = {
+      g: ['⚖️', 'Granel por Valor', () => openGranelValueModal()],
+      r: ['📋', 'Relatório', () => openReportModal()],
+      i: ['🖨️', 'Imprimir a última venda', () => reprintLastSale()],
+      e: ['📥', 'Entrada de mercadoria', () => openStockEntryModal(false)],
+      t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
+      m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
+      c: ['👥', 'Clientes', () => openClientsModal()],
+      s: ['💵', 'Sangria / Suprimento', () => openCaixaMoveModal()],
+      d: ['✏️', 'Ajustar valor', () => openDiscountModal()]
+    };
+    function pvScUpdate() {
+      const inp = document.getElementById('main-barcode-input'), b = document.getElementById('pv-sc-bubble');
+      if (!inp || !b) return;
+      const v = inp.value.trim().toLowerCase(), sc = v.length === 1 && PV_SC[v];
+      if (sc) {
+        b.innerHTML = `<b>${sc[0]} Abrir ${sc[1]}?</b> <span style="color:#475569">Aperte <kbd style="border:1px solid #cbd5e1;border-radius:6px;padding:1px 6px;font-weight:900;background:#f8fafc">Enter</kbd> para abrir · ou continue digitando para buscar</span>`;
+        b.classList.remove('hidden');
+      } else b.classList.add('hidden');
+    }
+    function pvScTry() {
+      const inp = document.getElementById('main-barcode-input');
+      const v = inp.value.trim().toLowerCase(), sc = v.length === 1 && PV_SC[v];
+      if (!sc) return false;
+      inp.value = ''; pvScUpdate(); hideMainSearchDropdown(); sc[2]();
+      return true;
+    }
+    document.addEventListener('keydown', (e) => { const t = document.getElementById('pv-theme'); if (e.key === 'Escape' && t && !t.hidden) { e.preventDefault(); e.stopImmediatePropagation(); pvCloseTheme(); } }, true);
     function onMainSearchInput() {
+      pvScUpdate();
       const raw = (document.getElementById('main-barcode-input')?.value || '').trim();
       if (!raw || raw.length < 2 || raw.includes('$')) { hideMainSearchDropdown(); return; }
       let q = raw;
@@ -1675,18 +1731,19 @@
           ? `<img src="${escapeHtml(p.image)}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />`
           : `<div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-sm shrink-0">📦</div>`;
         return `
-          <button type="button" onmousedown="event.preventDefault(); pickMainDropdownItem(${i})" class="w-full text-left px-3.5 py-2 flex items-center justify-between gap-3 border-b border-slate-100 last:border-b-0 cursor-pointer ${active ? 'bg-cyan-50 ring-2 ring-inset ring-cyan-500' : 'hover:bg-slate-50'}">
+          <button type="button" data-ddsel="${active ? 1 : 0}" onmousedown="event.preventDefault(); pickMainDropdownItem(${i})" class="w-full text-left px-3.5 py-2 flex items-center justify-between gap-3 border-b border-slate-100 last:border-b-0 cursor-pointer ${active ? 'bg-cyan-50 ring-2 ring-inset ring-cyan-500' : 'hover:bg-slate-50'}">
             <div class="flex items-center gap-2.5 min-w-0">
               ${thumb}
               <div class="min-w-0">
                 <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-[10px] font-bold text-slate-500">${p.plu ? 'PLU ' + escapeHtml(p.plu) + ' · ' : ''}${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${p.stock != null ? p.stock + ' ' + p.unit : '—'}</div>
+                <div class="text-[10px] font-bold text-slate-500">${p.plu ? 'PLU ' + escapeHtml(p.plu) + ' · ' : ''}${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${p.stock != null ? fmtQ(p.stock) + ' ' + p.unit : '—'}</div>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-xs font-black shrink-0">${brl(unitPrice)}</span>
           </button>`;
       }).join('') + `<div class="px-3.5 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500 flex items-center justify-between"><span>Use <kbd class="px-1 bg-white border rounded">↑</kbd> <kbd class="px-1 bg-white border rounded">↓</kbd> + <kbd class="px-1 bg-white border rounded">Enter</kbd> para escolher direto</span><span>Ou aperte <strong>Enter</strong> para abrir tudo no F3</span></div>`;
       dd.classList.remove('hidden');
+      dd.querySelector('[data-ddsel="1"]')?.scrollIntoView({ block: 'nearest' });
     }
 
     function pickMainDropdownItem(idx) {
@@ -1722,8 +1779,10 @@
         hideMainSearchDropdown();
         return;
       }
+      if (e.key === 'Escape' && !document.getElementById('pv-sc-bubble').classList.contains('hidden')) { e.currentTarget.value = ''; pvScUpdate(); return; }
       if (e.key !== 'Enter') return;
       e.preventDefault();
+      if (pvScTry()) return;
       if (ddOpen && mainDropdownIdx >= 0 && mainDropdownItems[mainDropdownIdx]) {
         pickMainDropdownItem(mainDropdownIdx);
         return;
@@ -1887,7 +1946,7 @@
               ${inlineWhHtml}
             </div>
           </td>
-          <td class="py-2 px-2 text-center font-black">${it.qty}</td>
+          <td class="py-2 px-2 text-center font-black">${fmtQ(it.qty)}</td>
           <td class="py-2 px-2 text-right font-semibold text-slate-600">${unitHtml}</td>
           <td style="color: var(--pdv-primary-dark);" class="py-2 px-2 text-right font-black">${brl(it.subtotal)}</td>
           <td class="py-2 pl-2 text-right"><button onclick="cupom.splice(${idx},1); renderCupom();" class="text-rose-500 font-black cursor-pointer">✕</button></td>
@@ -1971,7 +2030,7 @@
               ${thumb}
               <div class="min-w-0">
                 <div class="text-xs font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-[11px] font-bold text-slate-500">Est: ${p.stock != null ? p.stock + ' ' + p.unit : '—'} · ${brl(base)} → <strong class="text-emerald-700">${brl(pWUnit)}</strong></div>
+                <div class="text-[11px] font-bold text-slate-500">Est: ${p.stock != null ? fmtQ(p.stock) + ' ' + p.unit : '—'} · ${brl(base)} → <strong class="text-emerald-700">${brl(pWUnit)}</strong></div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2105,7 +2164,7 @@
       }
       if (!activeList.length) {
         const logoHtml = currentStore?.logo_url
-          ? `<img src="${escapeHtml(currentStore.logo_url)}" alt="" class="w-20 h-20 object-contain rounded-2xl border border-slate-200 bg-white p-1" />`
+          ? `<img src="${escapeHtml(currentStore.logo_url)}" alt="" class="object-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm" style="width:112px;height:112px" />`
           : `<div style="background-color: var(--pdv-soft); color: var(--pdv-primary-dark);" class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-black">PDV</div>`;
         el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-8 text-slate-400 space-y-2">${logoHtml}<div class="text-xs font-bold">Nenhuma entrega ativa</div></div>`;
         return;
@@ -2158,6 +2217,7 @@
 
     // PAGAMENTO + SALVAMENTO REAL NO SUPABASE (COM FILA OFFLINE)
     function openPaymentScreen() {
+      if (!document.getElementById('modal-payment').classList.contains('hidden')) return;
       if (!cupom.length) {
         if (typeof checkPendingPdvLock === 'function') checkPendingPdvLock(); showToast('⚠️ Passe pelo menos 1 produto antes de receber.'); return; }
       currentPayments = [];
@@ -2208,7 +2268,7 @@
         box.className = 'flex-1 flex flex-col justify-start space-y-1.5 text-xs';
         box.innerHTML = currentPayments.map(p => `
           <div class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex justify-between font-black text-emerald-900">
-            <span>${escapeHtml(p.method)}</span><span>${brl(p.amount)}</span>
+            <span>${p.troca ? '🔄 ' : ''}${escapeHtml(p.method)}${p.troca ? `<br><span class="text-[10px] font-bold text-emerald-700">↩️ ${escapeHtml(p.troca.items.map(i => i.name).join(', '))}${p.troca.extra > 0 ? (p.troca.extraMode === 'vale' ? ' · 🎟️ vale ' + brl(p.troca.extra) : ' · 💵 devolver ' + brl(p.troca.extra)) : ''}</span>` : ''}</span><span>${brl(p.amount)}</span>
           </div>`).join('');
       }
     }
@@ -2254,7 +2314,7 @@
 
       const salePayload = {
         store_id: currentStore.id,
-        unit_code: '002',
+        unit_code: storeSlug,
         client_name: document.getElementById('top-client-name').textContent || 'Consumidor',
         customer_cpf: cpfRaw,
         fiscal_requested: isFiscal,
@@ -2388,7 +2448,7 @@
             <div style="margin-bottom:4px;">
               <div style="font-weight:700;">${idx + 1}. ${escapeHtml(it.name)}</div>
               <div style="display:flex; justify-content:space-between;">
-                <span>${it.qty} x ${brl(it.unit_price)}</span>
+                <span>${fmtQ(it.qty)} x ${brl(it.unit_price)}</span>
                 <strong>${brl(it.subtotal)}</strong>
               </div>
             </div>`).join('')}
@@ -2420,7 +2480,7 @@
 
     function renderVoucherPickerList() {
       const q = normText((document.getElementById('vp-search')?.value || '').trim());
-      const list = activeVouchersCache.filter(v => !q || normText(v.client_name).includes(q) || normText(v.code).includes(q) || normText(v.product_name).includes(q));
+      const list = activeVouchersCache.filter(v => !q || smartText(`${v.client_name} ${v.code} ${v.product_name}`, q));
       const el = document.getElementById('vp-list');
       el.innerHTML = list.length ? list.map(v => `
         <button type="button" onclick="selectVoucherForPayment('${escapeHtml(v.code)}', ${Number(v.amount) || 0})" class="w-full text-left bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
@@ -2442,6 +2502,7 @@
       document.getElementById('pay-receive-input').value = useAmt.toFixed(2).replace('.', ',');
       window._bypassVoucherModal = true;
       applyPayment('Vale Troca');
+      setTimeout(() => document.getElementById('pay-receive-input')?.select(), 30);
     }
 
     function useManualVoucherValue() {
@@ -2449,6 +2510,7 @@
       pendingVoucherCode = '';
       window._bypassVoucherModal = true;
       applyPayment('Vale Troca');
+      setTimeout(() => document.getElementById('pay-receive-input')?.select(), 30);
     }
 
     function printVoucherReceipt(code, client, prodName, amount) {
@@ -2477,16 +2539,55 @@
       document.getElementById('tr-qty').value = '1';
       document.getElementById('tr-client').value = '';
       document.getElementById('tr-damaged').checked = false;
-      renderTrocaProductOptions();
-      recalcTrocaSuggestedValue();
+      clearTroca(true);
       openModal('modal-troca');
+      setTimeout(() => document.getElementById('tr-search')?.focus(), 60);
     }
 
+    let trList = [], trIdx = 0;
     function renderTrocaProductOptions() {
       const rawQ = (document.getElementById('tr-search')?.value || '').trim();
-      const list = catalog.filter(p => smartMatchProduct(p, rawQ)).slice(0, 50);
-      document.getElementById('tr-prod').innerHTML = list.map(p => `<option value="${p.id}">${escapeHtml(p.name)} — ${brl(p.promoPrice || p.price)}</option>`).join('');
+      trList = rawQ ? rankSearchMatches(rawQ).slice(0, 30) : [];
+      trIdx = 0;
+      drawTrList(rawQ);
+    }
+    function drawTrList(rawQ) {
+      const el = document.getElementById('tr-list');
+      if (!trList.length) {
+        el.innerHTML = `<div class="text-center text-slate-400 font-bold py-3">${rawQ ? 'Nenhum produto encontrado.' : 'Digite para buscar. Use ↑ ↓ e Enter para escolher.'}</div>`;
+        return;
+      }
+      el.innerHTML = trList.map((p, i) => {
+        const on = i === trIdx;
+        return `<button type="button" data-trsel="${on ? 1 : 0}" onmousedown="event.preventDefault(); pickTroca(${i})" class="w-full text-left cursor-pointer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:${on ? '2px solid var(--pdv-primary)' : '1px solid #e2e8f0'};background:${on ? 'var(--pdv-soft)' : '#fff'}">
+          <span style="min-width:0"><span class="font-extrabold text-slate-800" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${p.stock != null ? fmtQ(p.stock) + ' ' + p.unit : '—'}</span></span>
+          <span class="font-black shrink-0" style="color:var(--pdv-primary-dark)">${brl(p.promoPrice || p.price)}</span></button>`;
+      }).join('');
+      el.querySelector('[data-trsel="1"]')?.scrollIntoView({ block: 'nearest' });
+    }
+    function trKey(e) {
+      if (e.key === 'ArrowDown' && trList.length) { e.preventDefault(); trIdx = (trIdx + 1) % trList.length; drawTrList('x'); }
+      else if (e.key === 'ArrowUp' && trList.length) { e.preventDefault(); trIdx = trIdx <= 0 ? trList.length - 1 : trIdx - 1; drawTrList('x'); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (trList.length) pickTroca(trIdx); }
+    }
+    function pickTroca(i) {
+      const p = trList[i]; if (!p) return;
+      document.getElementById('tr-prod').value = p.id;
+      const ch = document.getElementById('tr-chosen');
+      ch.innerHTML = `<span style="min-width:0"><span class="text-[10px] font-black text-slate-500">PRODUTO DEVOLVIDO</span><span class="font-black text-slate-900" style="display:block">✅ ${escapeHtml(p.name)}</span></span><span style="display:flex;align-items:center;gap:8px" class="shrink-0"><b style="color:var(--pdv-primary-dark)">${brl(p.promoPrice || p.price)}</b><button type="button" onclick="clearTroca()" class="btn-pill-white px-2.5 py-1 text-[11px]">Trocar</button></span>`;
+      ch.classList.remove('hidden'); ch.style.display = 'flex';
+      document.getElementById('tr-searchbox').style.display = 'none';
       recalcTrocaSuggestedValue();
+      setTimeout(() => { const q = document.getElementById('tr-qty'); q.focus(); q.select(); }, 30);
+    }
+    function clearTroca(reset) {
+      document.getElementById('tr-prod').value = '';
+      const ch = document.getElementById('tr-chosen'); ch.classList.add('hidden'); ch.style.display = 'none';
+      document.getElementById('tr-searchbox').style.display = '';
+      const s = document.getElementById('tr-search'); s.value = '';
+      if (reset) document.getElementById('tr-value').value = '';
+      renderTrocaProductOptions();
+      if (!reset) s.focus();
     }
 
     function recalcTrocaSuggestedValue() {
@@ -2527,7 +2628,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         }
       } else {
         if (navigator.onLine) {
-          await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: '002', move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
+          await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: storeSlug, move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
         }
         closeModal('modal-troca');
         showToast(`💵 Estorno de ${brl(amount)} registrado no caixa!`);
@@ -2555,7 +2656,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (amount <= 0) return;
       if (navigator.onLine) {
         const { error } = await sb.from('pdv_cash_movements').insert({
-          store_id: currentStore.id, unit_code: '002', move_type: cashMoveType, amount, note, operator_email: currentUser?.email || ''
+          store_id: currentStore.id, unit_code: storeSlug, move_type: cashMoveType, amount, note, operator_email: currentUser?.email || ''
         });
         if (error) { showToast('⚠️ Erro: rode o SQL da Etapa 4C no Supabase.'); return; }
       }
@@ -2665,24 +2766,25 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     function renderF3List() {
       const rawQ = document.getElementById('f3-search').value.trim();
-      f3FilteredList = catalog.filter(p => smartMatchProduct(p, rawQ)).slice(0, 60);
+      f3FilteredList = (rawQ ? rankSearchMatches(rawQ) : catalog).slice(0, 60);
       if (f3SelectedIdx >= f3FilteredList.length) f3SelectedIdx = Math.max(0, f3FilteredList.length - 1);
 
       document.getElementById('f3-results').innerHTML = f3FilteredList.length ? f3FilteredList.map((p, idx) => {
         const isSel = idx === f3SelectedIdx;
         return `
-        <div onclick="selectF3Item(${idx}, true)" ondblclick="selectF3Item(${idx}, false); confirmF3Launch();" style="${isSel ? 'border-color: var(--pdv-primary); background-color: var(--pdv-soft);' : ''}" class="border-2 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${isSel ? 'shadow-xs' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
+        <div data-f3sel="${isSel ? 1 : 0}" onclick="selectF3Item(${idx}, true)" ondblclick="selectF3Item(${idx}, false); confirmF3Launch();" style="${isSel ? 'border-color: var(--pdv-primary); background-color: var(--pdv-soft);' : ''}" class="border-2 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${isSel ? 'shadow-xs' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
           <div class="flex items-center gap-2 min-w-0">
             ${p.image ? `<img src="${escapeHtml(p.image)}" onclick="event.stopPropagation(); openPdvPhotoZoom(this.src, '${escapeHtml(p.name).replace(/'/g, '')}');" title="Zoom na foto" class="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0 cursor-zoom-in" />` : ''}
             <div class="min-w-0">
               <div class="text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
-              <div class="text-[10px] font-semibold text-slate-500">${p.ean ? `EAN: ${escapeHtml(p.ean)} • ` : ''}Est: ${p.stock != null ? `${p.stock} ${p.unit}` : 'Livre'}</div>
+              <div class="text-[10px] font-semibold text-slate-500">${p.ean ? `EAN: ${escapeHtml(p.ean)} • ` : ''}Est: ${p.stock != null ? `${fmtQ(p.stock)} ${p.unit}` : 'Livre'}</div>
             </div>
           </div>
           <span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}</span>
         </div>`;
       }).join('') : '<div class="text-xs text-slate-400 font-bold text-center py-6">Nenhum produto encontrado.</div>';
 
+      document.querySelector('#f3-results [data-f3sel="1"]')?.scrollIntoView({ block: 'nearest' });
       if (f3FilteredList[f3SelectedIdx]) {
         showF3Detail(f3FilteredList[f3SelectedIdx].id);
       } else {
@@ -2709,7 +2811,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (p.image) { img.src = p.image; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
       document.getElementById('f3-det-name').textContent = `${p.plu ? `[PLU ${p.plu}] ` : ''}${p.name} — ${brl(p.promoPrice || p.price)}`;
       document.getElementById('f3-det-desc').textContent = `${p.ean ? `EAN: ${p.ean} • ` : ''}Unidade: ${p.unit}${p.whQty ? ` • Atacado ${p.whQty}x por ${brl(p.whPrice)}` : ''}`;
-      document.getElementById('f3-det-stock').textContent = `Estoque atual (002 Dom José): ${p.stock != null ? `${p.stock} ${p.unit}` : 'Sem controle numérico'}`;
+      document.getElementById('f3-det-stock').textContent = `Estoque atual (${currentStore?.name || 'esta loja'}): ${p.stock != null ? `${fmtQ(p.stock)} ${p.unit}` : 'Sem controle numérico'}`;
     }
 
     function confirmF3Launch() {
@@ -2734,8 +2836,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     function renderGranelValueOptions() {
       const q = (document.getElementById('gv-search')?.value || '').trim();
-      const granelFirst = catalog
-        .filter(p => smartMatchProduct(p, q))
+      const granelFirst = (q ? rankSearchMatches(q) : catalog.slice())
         .sort((a, b) => (b.unit === 'KG' ? 1 : 0) - (a.unit === 'KG' ? 1 : 0))
         .slice(0, 60);
       document.getElementById('gv-prod').innerHTML = granelFirst.map(p => `<option value="${p.id}">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)} — ${brl(p.promoPrice || p.price)}/${p.unit}</option>`).join('');
@@ -2838,7 +2939,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         <div onclick="selectedSaleIdx=${i}; renderReportModal();" style="${selectedSaleIdx === i ? 'background-color: var(--pdv-primary); color: white;' : ''}" class="border rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer transition ${selectedSaleIdx === i ? 'border-transparent shadow' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}">
           <div>
             <div class="font-black">#${salesHistory.length - i} • ${s.time} — ${escapeHtml(s.client)}</div>
-            <div class="text-[10px] font-bold ${selectedSaleIdx === i ? 'opacity-80' : 'text-slate-500'}">${s.payments.map(p => `${escapeHtml(p.method)}: ${brl(p.amount)}`).join(' + ')}</div>
+            <div class="text-[10px] font-bold ${selectedSaleIdx === i ? 'opacity-80' : 'text-slate-500'}">${s.payments.map(p => `${p.troca ? '🔄 ' : ''}${escapeHtml(p.method)}: ${brl(p.amount)}`).join(' + ')}</div>
           </div>
           <span class="font-black text-sm shrink-0">${brl(s.total)}</span>
         </div>`).join('');
@@ -2857,7 +2958,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           <div class="space-y-1 max-h-36 overflow-y-auto scroll-slim">
             ${s.items.map(it => `
               <div class="bg-white rounded-lg px-2.5 py-1.5 flex justify-between text-[11px] font-bold border border-slate-200">
-                <span class="truncate pr-2">${it.qty}x ${escapeHtml(it.name)}</span>
+                <span class="truncate pr-2">${fmtQ(it.qty)}x ${escapeHtml(it.name)}</span>
                 <span class="font-black text-slate-800 shrink-0">${brl(it.subtotal)}</span>
               </div>`).join('')}
           </div>
@@ -2880,6 +2981,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function quickChangeSalePayment(idx, newMethod) {
       const s = salesHistory[idx];
       if (!s) return;
+      if ((s.payments || []).some(p => p.troca)) { showToast('🔄 Venda com troca: não muda aqui. Para desfazer, faça uma troca ao contrário.'); return; }
       const newPays = [{ method: newMethod, amount: s.total }];
       if (typeof s.id === 'number' && navigator.onLine) {
         const { error } = await sb.from('pdv_sales').update({ payments: newPays }).eq('id', s.id);
@@ -2893,6 +2995,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function reopenSaleInCaixa(idx) {
       const s = salesHistory[idx];
       if (!s) return;
+      if ((s.payments || []).some(p => p.troca)) { showToast('🔄 Venda com troca: não muda aqui. Para desfazer, faça uma troca ao contrário.'); return; }
       await cancelSaleBackend(s);
       salesHistory.splice(idx, 1);
       cupom = s.items.map(x => ({
@@ -2909,6 +3012,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     async function cancelRecordedSale(idx) {
       const s = salesHistory[idx];
+      if (s) { if ((s.payments || []).some(p => p.troca)) { showToast('🔄 Venda com troca: não muda aqui. Para desfazer, faça uma troca ao contrário.'); return; } }
       if (!s || !confirm(`Cancelar a venda de ${brl(s.total)} e devolver os itens ao estoque?`)) return;
       await cancelSaleBackend(s);
       salesHistory.splice(idx, 1);
@@ -2947,9 +3051,12 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         });
       }
       const byMethod = { Dinheiro: 0, Crédito: 0, Débito: 0, PIX: 0, 'Vale Troca': 0 };
-      let grandTotal = 0;
+      let grandTotal = 0, trocaTotal = 0, salesGross = 0;
       salesHistory.forEach(s => {
-        grandTotal += s.total;
+        const tx = (s.payments || []).filter(p => p.troca).reduce((a, p) => a + Number(p.troca.total || p.amount || 0), 0);
+        salesGross += s.total;
+        trocaTotal += tx;
+        grandTotal += s.total - tx;
         (s.payments || []).forEach(p => {
           const mKey = (String(p.method || '').toUpperCase() === 'PIX') ? 'PIX' : p.method;
           byMethod[mKey] = (byMethod[mKey] || 0) + Number(p.amount || 0);
@@ -2962,7 +3069,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           <div class="text-xs font-black">⚠️ Atenção: ${pendingCodDeliveries.length} entrega(s) a cobrar sem acerto do motoboy (${brl(pendingCodTotal)})</div>
           <button type="button" onclick="closeModal('modal-f12'); openMotoboyModal(); setMbStatusFilter('cod');" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black cursor-pointer">🛵 Abrir Pendências do Motoboy</button>
         </div>` : '';
-      const expectedCash = Math.max(0, +(byMethod.Dinheiro + totalSuprimento - totalSangria - totalRefund).toFixed(2));
+      const expectedCash = +(byMethod.Dinheiro + totalSuprimento - totalSangria - totalRefund).toFixed(2);
       document.getElementById('f12-body').innerHTML = `
         ${pendingCodAlertHtml}
         <div class="grid grid-cols-2 gap-2">
@@ -2971,17 +3078,20 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             <div style="color: var(--pdv-primary-dark);" class="text-2xl font-black">${salesHistory.length}</div>
           </div>
           <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
-            <div class="text-[10px] font-bold text-emerald-700">FATURAMENTO TOTAL</div>
+            <div class="text-[10px] font-bold text-emerald-700">FATURAMENTO${trocaTotal > 0 ? ' (VENDAS − TROCAS)' : ' TOTAL'}</div>
             <div class="text-2xl font-black text-emerald-900">${brl(grandTotal)}</div>
           </div>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5 font-bold">
-          ${Object.entries(byMethod).map(([m, v]) => `<div class="flex justify-between"><span>${m}</span><span class="font-black text-slate-900">${brl(v)}</span></div>`).join('')}
+          ${Object.entries(byMethod).filter(([m]) => m !== 'Troca').map(([m, v]) => `<div class="flex justify-between"><span>${m}</span><span class="font-black text-slate-900">${brl(v)}</span></div>`).join('')}
+          ${trocaTotal > 0 ? `<div class="border-t border-slate-200 pt-1.5 text-amber-900 space-y-1"><div class="flex justify-between"><span>🛒 Vendas do dia</span><span class="font-black">${brl(salesGross)}</span></div><div class="flex justify-between"><span>🔄 Produtos que voltaram em troca</span><span class="font-black">- ${brl(trocaTotal)}</span></div><div class="text-[10px] font-semibold text-slate-500">A parte paga com troca não é dinheiro novo: fica fora do Dinheiro, Pix e cartão.</div></div>` : ''}
         </div>
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1 text-[11px] font-bold text-amber-950">
           <div class="flex justify-between"><span>➕ Suprimentos / Abertura:</span><span>${brl(totalSuprimento)}</span></div>
-          <div class="flex justify-between text-rose-700"><span>➖ Sangrias / Estornos:</span><span>- ${brl(totalSangria + totalRefund)}</span></div>
-          <div class="flex justify-between pt-1.5 border-t border-amber-300 text-xs font-black"><span>💵 Esperado em Dinheiro na Gaveta:</span><span>${brl(expectedCash)}</span></div>
+          <div class="flex justify-between text-rose-700"><span>➖ Sangrias:</span><span>- ${brl(totalSangria)}</span></div>
+          <div class="flex justify-between text-rose-700"><span>➖ Devolvido em dinheiro (trocas/estornos):</span><span>- ${brl(totalRefund)}</span></div>
+          <div class="flex justify-between pt-1.5 border-t border-amber-300 text-xs font-black"><span>💵 Esperado em Dinheiro na Gaveta:</span><span class="${expectedCash < 0 ? 'text-rose-700' : ''}">${expectedCash < 0 ? '- ' + brl(-expectedCash) : brl(expectedCash)}</span></div>
+          ${expectedCash < 0 ? `<div class="text-[10px] font-black text-rose-700">⚠️ Saiu mais dinheiro do que entrou. Faltou lançar o troco de abertura (suprimento)?</div>` : ''}
         </div>`;
       openModal('modal-f12');
     }
@@ -3121,8 +3231,17 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       renderRepoTable();
     }
 
+    async function fillRepoUnits() {
+      const sel = document.getElementById('repo-from-unit');
+      if (!sel || sel.dataset.filled === '1' || !sb || !currentStore || !currentStore.owner_id) return;
+      const { data, error } = await sb.from('stores').select('id,slug,name').eq('owner_id', currentStore.owner_id).neq('id', currentStore.id).order('name');
+      if (error) return;
+      sel.dataset.filled = '1';
+      sel.innerHTML = (data || []).length ? data.map(s => `<option value="${escapeHtml(s.name || s.slug)}">Pedir de: ${escapeHtml(s.name || s.slug)}</option>`).join('') : '<option value="">Sem outra loja cadastrada</option>';
+    }
     async function openRepoModal() {
       openModal('modal-repo');
+      fillRepoUnits();
       populateRepoFilterOptions();
       if (!document.getElementById('repo-date-start')?.value) {
         const end = new Date();
@@ -3210,7 +3329,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
               <div class="font-extrabold text-slate-800">${escapeHtml(p.name)}</div>
               ${metaParts.length ? `<div class="text-[10px] font-bold text-slate-400 mt-0.5">${metaParts.join(' · ')}</div>` : ''}
             </td>
-            <td class="py-2 px-2 text-center font-black ${isLow ? 'text-rose-600' : 'text-slate-700'}">${p.stock != null ? `${p.stock} ${p.unit}` : '—'}</td>
+            <td class="py-2 px-2 text-center font-black ${isLow ? 'text-rose-600' : 'text-slate-700'}">${p.stock != null ? `${fmtQ(p.stock)} ${p.unit}` : '—'}</td>
             <td class="py-2 px-2 text-center font-bold text-slate-500">${p.minStock != null ? p.minStock : '—'}</td>
             <td class="py-2 px-2 text-center font-bold text-slate-600">${sold}</td>
             <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 font-black">${sug}</span></td>
@@ -3346,7 +3465,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         return `
           <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
-              <div class="font-black text-slate-800 truncate">${tr.qty}x ${escapeHtml(tr.product_name)}</div>
+              <div class="font-black text-slate-800 truncate">${fmtQ(tr.qty)}x ${escapeHtml(tr.product_name)}</div>
               <div class="text-[10px] font-bold text-slate-500">${escapeHtml(tr.from_unit)} → ${escapeHtml(tr.to_unit)}</div>
               <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black ${st.cls}">${st.txt}</span>
             </div>
@@ -3360,10 +3479,11 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (!p || !navigator.onLine || !sb) return;
       const typed = parseBrNumber(repoOrderQtyMap[p.id]);
       const qty = typed > 0 ? typed : Math.max(1, getRepoSuggestedQty(p));
-      const fromUnit = document.getElementById('repo-from-unit')?.value || '001 Osasco';
+      const fromUnit = document.getElementById('repo-from-unit')?.value || '';
+      if (!fromUnit) { showToast('⚠️ Você não tem outra loja cadastrada para pedir transferência.'); return; }
       const { error } = await sb.from('pdv_transfers').insert({
         store_id: currentStore.id, product_id: p.id, product_name: p.name,
-        qty, from_unit: fromUnit, to_unit: '002 Dom José', stage: 1,
+        qty, from_unit: fromUnit, to_unit: currentStore.name || storeSlug, stage: 1,
         operator_email: currentUser?.email || ''
       });
       if (error) { showToast('⚠️ Rode o SQL da Etapa 4D no Supabase para pedir transferências.'); return; }
@@ -3388,7 +3508,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         renderRepoTable();
       }
       await loadTransfers();
-      showToast(nextStage === 3 ? `✅ ${tr.qty}x ${tr.product_name} recebido e somado ao estoque!` : '📦 Transferência marcada como Em Trânsito!');
+      showToast(nextStage === 3 ? `✅ ${fmtQ(tr.qty)}x ${tr.product_name} recebido e somado ao estoque!` : '📦 Transferência marcada como Em Trânsito!');
     }
 
     // ENTRADA DE MERCADORIA / NOTA
@@ -3409,8 +3529,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     function renderStockEntryOptions() {
       const rawQ = (document.getElementById('se-search')?.value || '').trim();
-      const list = catalog.filter(p => smartMatchProduct(p, rawQ)).slice(0, 50);
-      document.getElementById('se-prod').innerHTML = list.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Est: ${p.stock != null ? p.stock : 'Livre'})</option>`).join('');
+      const list = (rawQ ? rankSearchMatches(rawQ) : catalog).slice(0, 50);
+      document.getElementById('se-prod').innerHTML = list.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Est: ${p.stock != null ? fmtQ(p.stock) : 'Livre'})</option>`).join('');
     }
 
     function addStockEntryItem() {
@@ -3431,7 +3551,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       el.innerHTML = stockEntryDraft.length ? stockEntryDraft.map((it, i) => `
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
-            <div class="font-black text-slate-800">+${it.qty} ${it.unit} • ${escapeHtml(it.name)}</div>
+            <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${it.unit} • ${escapeHtml(it.name)}</div>
             ${it.cost ? `<div class="text-[10px] font-bold text-emerald-800">🔒 Novo Custo: ${brl(it.cost)}</div>` : ''}
           </div>
           <button onclick="stockEntryDraft.splice(${i},1); renderStockEntryDraft();" class="text-rose-600 font-black cursor-pointer">✕</button>
@@ -3699,14 +3819,14 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function renderClientsModal() {
       const q = normText((document.getElementById('clients-search')?.value || '').trim());
       const grid = document.getElementById('clients-list-grid');
-      const filtered = storeCustomersList.filter(c => !q || normText(`${c.name} ${c.phone} ${c.address}`).includes(q));
+      const filtered = storeCustomersList.filter(c => !q || smartText(`${c.name} ${c.phone} ${c.address}`, q));
       if (!filtered.length) {
         grid.innerHTML = '<div class="col-span-2 py-8 text-center text-xs font-bold text-slate-400">Nenhum cliente salvo ainda. Eles são cadastrados automaticamente ao enviar entregas pelo PDV.</div>';
         return;
       }
       grid.innerHTML = filtered.slice(0, 80).map(c => {
         const lastItems = Array.isArray(c.last_items) ? c.last_items : [];
-        const lastTxt = lastItems.map(it => `${it.qty}x ${it.name}`).join(' + ') || 'Sem itens salvos';
+        const lastTxt = lastItems.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ') || 'Sem itens salvos';
         const daysAgo = c.last_order_at ? Math.max(0, Math.floor((Date.now() - new Date(c.last_order_at).getTime()) / 86400000)) : 0;
         return `
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col justify-between gap-2 text-xs">
@@ -3768,7 +3888,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         document.getElementById('deliv-co-method-lbl').textContent = 'Como o motoboy vai cobrar';
         document.getElementById('deliv-co-change-wrap').classList.remove('hidden');
       }
-      const summaryTxt = cupom.map(it => `${it.qty}x ${it.name}`).join(' + ');
+      const summaryTxt = cupom.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
       document.getElementById('deliv-co-summary').innerHTML = `🛒 ${escapeHtml(summaryTxt)}<div class="text-sm font-black text-slate-900 mt-1">Total: ${brl(tot)}</div>`;
       ['deliv-co-phone','deliv-co-name','deliv-co-address','deliv-co-change','deliv-co-sched','deliv-co-deadline'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('deliv-co-alert').value = '30';
@@ -3953,7 +4073,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (mbStatusFilter === 'cancelled' && st !== 'cancelled') return false;
         if (q) {
           const itemsStr = (parseOrderItems(o.items)).map(it => it.name).join(' ');
-          if (!normText(`${o.customer_name} ${o.customer_phone} ${o.customer_address} ${itemsStr} #${o.id}`).includes(q)) return false;
+          if (!smartText(`${o.customer_name} ${o.customer_phone} ${o.customer_address} ${itemsStr} #${o.id}`, q)) return false;
         }
         return true;
       });
@@ -3982,7 +4102,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         const method = normalizePayMethod(o.pay_method);
         const changeFor = parseFloat(o.change_for) || 0;
         const itemsArr = parseOrderItems(o.items);
-        const itemsTxt = itemsArr.map(it => `${it.qty}x ${it.name}`).join(' + ') || 'Itens do pedido';
+        const itemsTxt = itemsArr.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ') || 'Itens do pedido';
         const timeStr = new Date(o.order_date || o.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const waitMins = Math.max(0, Math.floor((Date.now() - new Date(o.order_date || o.created_at).getTime()) / 60000));
         const waitCls = waitMins >= 40 ? 'bg-red-100 text-red-800' : (waitMins >= 20 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800');
@@ -4148,7 +4268,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function openDeliverySettleModal(id) {
       const o = appOrders.find(x => x.id === id); if (!o) return;
       delivSettleId = id;
-      const itemsTxt = (parseOrderItems(o.items)).map(it => `${it.qty}x ${it.name}`).join(' + ');
+      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
       document.getElementById('deliv-settle-summary').innerHTML = `
         <div class="text-sm font-black text-slate-900">#${o.id} — ${escapeHtml((o.customer_name || o.name || 'Cliente'))}</div>
         <div class="text-slate-600">${escapeHtml(itemsTxt)}</div>
@@ -4319,7 +4439,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       lines.push(`PEDIDO #${o.id} [${(o.origin || 'app').toUpperCase()}]`);
       lines.push(`CLIENTE: ${(o.customer_name || o.name || 'Cliente')} ${(o.customer_phone || o.phone) ? '| ' + (o.customer_phone || o.phone) : ''}`);
       if (o.customer_address || o.address) lines.push(`END:     ${o.customer_address || o.address}`);
-      const itemsTxt = (parseOrderItems(o.items)).map(it => `${it.qty}x ${it.name}`).join(' + ');
+      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
       lines.push(`ITENS:   ${itemsTxt}`);
       const method = normalizePayMethod(o.pay_method);
       if ((o.pay_status || 'cod') === 'paid') {
@@ -4388,5 +4508,384 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       window.location.href = `index.html?loja=${encodeURIComponent(storeSlug)}`;
     }
   </script>
+<div id="pv-theme" hidden style="position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.55);align-items:flex-end;justify-content:flex-end;padding:16px">
+  <div style="background:#fff;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);width:min(380px,100%);padding:16px;font-family:inherit;color:#0f172a;max-height:calc(100vh - 32px);overflow:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <b style="font-size:15px">🎨 Cor do caixa</b>
+      <button type="button" onclick="pvCloseTheme()" style="border:0;background:none;font-weight:900;color:#94a3b8;cursor:pointer;font-size:16px" aria-label="Fechar">✕</button>
+    </div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:12px">Muda só a cor deste caixa, neste computador. A vitrine continua igual.</div>
+    <div id="pv-theme-main" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div style="font-size:12px;font-weight:800;color:#475569;margin:12px 0 6px">Ou escolha uma cor</div>
+    <div id="pv-theme-sw" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>
+    <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12.5px;font-weight:800;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;cursor:pointer">
+      <span>🖌️ Outra cor (escolher na paleta)</span>
+      <input id="pv-theme-pick" type="color" style="width:44px;height:30px;border:0;background:none;cursor:pointer">
+    </label>
+  </div>
+</div>
+<script>
+(function(){
+  const NEUTRA = '#334155';
+  const SW = [['Azul','#1D4ED8'],['Verde','#15803D'],['Petróleo','#0E7490'],['Roxo','#7E22CE'],['Vinho','#9F1239'],['Laranja','#C2410C'],['Marrom','#78350F'],['Grafite','#1F2937']];
+  const key = () => 'pdv_cor_' + (typeof storeSlug !== 'undefined' ? storeSlug : '');
+  const read = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null') || { mode: 'vitrine' }; } catch (e) { return { mode: 'vitrine' }; } };
+  const write = v => { try { localStorage.setItem(key(), JSON.stringify(v)); } catch (e) {} };
+  let vitrine = null, logoHex = null, logoFor = null;
+
+  function logoColor(url, cb) {
+    if (!url) return cb(null);
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 48;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 48, 48);
+        const d = x.getImageData(0, 0, 48, 48).data, cnt = {};
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 200) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          const l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+          if (s < 0.3 || l < 0.12 || l > 0.85) continue;
+          const k = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4);
+          (cnt[k] = cnt[k] || { n: 0, r: 0, g: 0, b: 0 }); cnt[k].n++; cnt[k].r += r; cnt[k].g += g; cnt[k].b += b;
+        }
+        const best = Object.values(cnt).sort((a, b) => b.n - a.n)[0];
+        cb(best ? '#' + [best.r, best.g, best.b].map(v => Math.round(v / best.n).toString(16).padStart(2, '0')).join('') : null);
+      } catch (e) { cb(null); }
+    };
+    img.onerror = () => cb(null);
+    img.src = url;
+  }
+  function logoUrl() { try { return (currentStore && currentStore.logo_url) || ''; } catch (e) { return ''; } }
+  function ensureLogo() {
+    const u = logoUrl();
+    if (!u || logoFor === u) return;
+    logoFor = u;
+    logoColor(u, hex => { logoHex = hex; if (read().mode === 'logo') applyStoreTheme(vitrine); if (!document.getElementById('pv-theme').hidden) draw(); });
+  }
+  window.pvPickTheme = function (vitrineHex) {
+    if (vitrineHex !== undefined) vitrine = vitrineHex;
+    ensureLogo();
+    const pr = read();
+    if (pr.mode === 'neutra') return NEUTRA;
+    if (pr.mode === 'logo') return logoHex || vitrine;
+    if (pr.mode === 'hex' && /^#[0-9a-fA-F]{6}$/.test(pr.hex || '')) return pr.hex;
+    return vitrine;
+  };
+  function choose(v) { write(v); applyStoreTheme(vitrine); draw(); }
+  function opt(label, sub, hex, on, act) {
+    return `<button type="button" data-th="${act}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;background:${on ? '#f1f5f9' : '#fff'};border:${on ? '2px solid #0f172a' : '1px solid #e2e8f0'}">
+      <span style="width:30px;height:30px;border-radius:9px;flex:none;background:${hex || '#e2e8f0'};border:1px solid rgba(0,0,0,.1)"></span>
+      <span style="flex:1;min-width:0"><b style="font-size:13px;display:block">${label}${on ? ' ✓' : ''}</b><span style="font-size:11px;color:#64748b">${sub}</span></span></button>`;
+  }
+  function draw() {
+    const pr = read();
+    document.getElementById('pv-theme-main').innerHTML =
+      opt('🛍️ Igual à vitrine', 'A mesma cor do site da loja', vitrine, pr.mode === 'vitrine', 'vitrine') +
+      opt('🖼️ Cor da logo', logoUrl() ? (logoHex ? 'Puxada da logo da loja' : 'Lendo a logo...') : 'A loja ainda não tem logo', logoHex, pr.mode === 'logo', 'logo') +
+      opt('⚪ Neutra', 'Cinza discreto, cansa menos a vista', NEUTRA, pr.mode === 'neutra', 'neutra');
+    document.getElementById('pv-theme-sw').innerHTML = SW.map(([n, c]) => {
+      const on = pr.mode === 'hex' && (pr.hex || '').toLowerCase() === c.toLowerCase();
+      return `<button type="button" data-sw="${c}" title="${n}" style="cursor:pointer;border-radius:12px;padding:6px 4px;background:#fff;border:${on ? '2px solid #0f172a' : '1px solid #e2e8f0'};font-size:10.5px;font-weight:800;color:#334155"><span style="display:block;height:26px;border-radius:8px;background:${c};margin-bottom:3px"></span>${n}${on ? ' ✓' : ''}</button>`;
+    }).join('');
+    document.getElementById('pv-theme-pick').value = (pr.mode === 'hex' && pr.hex) || '#0e7c7b';
+    document.querySelectorAll('#pv-theme [data-th]').forEach(b => b.onclick = () => {
+      const m = b.dataset.th;
+      if (m === 'logo' && !logoUrl()) return;
+      choose({ mode: m });
+    });
+    document.querySelectorAll('#pv-theme [data-sw]').forEach(b => b.onclick = () => choose({ mode: 'hex', hex: b.dataset.sw }));
+  }
+  document.getElementById('pv-theme-pick').addEventListener('input', e => choose({ mode: 'hex', hex: e.target.value }));
+  document.getElementById('pv-theme').addEventListener('click', e => { if (e.target.id === 'pv-theme') pvCloseTheme(); });
+  window.pvOpenTheme = function () { ensureLogo(); draw(); const m = document.getElementById('pv-theme'); m.hidden = false; m.style.display = 'flex'; };
+  window.pvCloseTheme = function () { const m = document.getElementById('pv-theme'); m.hidden = true; m.style.display = 'none'; };
+  // o PDV pode ter pintado antes deste bloco carregar: pinta de novo com a escolha salva
+  try { if (typeof currentStore !== 'undefined' && currentStore) applyStoreTheme((currentStore.header_styles && currentStore.header_styles.headerBg) || currentStore.primary_color); } catch (e) {}
+})();
+</script>
+
+<style>
+#tx-ov,#tx-pass{--line:#e2e8f0;--mut:#64748b;--soft:#f8fafc;--okl:#dcfce7;position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;z-index:70;font-family:inherit;color:#0f172a}
+#tx-pass{z-index:80;align-items:center}
+#tx-ov[hidden],#tx-pass[hidden]{display:none}
+#tx-ov .mbox,#tx-pass .mbox{background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);width:min(820px,100%);margin-top:2vh}
+#tx-ov .mhd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+#tx-ov .mbd{padding:6px 18px 16px;max-height:calc(96vh - 70px);overflow:auto}
+#tx-ov .note,#tx-pass .note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--mut)}
+#tx-ov .note.ok{background:#dcfce7;border-color:#9ee2b4;color:#14532d}
+#tx-ov .note.bad,#tx-pass .note.bad{background:#fee2e2;border-color:#f5a5a5;color:#7f1d1d}
+#tx-ov .row,#tx-pass .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tx-ov .fld,#tx-pass .fld{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;background:#fff}
+#tx-ov .b,#tx-pass .b{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+#tx-ov .b.pri,#tx-pass .b.pri{background:var(--pdv-primary,#0e7c7b);border-color:var(--pdv-primary,#0e7c7b);color:#fff}
+#tx-ov .b.sm{padding:6px 10px;font-size:12px}
+#tx-ov .tag{font-size:11px;background:#f1f5f9;border-radius:999px;padding:1px 8px;font-weight:800;color:#475569}
+#tx-ov .x{border:0;background:none;font-weight:900;color:#94a3b8;cursor:pointer;font-size:15px}
+</style>
+<div id="tx-ov" hidden><div class="mbox" role="dialog" aria-modal="true"><div class="mhd"><b id="tx-title" style="font-size:16px"></b><button type="button" class="x" id="tx-close" aria-label="Fechar">✕</button></div><div class="mbd" id="tx-body"></div></div></div>
+<div id="tx-pass" hidden><div class="mbox" style="width:min(400px,100%);padding:18px"><b style="font-size:16px">🔑 Liberação do dono</b><div id="tx-pass-msg" style="font-size:13px;color:#475569;margin:6px 0 10px"></div><input id="tx-pass-in" type="password" class="fld" autocomplete="current-password" placeholder="Senha do login da loja" style="width:100%;font-size:16px"><div id="tx-pass-err" style="color:#b91c1c;font-weight:800;font-size:12.5px;min-height:18px;margin-top:6px"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="b" id="tx-pass-no">Cancelar</button><button type="button" class="b pri" id="tx-pass-ok">Liberar</button></div></div></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=v=>escapeHtml(v), num=v=>parseBrNumber(v), fq=v=>fmtQ(v);
+const toast=m=>showToast(m);
+const log=()=>{};
+const op={get name(){try{return (currentUser&&currentUser.email?currentUser.email.split('@')[0]:'caixa');}catch(e){return 'caixa';}}};
+let txRender=null;
+function openModal(title,render){$('#tx-title').textContent=title;txRender=render;const o=$('#tx-ov');o.hidden=false;render();}
+function closeModal(){$('#tx-ov').hidden=true;txRender=null;const pay=!document.getElementById('modal-payment').classList.contains('hidden');setTimeout(()=>{const el=pay?document.getElementById('pay-receive-input'):document.getElementById('main-barcode-input');el?.focus();if(pay)el?.select();},40);}
+const body=()=>$('#tx-body');
+$('#tx-close').onclick=closeModal;
+$('#tx-ov').addEventListener('click',e=>{if(e.target.id==='tx-ov')closeModal();});
+let passCb=null,passBusy=false;
+function txAuth(label,cb){passCb=cb;$('#tx-pass-msg').innerHTML=`Para <b>${esc(label)}</b>, o dono digita a senha do login da loja.`;$('#tx-pass-err').textContent='';const i=$('#tx-pass-in');i.value='';$('#tx-pass').hidden=false;setTimeout(()=>i.focus(),40);}
+function passClose(){$('#tx-pass').hidden=true;passCb=null;}
+async function passOk(){if(passBusy)return;const pw=$('#tx-pass-in').value;if(!pw){$('#tx-pass-err').textContent='Digite a senha.';return;}
+  passBusy=true;$('#tx-pass-ok').textContent='Conferindo...';
+  try{const{error}=await sb.auth.signInWithPassword({email:currentUser.email,password:pw});
+    if(error){$('#tx-pass-err').textContent='Senha errada. Tente de novo.';$('#tx-pass-in').select();return;}
+    const cb=passCb;passClose();toast('🔑 Liberado pelo dono');cb&&cb({name:'dono ('+op.name+')'});
+  }catch(e){$('#tx-pass-err').textContent='Sem internet para conferir a senha.';}
+  finally{passBusy=false;$('#tx-pass-ok').textContent='Liberar';}}
+$('#tx-pass-ok').onclick=passOk;$('#tx-pass-no').onclick=passClose;
+$('#tx-pass-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();passOk();}});
+const need=(k,amt,label,fn)=>txAuth(label,fn);
+const needAj=need;
+window.__txBusy=()=>!$('#tx-ov').hidden||!$('#tx-pass').hidden;
+document.addEventListener('keydown',e=>{
+  if(!$('#tx-pass').hidden){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();passClose();}return;}
+  if(!$('#tx-ov').hidden&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeModal();}
+},true);
+/* ---------- 🔄 troca na hora do pagamento ---------- */
+const txDig=s=>String(s||'').replace(/\D/g,'');
+const txFmtPh=s=>{let d=txDig(s).slice(0,11);if(d.length>10)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length>6)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;if(d.length>2)return `(${d.slice(0,2)}) ${d.slice(2)}`;return d;};
+const txDay=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch(e){return '';}};
+const txNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+let TX=null;
+const txRemaining=()=>Math.max(0,+(getCupomNetTotal()-currentPayments.reduce((s,p)=>s+p.amount,0)).toFixed(2));
+const txValue=()=>TX.manual!=null?TX.manual:+TX.items.reduce((s,i)=>s+i.price*(i.qty||0),0).toFixed(2);
+window.pvOpenTroca=async function(){
+  if(document.getElementById('modal-payment').classList.contains('hidden'))return toast('Passe os produtos novos e toque em 💰 Receber. A troca fica na tela de pagamento.','bad');
+  if(currentPayments.some(p=>p.troca))return toast('Esta venda já tem uma troca. Para mudar, use 🔄 Refazer Pagamentos.','bad');
+  if(txRemaining()<=0.001)return toast('A venda já está paga. Use 🔄 Refazer Pagamentos para pôr a troca.','bad');
+  TX={items:[],res:[],ri:0,phone:'',name:'',addr:'',cust:null,looked:'',sales:[],manual:null,manualBy:null};
+  try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);TX.sales=r.data||[];}catch(e){}
+  try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id);TX.custs=r.data||[];}catch(e){TX.custs=[];}
+  openModal('🔄 Troca · cliente devolveu um produto',renderTx);
+};
+function renderTx(){
+  const H=t=>`<div style="font-weight:900;font-size:13px;margin:10px 0 5px">${t}</div>`;
+  body().innerHTML=H('1. O que o cliente devolveu')+`
+  <div style="position:relative">
+    <input id="txq" class="fld" autocomplete="off" placeholder="Bipe ou digite o produto que voltou..." style="width:100%;font-size:15px;font-weight:700">
+    <div id="txr" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.22);padding:5px;max-height:min(330px,52vh);overflow-y:auto"></div>
+  </div>
+  <div id="txi" style="margin-top:6px"></div>`+H('2. Quem é o cliente')+`
+  <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><input id="txph" class="fld" inputmode="tel" autocomplete="off" placeholder="Telefone com DDD" style="width:180px;font-size:15px;font-weight:800"><div id="txc" style="flex:1;min-width:260px"></div></div>`+H('3. A conta')+`
+  <div id="txs"></div>`;
+  const q=$('#txq');
+  q.oninput=()=>{const v=q.value.trim();TX.res=v?rankSearchMatches(v).slice(0,8):[];TX.ri=0;drawTxR(v);};
+  q.onkeydown=e=>{if(e.key==='ArrowDown'&&TX.res.length){e.preventDefault();TX.ri=(TX.ri+1)%TX.res.length;drawTxR('x');}
+    else if(e.key==='ArrowUp'&&TX.res.length){e.preventDefault();TX.ri=TX.ri<=0?TX.res.length-1:TX.ri-1;drawTxR('x');}
+    else if(e.key==='Enter'){e.preventDefault();if(TX.res.length)txPick(TX.ri);}
+    else if(e.key==='Escape'&&TX.res.length){e.preventDefault();e.stopPropagation();TX.res=[];q.value='';drawTxR('');}};
+  q.onblur=()=>setTimeout(()=>{if(document.activeElement!==q){const r=$('#txr');if(r)r.style.display='none';}},150);
+  q.onfocus=()=>{if(TX.res.length)drawTxR('x');};
+  const ph=$('#txph');ph.value=TX.phone;
+  ph.oninput=()=>{ph.value=txFmtPh(ph.value);TX.phone=ph.value;txLookup();};
+  ph.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=$('#txnm');if(n)n.focus();}};
+  drawTxR('');drawTxI();drawTxC();drawTxS();
+  setTimeout(()=>q.focus(),40);
+}
+function drawTxR(raw){
+  const el=$('#txr');if(!el)return;
+  if(!TX.res.length){if(raw&&raw!=='x'){el.innerHTML='<div style="padding:10px;color:var(--mut);font-weight:700;font-size:13px">Nenhum produto encontrado.</div>';el.style.display='block';}else{el.innerHTML='';el.style.display='none';}return;}
+  el.innerHTML=TX.res.map((p,i)=>`<button type="button" data-txp="${i}" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;padding:7px 10px;margin:0 0 3px;border-radius:9px;font-size:13px;${i===TX.ri?'border:2px solid var(--pdv-primary);background:var(--pdv-soft)':'border:1px solid transparent;background:#fff'}"><span style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><span style="font-size:11px;color:var(--mut);font-weight:700">${p.ean?'Código '+esc(p.ean)+' · ':''}Est: ${p.stock!=null?fq(p.stock)+' '+esc(p.unit):'—'}</span></span><b style="flex:none">${brl(p.promoPrice||p.price)}</b></button>`).join('');
+  el.style.display='block';
+  el.querySelectorAll('[data-txp]').forEach(b=>{b.onmousedown=e=>{e.preventDefault();};b.onclick=()=>txPick(+b.dataset.txp);b.onmouseenter=()=>{};});
+  const sel=el.querySelector(`[data-txp="${TX.ri}"]`);if(sel){const t=sel.offsetTop,bt=t+sel.offsetHeight;if(t<el.scrollTop)el.scrollTop=t-4;else if(bt>el.scrollTop+el.clientHeight)el.scrollTop=bt-el.clientHeight+4;}
+}
+function txPick(i){
+  const p=TX.res[i];if(!p)return;
+  const ex=TX.items.find(x=>x.pid===p.id);
+  if(ex)ex.qty=+(ex.qty+1).toFixed(3);else TX.items.push({pid:p.id,name:p.name,qty:1,price:p.promoPrice||p.price,damaged:false,orig:null});
+  TX.manual=null;TX.manualBy=null;
+  TX.res=[];const q=$('#txq');q.value='';drawTxR('');txOrig();drawTxI();drawTxS();q.focus();
+  toast('↩️ '+p.name+(ex?' (mais 1)':'')+' entrou na troca.','ok');
+}
+function drawTxI(){
+  const el=$('#txi');if(!el)return;
+  if(!TX.items.length){el.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding:2px 2px">Nenhum produto ainda. Pode pôr mais de um.</div>';return;}
+  el.innerHTML=TX.items.map((x,i)=>`<div style="border:1px solid var(--line);border-radius:11px;padding:6px 10px;background:#fff;margin-bottom:5px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">↩️ ${esc(x.name)}</b>
+      <input class="fld" data-txq="${i}" inputmode="decimal" value="${fq(x.qty)}" aria-label="Quantidade" style="width:52px;padding:4px 6px;text-align:center;font-weight:900">
+      <span style="font-size:12px;color:var(--mut);white-space:nowrap">× ${brl(x.price)}</span>
+      <b data-txst="${i}" style="width:86px;text-align:right">${brl(x.price*(x.qty||0))}</b>
+      <button type="button" class="x" data-txd="${i}" title="Tirar da troca">✕</button>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:3px">
+      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;font-weight:800;color:#9f1239;cursor:pointer"><input type="checkbox" data-txdm="${i}" ${x.damaged?'checked':''}> Veio com defeito (não volta ao estoque)</label>
+      <span style="font-size:11.5px;font-weight:800" data-txo="${i}">${txOrigLabel(x)}</span>
+    </div></div>`).join('');
+  el.querySelectorAll('[data-txd]').forEach(b=>b.onclick=()=>{TX.items.splice(+b.dataset.txd,1);TX.manual=null;drawTxI();drawTxS();});
+  el.querySelectorAll('[data-txq]').forEach(inp=>inp.oninput=()=>{const i=+inp.dataset.txq;TX.items[i].qty=Math.max(0,num(inp.value)||0);TX.manual=null;const st=el.querySelector(`[data-txst="${i}"]`);if(st)st.textContent=brl(TX.items[i].price*TX.items[i].qty);drawTxS();});
+  el.querySelectorAll('[data-txdm]').forEach(c=>c.onchange=()=>{TX.items[+c.dataset.txdm].damaged=c.checked;drawTxS();});
+}
+function txOrigLabel(x){
+  if(!TX.cust&&txDig(TX.phone).length<10)return '<span style="color:var(--mut)">Ponha o telefone para achar a compra</span>';
+  return x.orig?`<span style="color:#15803d">🧾 Vendido para ele em ${esc(x.orig)}</span>`:'<span style="color:#b91c1c">🚩 Não achei a venda deste produto</span>';
+}
+function txOrig(){
+  const c=TX.cust;
+  TX.items.forEach(x=>{x.orig=null;if(!c)return;
+    const li=(c.last_items||[]).find(l=>String(l.product_id)===String(x.pid));if(li){x.orig=txDay(c.last_order_at);return;}
+    const nm=txNorm(c.name),ph=txDig(c.phone);
+    const s=TX.sales.filter(v=>(txNorm(v.client_name)===nm||(v.payments||[]).some(p=>p.troca&&txDig(p.troca.phone)===ph))&&(v.items||[]).some(it=>String(it.product_id)===String(x.pid))).sort((a,b)=>a.created_at<b.created_at?1:-1)[0];
+    if(s)x.orig=txDay(s.created_at);
+  });
+  TX.items.forEach((x,i)=>{const o=document.querySelector(`[data-txo="${i}"]`);if(o)o.innerHTML=txOrigLabel(x);});
+}
+function txLookup(){
+  const d=txDig(TX.phone);
+  if(d.length<10){if(TX.cust||TX.looked){TX.cust=null;TX.looked='';txOrig();drawTxC();drawTxS();}return;}
+  if(TX.looked===d)return;TX.looked=d;
+  TX.cust=(TX.custs||[]).find(c=>txDig(c.phone)===d||(txDig(c.phone).length>=10&&txDig(c.phone).slice(-8)===d.slice(-8)))||null;
+  if(TX.cust){TX.name=TX.cust.name;TX.addr=TX.cust.address||'';}
+  else{const old=TX.sales.find(v=>(v.payments||[]).some(p=>p.troca&&txDig(p.troca.phone)===d));if(old){const t=old.payments.find(p=>p.troca).troca;TX.name=TX.name||t.name;TX.addr=TX.addr||t.addr||'';}}
+  txOrig();drawTxC();drawTxS();
+}
+function drawTxC(){
+  const el=$('#txc');if(!el)return;const d=txDig(TX.phone);
+  if(d.length<10){el.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding-top:9px">O caixa puxa nome e endereço do cadastro e procura a compra.</div>';return;}
+  if(TX.cust){const c=TX.cust;const last=(c.last_items||[]).map(l=>esc(l.name)).join(', ');
+    el.innerHTML=`<div class="note ok" style="padding:6px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="min-width:0"><b>✅ ${esc(c.name)}</b> · ${esc(c.address||'sem endereço')}${last?`<br><span style="font-size:11px">🧾 Última compra (${txDay(c.last_order_at)}): ${last}</span>`:''}</span><button type="button" class="b sm" id="txnot" style="flex:none">Não é ele</button></div>`;
+    $('#txnot').onclick=()=>{TX.cust=null;TX.name='';TX.addr='';TX.looked='nao:'+d;txOrig();drawTxC();drawTxS();};return;}
+  const seen=TX.sales.some(v=>(v.payments||[]).some(p=>p.troca&&txDig(p.troca.phone)===d));
+  el.innerHTML=`<div style="font-size:11.5px;font-weight:800;color:#b91c1c;margin-bottom:4px">🆕 Cliente novo: nunca comprou aqui${seen?' (só em outra troca)':''} · fica com 🚩</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="txnm" class="fld" placeholder="Nome" autocomplete="off" style="flex:1;min-width:130px;font-weight:700"><input id="txad" class="fld" placeholder="Endereço" autocomplete="off" style="flex:2;min-width:170px;font-weight:700"></div>`;
+  const n=$('#txnm'),a=$('#txad');n.value=TX.name;a.value=TX.addr;
+  n.oninput=()=>{TX.name=n.value;drawTxS();};a.oninput=()=>{TX.addr=a.value;drawTxS();};
+  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a.focus();}};
+}
+function txMissing(money){
+  const m=[];if(!TX.items.length||!TX.items.some(i=>i.qty>0))m.push('o produto que voltou');
+  if(txDig(TX.phone).length<10)m.push('o telefone');else if(!String(TX.name).trim())m.push('o nome');
+  if(money&&!String(TX.addr).trim())m.push('o endereço (para devolver dinheiro)');
+  return m;
+}
+function drawTxS(){
+  const el=$('#txs');if(!el)return;
+  const T=txValue(),R=txRemaining(),diff=+(R-T).toFixed(2),miss=txMissing(false);
+  const line=(n,q,v)=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--mut);font-weight:800">${fq(q)}×</span> ${esc(n)}</span><b style="flex:none">${brl(v)}</b></div>`;
+  const paid=currentPayments.reduce((s,p)=>s+p.amount,0);
+  const box=(title,color,inner,totLabel,tot,extra)=>`<div style="flex:1;min-width:230px;border:2px solid ${color};border-radius:12px;padding:6px 10px;background:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:2px"><b style="font-size:13px;color:${color}">${title}</b>${extra||''}</div>${inner}<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);margin-top:3px;padding-top:3px;font-weight:900"><span>${totLabel}</span><span>${brl(tot)}</span></div></div>`;
+  const back=TX.items.length?TX.items.map(i=>line(i.name,i.qty,i.price*(i.qty||0))).join('')+(TX.manual!=null?`<div style="font-size:11.5px;color:#b45309;font-weight:800">✏️ Valor mudado por ${esc(TX.manualBy||'')}</div>`:''):'<div style="font-size:12.5px;color:var(--mut)">Nenhum produto ainda.</div>';
+  const take=cupom.map(c=>line(c.name,c.qty,c.subtotal)).join('')
+    +(discountAmount>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>Desconto</span><span>- ${brl(discountAmount)}</span></div>`:'')
+    +(extraAmount>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>Acréscimo</span><span>+ ${brl(extraAmount)}</span></div>`:'')
+    +(paid>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:#15803d;font-weight:800"><span>Já pago</span><span>- ${brl(paid)}</span></div>`:'');
+  const mv=TX.items.length?`<button type="button" id="txmv" style="border:0;background:none;color:#b45309;font-weight:800;font-size:11.5px;cursor:pointer;text-decoration:underline">✏️ mudar valor 🔑</button>`:'';
+  const head=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box('↩️ Devolveu','#b45309',back,'Total que voltou',T,mv)}${box('🛒 Está levando (da venda)','var(--pdv-primary-dark)',take,paid>0?'Falta pagar':'Total',R)}</div><div id="txmvbox"></div>`;
+  let big,acts;
+  const pill=(bg,bd,fg,html)=>`<div style="flex:1;min-width:220px;background:${bg};border:1px solid ${bd};color:${fg};border-radius:12px;padding:8px 12px;font-size:14px">${html}</div>`;
+  if(!TX.items.length){big=pill('var(--soft)','var(--line)','var(--mut)','Ponha o produto que voltou para ver a conta.');acts='';}
+  else if(diff>0.004){big=pill('var(--okl)','#9ee2b4','#14532d',`💳 <b>Cliente paga a diferença: ${brl(diff)}</b><br><span style="font-size:11.5px">Depois receba no Dinheiro, Pix ou cartão.</span>`);acts=`<button type="button" class="b pri" data-txgo="dif">✅ Usar a troca</button>`;}
+  else if(diff>=-0.004){big=pill('var(--okl)','#9ee2b4','#14532d','🤝 <b>Fica elas por elas</b>: ninguém paga nada.');acts=`<button type="button" class="b pri" data-txgo="dif">✅ Usar a troca e fechar</button>`;}
+  else{const x=-diff;big=pill('#fffbeb','#fcd34d','#78350f',`💰 <b>Sobra ${brl(x)} para o cliente.</b><br><span style="font-size:11.5px">Como ele quer receber?</span>`);
+    acts=`<button type="button" class="b" data-txgo="vale">🎟️ Vale de ${brl(x)}</button><button type="button" class="b pri" data-txgo="dinheiro">💵 Dinheiro ${brl(x)} 🔑</button>`;}
+  el.innerHTML=head+`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">${big}<div class="row" style="gap:6px">${acts}</div></div>`+(miss.length&&TX.items.length?`<div style="margin-top:5px;font-size:12px;font-weight:800;color:#b91c1c;text-align:right">Falta: ${miss.join(', ')}.</div>`:'');
+  el.querySelectorAll('[data-txgo]').forEach(b=>b.onclick=()=>txGo(b.dataset.txgo));
+  if($('#txmv'))$('#txmv').onclick=()=>needAj('devolve',0,'mudar o valor da troca',by=>{TX.manualBy=(by||op).name;
+    $('#txmvbox').innerHTML=`<div class="row" style="justify-content:flex-end;margin-top:4px"><input id="txmvv" class="fld" inputmode="decimal" placeholder="Valor novo" style="width:130px;font-size:16px;font-weight:900"><button type="button" class="b sm pri" id="txmvok">OK</button></div>`;
+    const v=$('#txmvv');setTimeout(()=>v.focus(),30);
+    const ok=()=>{const n=num(v.value);if(!(n>0))return toast('Digite o valor novo.','bad');TX.manual=+n.toFixed(2);log('troca',{what:`Mudou o valor da troca para ${brl(TX.manual)}`,by:TX.manualBy!==op.name?TX.manualBy:undefined});drawTxS();};
+    $('#txmvok').onclick=ok;v.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok();}};});
+}
+function txGo(mode){
+  const money=mode==='dinheiro',miss=txMissing(money);
+  if(miss.length){toast('Falta: '+miss.join(', ')+'.','bad');drawTxS();return;}
+  const T=txValue(),R=txRemaining(),used=+Math.min(T,R).toFixed(2),extra=+Math.max(0,T-R).toFixed(2);
+  const finish=by=>{
+    const t={items:TX.items.filter(i=>i.qty>0).map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,damaged:i.damaged,orig:i.orig})),
+      phone:TX.phone,name:String(TX.name).trim(),addr:String(TX.addr).trim(),newCust:!TX.cust,custId:TX.cust?TX.cust.id:null,
+      total:T,used,extra,extraMode:extra>0?mode:null,manual:TX.manual!=null?TX.manualBy:null,op:op.name,by:by?by.name:null,
+      vale:extra>0&&mode==='vale'?'VT-'+Math.floor(1000+Math.random()*9000):null};
+    currentPayments.push({method:'Troca',amount:used,voucher:'',troca:t});
+    log('troca',{prod:t.items.map(i=>i.name).join(', '),what:`Troca de ${brl(T)} · ${t.name} ${t.phone}`+(extra>0?(mode==='vale'?` · vale ${brl(extra)}`:` · devolveu ${brl(extra)} em dinheiro`):''),by:t.by&&t.by!==op.name?t.by:undefined});
+    closeModal();renderPaymentState();
+    setTimeout(()=>{document.getElementById('pay-receive-input')?.select();},60);
+    if(extra>0&&money)toast(`💵 Ao fechar a venda, entregue ${brl(extra)} ao cliente. Sai do caixa.`,'ok');
+    else if(extra>0)toast(`🎟️ Ao fechar a venda, sai o vale ${t.vale} de ${brl(extra)}.`,'ok');
+    else if(R-T>0.004)toast(`✅ Troca usada. Falta receber ${brl(R-T)}.`,'ok');
+    else toast('✅ Troca usada. Aperte F1 ou Enter para fechar a venda.','ok');
+  };
+  if(money)need('devolve',0,`devolver ${brl(extra)} em dinheiro`,finish);else finish(null);
+}
+/* depois que a venda fecha: estoque volta, dinheiro sai, vale nasce, cliente fica cadastrado */
+const _finTx=window.finalizeConfirmedSale;
+window.finalizeConfirmedSale=async function(){
+  const txs=currentPayments.filter(p=>p.troca).map(p=>p.troca);
+  const vp=currentPayments.filter(p=>p.method==='Vale Troca'&&p.voucher).map(p=>({code:p.voucher,used:p.amount}));
+  let vrow=null;if(vp.length){try{const q=await sb.from('pdv_vouchers').select('*').eq('store_id',currentStore.id).eq('code',vp[0].code).maybeSingle();vrow=q.data;}catch(e){}}
+  const r=await _finTx.apply(this,arguments);
+  if(cupom.length)return r;
+  const msgs=[];
+  if(vrow&&+vrow.amount>vp[0].used+0.004){const rest=+(+vrow.amount-vp[0].used).toFixed(2),code='VT-'+Math.floor(1000+Math.random()*9000);
+    const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code,client_name:vrow.client_name,product_name:'Resto do vale '+vrow.code,amount:rest,damaged:false,used:false});
+    if(error)toast('⚠️ Não consegui guardar o resto do vale: '+error.message,'bad');else{msgs.push(`🎟️ Sobrou ${brl(rest)} no vale: novo vale ${code}`);log('troca',{what:`Resto do vale ${vrow.code}: novo vale ${code} de ${brl(rest)}`});}}
+  if(!txs.length){if(msgs.length)toast(msgs.join(' · '),'ok');return r;}
+  for(const t of txs){
+    for(const i of t.items){if(!i.damaged&&i.qty>0){try{await sb.rpc('pdv_adjust_stock',{p_product_id:i.pid,p_delta:Math.abs(i.qty)});}catch(e){}}}
+    if(t.extra>0&&t.extraMode==='dinheiro'){const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name} ${t.phone}`,operator_email:currentUser?.email||''});if(error)toast('⚠️ Não consegui registrar a saída de dinheiro: '+error.message,'bad');else msgs.push(`💵 Saíram ${brl(t.extra)} do caixa`);}
+    if(t.extra>0&&t.extraMode==='vale'){const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code:t.vale,client_name:t.name,product_name:t.items.map(i=>i.name).join(', '),amount:t.extra,damaged:t.items.some(i=>i.damaged),used:false});if(error)toast('⚠️ Não consegui criar o vale: '+error.message,'bad');else msgs.push(`🎟️ Vale ${t.vale} de ${brl(t.extra)}`);}
+    if(t.newCust){try{await upsertStoreCustomer(t.phone,t.name,t.addr,[]);}catch(e){}}
+    const back=t.items.filter(i=>!i.damaged).length;if(back)msgs.push(`📦 ${back===1?'O produto voltou':'Os produtos voltaram'} para o estoque`);
+  }
+  try{await loadCatalog();}catch(e){}
+  if(msgs.length)toast('🔄 Troca: '+msgs.join(' · '),'ok');
+  return r;
+};
+/* relatório de trocas com bandeiras */
+let TXR={f:'all',rows:[]};
+async function openTxReport(){
+  need('devolve',0,'ver o relatório de trocas',async()=>{
+    let rows=[];try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);rows=r.data||[];}catch(e){}
+    TXR.rows=[];rows.forEach(v=>(v.payments||[]).forEach(p=>{if(p.troca)TXR.rows.push({when:new Date(v.created_at||Date.now()),t:p.troca,newItems:v.items||[],pays:(v.payments||[]).filter(q=>!q.troca)});}));
+    TXR.rows.sort((a,b)=>b.when-a.when);TXR.f='all';
+    openModal('📋 Relatório de trocas',renderTxRep);
+  });
+}
+function txFlags(x){
+  const t=x.t,f=[],W=864e5;
+  if(t.newCust)f.push('Cliente nunca tinha comprado');
+  if(t.items.some(i=>!i.orig))f.push('Sem a venda original');
+  if(t.extraMode==='dinheiro')f.push(`Devolveu ${brl(t.extra)} em dinheiro`);
+  if(t.manual)f.push('Valor mudado à mão');
+  const d=txDig(t.phone),same=TXR.rows.filter(y=>txDig(y.t.phone)===d&&Math.abs(y.when-x.when)<30*W).length;if(same>1)f.push(`Este telefone trocou ${same}x em 30 dias`);
+  return f;
+}
+function renderTxRep(){
+  const all=TXR.rows.map(x=>Object.assign(x,{fl:txFlags(x)})),list=TXR.f==='flag'?all.filter(x=>x.fl.length):all;
+  const nf=all.filter(x=>x.fl.length).length,cash=all.reduce((s,x)=>s+(x.t.extraMode==='dinheiro'?x.t.extra:0),0);
+  body().innerHTML=`<div class="row" style="gap:6px;margin-bottom:8px"><span class="note" style="padding:6px 10px"><b>${all.length}</b> trocas</span><span class="note bad" style="padding:6px 10px"><b>${nf}</b> com 🚩</span><span class="note" style="padding:6px 10px">💵 <b>${brl(cash)}</b> devolvido em dinheiro</span></div>
+  <div class="note">Dica: ligue para 2 ou 3 trocas com 🚩 por semana. Se o número não existe, você sabe quem fez a troca.</div>
+  <div class="row" style="gap:6px;margin:10px 0"><button type="button" class="b sm ${TXR.f==='all'?'pri':''}" data-txf="all">Todas</button><button type="button" class="b sm ${TXR.f==='flag'?'pri':''}" data-txf="flag">Só com 🚩</button></div>
+  <div style="display:flex;flex-direction:column;gap:8px">${list.map(x=>{const t=x.t;return `<div style="border:${x.fl.length?'2px solid #fca5a5':'1px solid var(--line)'};border-radius:14px;padding:10px 12px;background:#fff">
+    <div class="row" style="justify-content:space-between"><b>${x.when.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${x.when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · atendente <span style="color:var(--pdv-primary-dark)">${esc(t.op||'—')}</span>${t.ex?' <span class="tag">exemplo</span>':''}</b><b>${brl(t.total)}</b></div>
+    <div style="font-size:12.5px;margin-top:4px">👤 <b>${esc(t.name)}</b> · ${esc(t.phone)} <a href="tel:${txDig(t.phone)}" style="font-weight:800;color:var(--pdv-primary-dark)">📞 Ligar</a><br><span style="color:var(--mut)">${esc(t.addr||'sem endereço')}</span></div>
+    <div style="font-size:12.5px;margin-top:4px">↩️ Voltou: ${t.items.map(i=>`<b>${esc(i.name)}</b> ×${fq(i.qty)}${i.damaged?' <span class="tag">com defeito</span>':''}${i.orig?` <span style="color:#15803d">🧾 ${esc(i.orig)}</span>`:''}`).join(' · ')}</div>
+    <div style="font-size:12.5px">🛒 Levou: ${x.newItems.map(i=>esc(i.name)).join(', ')||'—'}${x.pays.length?` · pagou diferença ${x.pays.map(p=>esc(p.method)+' '+brl(p.amount)).join(' + ')}`:''}${t.extra>0?(t.extraMode==='vale'?` · 🎟️ vale ${esc(t.vale||'')} de ${brl(t.extra)}`:` · 💵 recebeu ${brl(t.extra)} em dinheiro`):''}${t.by?` · 🔑 liberado por ${esc(t.by)}`:''}</div>
+    ${x.fl.length?`<div class="row" style="gap:5px;margin-top:6px">${x.fl.map(f=>`<span style="background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">🚩 ${esc(f)}</span>`).join('')}</div>`:'<div style="font-size:11.5px;color:#15803d;font-weight:800;margin-top:6px">✅ Sem bandeira</div>'}
+  </div>`;}).join('')||'<div class="note">Nenhuma troca ainda.</div>'}</div>`;
+  body().querySelectorAll('[data-txf]').forEach(b=>b.onclick=()=>{TXR.f=b.dataset.txf;renderTxRep();});
+}
+window.pvOpenTxReport=()=>openTxReport();
+window.__pvTx=()=>TX;window.__pvTxPick=i=>txPick(i);
+
+})();
+</script>
+
 </body>
 </html>
