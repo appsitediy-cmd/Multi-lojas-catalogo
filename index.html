@@ -3786,7 +3786,7 @@
               })
               .eq('owner_id', currentStoreOwnerId)
               .neq('id', currentStoreId)
-              .neq('slug', 'teste')
+              .not('slug', 'like', 'teste%')
               .select('id');
             if (!syncErr && Array.isArray(syncedRows)) syncedCount = syncedRows.length;
           } catch (e) {}
@@ -7829,14 +7829,14 @@
       filterProducts();
       renderManagerProducts();
       closeEditProductModal();
-      showToast(syncedBranches > 0 ? `✅ Salvo! Preço e custo sincronizados em +${syncedBranches} filial(is) (estoque intacto).` : "✅ Produto atualizado na nuvem!");
+      showToast(syncedBranches > 0 ? (window.__filOwnsPrice ? `✅ Salvo! Nome e foto copiados em +${syncedBranches} filial(is) (estoque intacto).` : `✅ Salvo! Preço e custo sincronizados em +${syncedBranches} filial(is) (estoque intacto).`) : "✅ Produto atualizado na nuvem!");
     }
 
     async function syncEditedProductToSiblingBranches(localProd, updatedRow) {
       if (!sb || !currentStoreOwnerId || !currentStoreId) return 0;
       if (storeSlug === 'teste') return 0;
       try {
-        const { data: siblings } = await sb.from('stores').select('id').eq('owner_id', currentStoreOwnerId).neq('id', currentStoreId).neq('slug', 'teste');
+        const { data: siblings } = await sb.from('stores').select('id').eq('owner_id', currentStoreOwnerId).neq('id', currentStoreId).not('slug', 'like', 'teste%');
         if (!Array.isArray(siblings) || !siblings.length) return 0;
         const sibIds = siblings.map(s => s.id);
         const { data: sibProds } = await fetchAllRows(() => sb.from('products').select('id,store_id,name,barcode,internal_code').in('store_id', sibIds).order('id'));
@@ -7872,11 +7872,13 @@
           ncm: updatedRow.ncm,
           unit_type: updatedRow.unit_type
         };
+        const filOwnsPrice = window.__filOwnsPrice === true;
+        if (filOwnsPrice) ['price', 'promo_price', 'pickup_price', 'wholesale_qty', 'wholesale_price'].forEach(k => delete syncPatch[k]);
         const matchIds = matched.map(m => m.id);
         await sb.from('products').update(syncPatch).in('id', matchIds);
 
         const costRec = productCostsMap[String(localProd.id)];
-        if (costRec) {
+        if (costRec && !filOwnsPrice) {
           const costRows = matched.map(m => ({
             product_id: m.id,
             store_id: m.store_id,
@@ -12514,6 +12516,160 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { buildUI(); } catch (_) {} });
   else { try { buildUI(); } catch (_) {} }
+})();
+
+</script>
+<script>
+/* ===== PREÇO POR FILIAL (Lote 3) ===== */
+(function(){
+if(window.__filMod)return;window.__filMod=1;
+const F={me:null,sibs:[],prods:[],idx:null,loading:null,key:''};
+const isT=s=>/^teste/.test(String(s||''));
+const $=id=>document.getElementById(id);
+const brl=v=>'R$ '+(+v||0).toFixed(2).replace('.',',');
+const fmt=v=>(+v||0).toFixed(2).replace('.',',');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parsePriceBR(v);return isNaN(n)?0:n;};
+const costOf=id=>{try{const c=productCostsMap[String(id)];return c&&+c.costPrice>0?+c.costPrice:0;}catch(e){return 0;}};
+const marg=(v,c)=>c>0&&v>0?'lucro '+Math.round((v-c)/v*100)+'%':'';
+const on=()=>F.sibs.length>0;
+const css=document.createElement('style');css.textContent=`
+.filb{grid-column:1/-1;margin-top:8px;border:2px solid #0f766e;background:#f0fdfa;border-radius:14px;padding:10px;font:600 12px Inter,system-ui,sans-serif;color:#134e4a}
+.filb .hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.filb .hd b{font-size:13px;font-weight:900}
+.filb button{cursor:pointer;border-radius:10px;font-weight:800}
+.filb .same{background:#0f766e;color:#fff;border:0;padding:5px 10px;font-size:11px}
+.filb .row{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #99f6e4;border-radius:10px;padding:6px 8px;margin-top:5px;flex-wrap:wrap}
+.filb .row.no{background:#f8fafc;border-color:#e2e8f0;color:#64748b}
+.filb .nm{flex:1 1 110px;min-width:0;font-weight:900;color:#0f172a}
+.filb .nm small{display:block;font-weight:600;color:#64748b;font-size:10.5px}
+.filb input.v{width:92px;border:1.5px solid #5eead4;border-radius:9px;padding:5px 7px;font-weight:900;font-size:13px;text-align:right;color:#0f172a;background:#fff}
+.filb input.v:disabled{background:#f1f5f9;color:#64748b;border-color:#e2e8f0}
+.filb .lk{border:1.5px solid #cbd5e1;background:#fff;color:#334155;padding:4px 8px;font-size:11px}
+.filb .lk.on{background:#ccfbf1;border-color:#14b8a6;color:#115e59}
+.filb .tg{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px}
+.filb .tg.eq{background:#e2e8f0;color:#475569}.filb .tg.df{background:#fef3c7;color:#92400e}
+.filb .mg{font-size:10.5px;color:#047857;font-weight:800;min-width:54px;text-align:right}
+.filb .note{margin-top:6px;font-size:11px;color:#475569;font-weight:600}
+.filtag{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:900;background:#fef3c7;color:#92400e;border-radius:999px;padding:1px 6px;vertical-align:middle}`;
+document.head.appendChild(css);
+
+/* ---- carrega as filiais (mesmo dono) ---- */
+function buildIdx(){const m={};F.sibs.forEach(s=>m[s.id]={b:{},c:{},n:{}});
+  F.prods.forEach(x=>{const t=m[x.store_id];if(!t)return;const b=normalizeBarcodeKey(x.barcode),c=String(x.internal_code||'').trim().toLowerCase(),n=normalizeProductNameKey(x.name);
+    if(b&&!t.b[b])t.b[b]=x;if(c&&!t.c[c])t.c[c]=x;if(n&&!t.n[n])t.n[n]=x;});F.idx=m;}
+function match(p,sid){const t=F.idx&&F.idx[sid];if(!t||!p)return null;const b=normalizeBarcodeKey(p.barcode),c=String(p.internalCode||p.internal_code||'').trim().toLowerCase(),n=normalizeProductNameKey(p.name);
+  return (b&&t.b[b])||(c&&t.c[c])||(n&&t.n[n])||null;}
+function load(force){
+  if(typeof sb==='undefined'||!sb||!currentStoreOwnerId||!currentStoreId)return Promise.resolve();
+  const key=currentStoreOwnerId+'|'+currentStoreId;
+  if(F.loading&&!force&&F.key===key)return F.loading;F.key=key;
+  F.loading=(async()=>{try{
+    const{data,error}=await sb.from('stores').select('id,name,slug').eq('owner_id',currentStoreOwnerId).order('name');
+    if(error||!Array.isArray(data)){F.sibs=[];F.prods=[];buildIdx();return;}
+    F.me=data.find(s=>s.id===currentStoreId)||{id:currentStoreId,name:'Esta loja',slug:storeSlug};
+    F.sibs=data.filter(s=>s.id!==currentStoreId&&isT(s.slug)===isT(storeSlug));
+    if(!F.sibs.length){F.prods=[];buildIdx();return;}
+    const r=await fetchAllRows(()=>sb.from('products').select('id,store_id,name,barcode,internal_code,price,promo_price,pickup_price').in('store_id',F.sibs.map(s=>s.id)).order('id'));
+    F.prods=Array.isArray(r&&r.data)?r.data:[];buildIdx();
+  }catch(e){console.warn('[filiais]',e);F.sibs=[];F.prods=[];buildIdx();}})();
+  return F.loading;}
+window.__filLoad=load;
+
+/* ---- quadro ---- */
+function box(pfx,p){
+  const base=p?(+p.price||0):0,n=F.sibs.length+1;
+  return `<div class="filb" id="fil-${pfx}">
+  <div class="hd"><b>🏪 Preço nas filiais</b><button type="button" class="same" data-fsame>🔗 Mesmo preço nas ${n}</button></div>
+  <div class="row"><span class="nm">${esc(F.me&&F.me.name||'Esta loja')} <small>esta loja</small></span><span style="font-weight:900;color:#0f172a" data-fme>${brl(base)}</span><span class="tg eq">= Preço Normal</span><span class="mg" data-fmg="me"></span></div>
+  ${F.sibs.map(s=>{const m=p?match(p,s.id):null;
+    if(p&&!m)return `<div class="row no" data-fno="${s.id}"><span class="nm">${esc(s.name||s.slug)} <small>ainda não tem este produto</small></span></div>`;
+    const v=m?(+m.price||0):base,own=m&&Math.abs(v-base)>0.004;
+    return `<div class="row" data-frow="${s.id}" data-fpid="${m?m.id:''}"><span class="nm">${esc(s.name||s.slug)} <small>${m?'hoje '+brl(v):'entra pausado, com estoque 0'}</small></span>
+    <button type="button" class="lk ${own?'':'on'}" data-flk="${s.id}">${own?'✏️ Preço próprio':'🔗 Igual a esta loja'}</button>
+    <input class="v" data-fv="${s.id}" inputmode="numeric" value="${fmt(v)}" ${own?'':'disabled'} aria-label="Preço em ${esc(s.name||s.slug)}">
+    <span class="tg" data-ftg="${s.id}"></span><span class="mg" data-fmg="${s.id}"></span></div>`;}).join('')}
+  <div class="note">Toque em <b>🔗 Igual a esta loja</b> para dar um preço diferente para a filial. Digite só números: a vírgula entra sozinha (2390 = 23,90). O custo é o mesmo em todas.${p?'':' O produto novo entra nas filiais <b>pausado e com estoque 0</b>, até a filial dar entrada.'}</div></div>`;
+}
+function bind(pfx,priceId,pid){
+  const b=$('fil-'+pfx),pi=$(priceId);if(!b||!pi)return;
+  const live=()=>{if(!b.isConnected)return;const n=num(pi.value),c=pid?costOf(pid):0;b.querySelector('[data-fme]').textContent=brl(n);b.querySelector('[data-fmg="me"]').textContent=marg(n,c);
+    b.querySelectorAll('[data-flk]').forEach(lk=>{const id=lk.dataset.flk,i=b.querySelector(`[data-fv="${id}"]`);if(lk.classList.contains('on'))i.value=fmt(n);const v=num(i.value),t=b.querySelector(`[data-ftg="${id}"]`),df=Math.abs(v-n)>0.004;
+      t.className='tg '+(df?'df':'eq');t.textContent=df?(v>n?'▲ ':'▼ ')+brl(Math.abs(v-n))+(v>n?' a mais':' a menos'):'igual';b.querySelector(`[data-fmg="${id}"]`).textContent=marg(v,c);});};
+  b.querySelectorAll('[data-flk]').forEach(lk=>lk.onclick=()=>{const o=!lk.classList.contains('on');lk.classList.toggle('on',o);lk.textContent=o?'🔗 Igual a esta loja':'✏️ Preço próprio';const i=b.querySelector(`[data-fv="${lk.dataset.flk}"]`);i.disabled=o;if(!o)setTimeout(()=>{i.focus();i.select();},20);live();});
+  b.querySelectorAll('[data-fv]').forEach(i=>i.oninput=()=>{formatPriceInput(i);live();});
+  b.querySelector('[data-fsame]').onclick=()=>b.querySelectorAll('[data-flk]').forEach(lk=>{if(!lk.classList.contains('on'))lk.click();});
+  if(!pi.__fil){pi.__fil=1;pi.addEventListener('input',()=>{const bb=$('fil-'+pfx);if(bb&&bb.__live)bb.__live();});}
+  b.__live=live;live();
+}
+function read(pfx){const b=$('fil-'+pfx);if(!b||!on())return null;
+  return [...b.querySelectorAll('[data-frow]')].map(r=>{const sid=r.dataset.frow,lk=r.querySelector('[data-flk]');return{sid,pid:r.dataset.fpid?+r.dataset.fpid:null,linked:lk.classList.contains('on'),val:num(r.querySelector('[data-fv]').value)};});}
+const bad=plan=>plan&&plan.some(x=>!x.linked&&!(x.val>0));
+const sName=sid=>{const s=F.sibs.find(x=>x.id===sid);return s?(s.name||s.slug):'filial';};
+function syncLabel(){const sc=$('edit-sync-other-branches');if(!sc)return;const lab=sc.closest('label')||sc.parentElement;const sp=lab.querySelector('span');
+  if(sp)sp.textContent='🏢 Copiar nome, foto e categoria para as filiais (o preço segue o quadro 🏪)';lab.title='Copia nome, foto, categoria e marca para as outras filiais. O preço segue o quadro 🏪. O estoque não muda.';lab.style.display=on()?'':'none';}
+
+/* ---- gravar ---- */
+async function applyEdit(p,plan){
+  const msg=[],errs=[],cost=productCostsMap[String(p.id)];
+  for(const x of plan){if(!x.pid)continue;const m=F.prods.find(y=>y.id===x.pid);const v=x.linked?(+p.price||0):x.val;
+    const patch={price:v};
+    if(x.linked)Object.assign(patch,{promo_price:p.promoPrice||null,pickup_price:p.pickupPrice||null,wholesale_qty:p.wholesaleQty||null,wholesale_price:p.wholesalePrice||null,promo:!!p.promo,promo_start:p.promoStart||null,promo_end:p.promoEnd||null,promo_show_end:!!p.promoShowEnd});
+    else{if(m&&m.promo_price!=null&&+m.promo_price>=v)patch.promo_price=null;if(m&&m.pickup_price!=null&&+m.pickup_price>=v)patch.pickup_price=null;}
+    const{error}=await sb.from('products').update(patch).eq('id',x.pid);
+    if(error){errs.push(sName(x.sid)+': '+(error.message||'erro'));continue;}
+    if(m)Object.assign(m,{price:v},'promo_price' in patch?{promo_price:patch.promo_price}:{},'pickup_price' in patch?{pickup_price:patch.pickup_price}:{});
+    msg.push(`${sName(x.sid)} ${brl(v)}${x.linked?' (igual)':''}`);}
+  if(cost){const rows=plan.filter(x=>x.pid).map(x=>({product_id:x.pid,store_id:x.sid,cost_price:cost.costPrice||0,tax_pct:cost.taxPct!=null?cost.taxPct:0,card_fee_pct:cost.cardFeePct!=null?cost.cardFeePct:0,supplier:cost.supplier||''}));
+    if(rows.length){const{error}=await sb.from('product_costs').upsert(rows,{onConflict:'product_id'});if(error)errs.push('custo: '+(error.message||'erro'));}}
+  return{msg,errs};}
+const SKIP=['id','store_id','created_at','parent_product_id','conversion_factor','variant_group','wholesale_group'];
+async function applyNew(p,plan){
+  const msg=[],errs=[];const{data:row,error:e0}=await sb.from('products').select('*').eq('id',p.id).single();
+  if(e0||!row)return{msg,errs:['não consegui ler o produto novo']};
+  const cost=productCostsMap[String(p.id)],newCost=[];
+  for(const x of plan){const v=x.linked?(+row.price||0):x.val;const ex=match(p,x.sid);
+    if(ex){const r=await applyEdit(p,[{...x,pid:ex.id}]);msg.push(...r.msg);errs.push(...r.errs);continue;}
+    const c={...row};SKIP.forEach(k=>delete c[k]);Object.assign(c,{store_id:x.sid,price:v,stock_qty:0,active:false,auto_paused_zero_stock:true});
+    if(!x.linked){if(c.promo_price!=null&&+c.promo_price>=v)c.promo_price=null;if(c.pickup_price!=null&&+c.pickup_price>=v)c.pickup_price=null;if(c.wholesale_price!=null&&c.wholesale_qty&&(+c.wholesale_price/c.wholesale_qty)>=v){c.wholesale_price=null;c.wholesale_qty=null;}}
+    const{data:ins,error}=await sb.from('products').insert(c).select('id,store_id,name,barcode,internal_code,price,promo_price,pickup_price').single();
+    if(error||!ins){errs.push(sName(x.sid)+': '+(error&&error.message||'erro'));continue;}
+    F.prods.push(ins);if(cost)newCost.push({product_id:ins.id,store_id:x.sid,cost_price:cost.costPrice||0,tax_pct:cost.taxPct!=null?cost.taxPct:0,card_fee_pct:cost.cardFeePct!=null?cost.cardFeePct:0,supplier:cost.supplier||''});
+    msg.push(`${sName(x.sid)} ${brl(v)} (pausado)`);}
+  if(newCost.length){const{error}=await sb.from('product_costs').upsert(newCost,{onConflict:'product_id'});if(error)errs.push('custo: '+(error.message||'erro'));}
+  buildIdx();return{msg,errs};}
+function report(r,pre){if(r.errs.length)showToast('⚠️ Filiais: não salvou em '+r.errs.join(' · '));else if(r.msg.length)showToast(pre+r.msg.join(' · '));}
+
+/* ---- ganchos no gestor ---- */
+const oOpen=window.openEditProduct;
+window.openEditProduct=function(id){const r=oOpen.apply(this,arguments);
+  const draw=()=>{try{$('fil-edit')?.remove();syncLabel();if(!on())return;const p=products.find(x=>x.id==id);const pi=$('edit-product-price');if(!p||!pi||$('edit-product-modal').classList.contains('hidden')||+$('edit-product-id').value!==+id)return;
+    const g=pi.closest('.grid')||pi.parentElement;g.insertAdjacentHTML('afterend',box('edit',p));bind('edit','edit-product-price',p.id);}catch(e){console.warn('[filiais]',e);}};
+  draw();load().then(draw);return r;};
+const oSave=window.saveEditedProduct;
+window.saveEditedProduct=async function(){
+  const plan=read('edit');if(bad(plan)){showToast('⚠️ Preço da filial inválido: digite um valor ou toque em 🔗 Igual a esta loja.');return;}
+  if(window.__filBusy)return;window.__filBusy=true;const id=parseInt($('edit-product-id').value,10);let r;
+  try{window.__filOwnsPrice=!!(plan&&plan.length);r=await oSave.apply(this,arguments);}finally{window.__filOwnsPrice=false;}
+  try{const p=products.find(x=>x.id===id);if(plan&&plan.length&&p&&$('edit-product-modal').classList.contains('hidden')){const res=await applyEdit(p,plan);setTimeout(()=>report(res,'🏪 Filiais salvas · '),1500);tagList();}}
+  finally{window.__filBusy=false;}return r;};
+function addNewBox(){$('fil-new')?.remove();if(!on())return;const pi=$('new-price');if(!pi)return;pi.parentElement.insertAdjacentHTML('afterend',box('new',null));bind('new','new-price',null);}
+const oAdd=window.addProduct;
+window.addProduct=async function(){
+  const plan=read('new');if(bad(plan)){showToast('⚠️ Preço da filial inválido: digite um valor ou toque em 🔗 Igual a esta loja.');return;}
+  if(window.__filBusy)return;window.__filBusy=true;const n0=products.length,top=products[0];let r;
+  try{r=await oAdd.apply(this,arguments);
+    const p=products[0];if(plan&&plan.length&&products.length>n0&&p&&p!==top){const res=await applyNew(p,plan);setTimeout(()=>report(res,'🏪 Filiais · '),1500);tagList();}
+  }finally{window.__filBusy=false;addNewBox();}return r;};
+function tagList(){
+  document.querySelectorAll('.filtag').forEach(x=>x.remove());if(!on()||!F.idx)return;
+  document.querySelectorAll('#manager-product-list [onclick^="openEditProduct("]').forEach(el=>{const m=/openEditProduct\((\d+)\)/.exec(el.getAttribute('onclick')||'');if(!m)return;
+    const p=products.find(x=>x.id===+m[1]);if(!p)return;const diff=F.sibs.some(s=>{const y=match(p,s.id);return y&&Math.abs((+y.price||0)-(+p.price||0))>0.004;});if(!diff)return;
+    let card=el;for(let i=0;i<6&&card&&!card.querySelector('h4');i++)card=card.parentElement;const at=card&&card.querySelector('p.font-black,h4');if(!at||at.querySelector('.filtag'))return;
+    const s=document.createElement('span');s.className='filtag';s.textContent='🏪 preço varia por filial';at.appendChild(s);});}
+const oRender=window.renderManagerProducts;
+window.renderManagerProducts=function(){const r=oRender.apply(this,arguments);try{tagList();}catch(e){}return r;};
+let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='undefined'&&currentStoreOwnerId&&currentUser){clearInterval(iv);load().then(()=>{syncLabel();addNewBox();tagList();});}else if(tries>600)clearInterval(iv);},1000);
 })();
 
 </script>
