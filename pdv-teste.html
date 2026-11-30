@@ -203,7 +203,7 @@
         placeholder="Bipe o Código, digite o Nome ou 3*Código"
         oninput="onMainSearchInput()"
         onkeydown="handleMainInputKey(event)"
-        class="flex-1 bg-transparent text-white placeholder:text-white/75 text-lg sm:text-2xl font-semibold text-center focus:outline-none tracking-wide"
+        style="min-width:0;width:0" class="flex-1 bg-transparent text-white placeholder:text-white/75 text-lg sm:text-2xl font-semibold text-center focus:outline-none tracking-wide"
       />
       <button onclick="openPaymentScreen()" title="Ir para Recebimento (ou Enter com campo vazio)" class="btn-pill-white px-4 py-2 text-xs shrink-0 shadow">
         💰 Receber
@@ -4622,6 +4622,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 #tx-ov .b.sm{padding:6px 10px;font-size:12px}
 #tx-ov .tag{font-size:11px;background:#f1f5f9;border-radius:999px;padding:1px 8px;font-weight:800;color:#475569}
 #tx-ov .x{border:0;background:none;font-weight:900;color:#94a3b8;cursor:pointer;font-size:15px}
+@media (max-width:600px){#tx-ov{padding:6px}#tx-ov .mbox{margin-top:0;border-radius:16px}#tx-ov .mhd{padding:10px 12px}#tx-ov .mbd{padding:4px 12px 12px;max-height:calc(100vh - 60px)}#txi>div>div:first-child{flex-wrap:wrap}#txi>div>div:first-child>b{flex-basis:calc(100% - 30px);white-space:normal!important}#txc{min-width:0!important;flex:1 1 100%!important}}
 </style>
 <div id="tx-ov" hidden><div class="mbox" role="dialog" aria-modal="true"><div class="mhd"><b id="tx-title" style="font-size:16px"></b><button type="button" class="x" id="tx-close" aria-label="Fechar">✕</button></div><div class="mbd" id="tx-body"></div></div></div>
 <div id="tx-pass" hidden><div class="mbox" style="width:min(400px,100%);padding:18px"><b style="font-size:16px">🔑 Liberação do dono</b><div id="tx-pass-msg" style="font-size:13px;color:#475569;margin:6px 0 10px"></div><input id="tx-pass-in" type="password" class="fld" autocomplete="current-password" placeholder="Senha do login da loja" style="width:100%;font-size:16px"><div id="tx-pass-err" style="color:#b91c1c;font-weight:800;font-size:12.5px;min-height:18px;margin-top:6px"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="b" id="tx-pass-no">Cancelar</button><button type="button" class="b pri" id="tx-pass-ok">Liberar</button></div></div></div>
