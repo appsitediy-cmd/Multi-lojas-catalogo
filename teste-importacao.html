@@ -987,8 +987,8 @@
               <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                 <span class="font-black text-[#FCD40F]">🔐 Custo Privado (nunca aparece para clientes)</span>
                 <div class="flex gap-2 font-bold">
-                  <label>Simples <input id="new-tax-pct" type="number" min="0" max="40" step="0.1" value="6" oninput="recalcProdMargin('new', 'new-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
-                  <label>Taxa <input id="new-fee-pct" type="number" min="0" max="30" step="0.1" value="3" oninput="recalcProdMargin('new', 'new-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
+                  <label>Simples <input id="new-tax-pct" type="number" min="0" max="40" step="0.1" value="0" oninput="recalcProdMargin('new', 'new-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
+                  <label>Taxa <input id="new-fee-pct" type="number" min="0" max="30" step="0.1" value="0" oninput="recalcProdMargin('new', 'new-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
                 </div>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
@@ -1517,8 +1517,8 @@
               <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                 <span class="font-black text-[#FCD40F]">🔐 Custo Privado (nunca aparece para clientes)</span>
                 <div class="flex gap-2 font-bold">
-                  <label>Simples <input id="edit-tax-pct" type="number" min="0" max="40" step="0.1" value="6" oninput="recalcProdMargin('edit', 'edit-product-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
-                  <label>Taxa <input id="edit-fee-pct" type="number" min="0" max="30" step="0.1" value="3" oninput="recalcProdMargin('edit', 'edit-product-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
+                  <label>Simples <input id="edit-tax-pct" type="number" min="0" max="40" step="0.1" value="0" oninput="recalcProdMargin('edit', 'edit-product-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
+                  <label>Taxa <input id="edit-fee-pct" type="number" min="0" max="30" step="0.1" value="0" oninput="recalcProdMargin('edit', 'edit-product-price')" class="w-11 bg-white/15 rounded px-1 text-center font-black text-white">%</label>
                 </div>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
@@ -6048,8 +6048,8 @@
           data.forEach(c => {
             productCostsMap[String(c.product_id)] = {
               costPrice: parseFloat(c.cost_price) || 0,
-              taxPct: c.tax_pct != null ? parseFloat(c.tax_pct) : 6,
-              cardFeePct: c.card_fee_pct != null ? parseFloat(c.card_fee_pct) : 3,
+              taxPct: c.tax_pct != null ? parseFloat(c.tax_pct) : 0,
+              cardFeePct: c.card_fee_pct != null ? parseFloat(c.card_fee_pct) : 0,
               supplier: String(c.supplier || '').trim()
             };
           });
@@ -6060,8 +6060,8 @@
     async function saveProductCostToCloud(productId, prefix) {
       if (!sb || !currentStoreId || !currentUser || !productId) return;
       const costPrice = parsePriceBR(document.getElementById(`${prefix}-cost-price`)?.value || '') || 0;
-      const taxPct = parseFloat(document.getElementById(`${prefix}-tax-pct`)?.value || '6') || 0;
-      const cardFeePct = parseFloat(document.getElementById(`${prefix}-fee-pct`)?.value || '3') || 0;
+      const taxPct = parseFloat(document.getElementById(`${prefix}-tax-pct`)?.value || '0') || 0;
+      const cardFeePct = parseFloat(document.getElementById(`${prefix}-fee-pct`)?.value || '0') || 0;
       const supplier = String(document.getElementById(`${prefix}-supplier`)?.value || '').trim();
       if (costPrice <= 0 && !supplier && !productCostsMap[String(productId)]) return;
       try {
@@ -6934,15 +6934,15 @@
             product_id: pid,
             store_id: currentStoreId,
             cost_price: cur.costPrice || 0,
-            tax_pct: cur.taxPct != null ? cur.taxPct : 6,
-            card_fee_pct: cur.cardFeePct != null ? cur.cardFeePct : 3,
+            tax_pct: cur.taxPct != null ? cur.taxPct : 0,
+            card_fee_pct: cur.cardFeePct != null ? cur.cardFeePct : 0,
             supplier: val
           };
         });
         const { error } = await sb.from('product_costs').upsert(rows, { onConflict: 'product_id' });
         if (error) { showToast('⚠️ Erro ao salvar fornecedor em lote.'); return; }
         ids.forEach(pid => {
-          const cur = productCostsMap[String(pid)] || { costPrice: 0, taxPct: 6, cardFeePct: 3 };
+          const cur = productCostsMap[String(pid)] || { costPrice: 0, taxPct: 0, cardFeePct: 0 };
           productCostsMap[String(pid)] = { ...cur, supplier: val };
         });
         showToast(`🏭 Fornecedor "${val}" aplicado em ${ids.length} produto(s)!`);
@@ -7212,8 +7212,8 @@
       const _cObj = productCostsMap[String(p.id)];
       if (document.getElementById('edit-cost-price')) document.getElementById('edit-cost-price').value = (_cObj && _cObj.costPrice > 0) ? formatPriceBR(_cObj.costPrice) : '';
       if (document.getElementById('edit-supplier')) document.getElementById('edit-supplier').value = (_cObj && _cObj.supplier) ? _cObj.supplier : '';
-      if (document.getElementById('edit-tax-pct')) document.getElementById('edit-tax-pct').value = _cObj ? _cObj.taxPct : 6;
-      if (document.getElementById('edit-fee-pct')) document.getElementById('edit-fee-pct').value = _cObj ? _cObj.cardFeePct : 3;
+      if (document.getElementById('edit-tax-pct')) document.getElementById('edit-tax-pct').value = _cObj ? _cObj.taxPct : 0;
+      if (document.getElementById('edit-fee-pct')) document.getElementById('edit-fee-pct').value = _cObj ? _cObj.cardFeePct : 0;
       if (document.getElementById('edit-adv-picker')) document.getElementById('edit-adv-picker').value = 'none';
       toggleProdAdvSection('edit', 'none');
       recalcProdMargin('edit', 'edit-product-price');
@@ -7879,8 +7879,8 @@
             product_id: m.id,
             store_id: m.store_id,
             cost_price: costRec.costPrice || 0,
-            tax_pct: costRec.taxPct != null ? costRec.taxPct : 6,
-            card_fee_pct: costRec.cardFeePct != null ? costRec.cardFeePct : 3,
+            tax_pct: costRec.taxPct != null ? costRec.taxPct : 0,
+            card_fee_pct: costRec.cardFeePct != null ? costRec.cardFeePct : 0,
             supplier: costRec.supplier || ''
           }));
           await sb.from('product_costs').upsert(costRows, { onConflict: 'product_id' });
@@ -7997,8 +7997,8 @@
               product_id: row.id,
               store_id: currentStoreId,
               cost_price: c.cost_price || 0,
-              tax_pct: c.tax_pct != null ? c.tax_pct : 6,
-              card_fee_pct: c.card_fee_pct != null ? c.card_fee_pct : 3,
+              tax_pct: c.tax_pct != null ? c.tax_pct : 0,
+              card_fee_pct: c.card_fee_pct != null ? c.card_fee_pct : 0,
               supplier: c.supplier || ''
             });
           }
@@ -11393,7 +11393,7 @@
           internalCode:d.internal_code||"", unitType:d.unit_type||"UN", ncm:d.ncm||"", cfop:d.cfop||"", csosn:d.csosn||"", stockQty:d.stock_qty!=null?(parseFloat(d.stock_qty)||0):null,
           minStock:d.min_stock!=null?(parseFloat(d.min_stock)||0):null, expiryDate:d.expiry_date||"", wholesaleGroup:"", wholesaleQty:null, wholesalePrice:null, showInCatalog:d.show_in_catalog!==false,
           parentProductId:d.parent_product_id||null, conversionFactor:d.conversion_factor!=null?parseFloat(d.conversion_factor):null, brand:d.brand, weight:d.weight, image:"", promo:false, promoStart:"", promoEnd:"", active:d.active!==false, autoPausedZeroStock:!!d.auto_paused_zero_stock }); }); }
-    for(let i=0;i<costs.length;i+=100){ const { error } = await sb.from('product_costs').upsert(costs.slice(i,i+100),{onConflict:'product_id'}); if(!error) costs.slice(i,i+100).forEach(c=>{ productCostsMap[String(c.product_id)]={ costPrice:c.cost_price, taxPct:(productCostsMap[String(c.product_id)]||{}).taxPct??6, cardFeePct:(productCostsMap[String(c.product_id)]||{}).cardFeePct??3, supplier:c.supplier||"" }; }); }
+    for(let i=0;i<costs.length;i+=100){ const { error } = await sb.from('product_costs').upsert(costs.slice(i,i+100),{onConflict:'product_id'}); if(!error) costs.slice(i,i+100).forEach(c=>{ productCostsMap[String(c.product_id)]={ costPrice:c.cost_price, taxPct:(productCostsMap[String(c.product_id)]||{}).taxPct??0, cardFeePct:(productCostsMap[String(c.product_id)]||{}).cardFeePct??0, supplier:c.supplier||"" }; }); }
     // filhos cujo pai também entrou agora: liga depois que o pai ganhou o número dele
     const links={}; let linked=sel.filter(r=>{const po=parentOf(r);return po&&po.type==="existing"&&r.factor>0&&idOfLine[r.line];}).length;
     sel.forEach(r=>{ const po=parentOf(r); if(!po||po.type!=="batch"||!(r.factor>0))return; const pid=idOfLine[po.row.line], cid=idOfLine[r.line]; if(!pid||!cid)return;
@@ -11736,7 +11736,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
   function each(p){ const u = String(p.unitType || 'UN').toUpperCase(); return u==='KG'?'o kg':u==='L'?'o litro':u==='M'?'o metro':'cada'; }
   function margem(p, cost){
     const c = costOf(p.id), price = Number(p.price) || 0;
-    const tax = (c.taxPct != null ? c.taxPct : 6) / 100, fee = (c.cardFeePct != null ? c.cardFeePct : 3) / 100;
+    const tax = (c.taxPct != null ? c.taxPct : 0) / 100, fee = (c.cardFeePct != null ? c.cardFeePct : 0) / 100;
     if (!(price > 0)) return null;
     const net = price - cost - price * (tax + fee);
     return { net, pct: net / price * 100 };
@@ -11804,7 +11804,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
     C.busy = true; render();
     const rows = upd.map(k => { const c = costOf(k.id); return {
       product_id: k.id, store_id: currentStoreId, cost_price: newCostOf(k),
-      tax_pct: c.taxPct != null ? c.taxPct : 6, card_fee_pct: c.cardFeePct != null ? c.cardFeePct : 3,
+      tax_pct: c.taxPct != null ? c.taxPct : 0, card_fee_pct: c.cardFeePct != null ? c.cardFeePct : 0,
       supplier: c.supplier || '', updated_at: new Date().toISOString() }; });
     try {
       const { error } = await sb.from('product_costs').upsert(rows, { onConflict: 'product_id' });
