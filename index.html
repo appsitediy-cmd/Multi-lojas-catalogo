@@ -5234,8 +5234,9 @@
       ta.remove();
     }
 
+    let _sendingOrder = false;
     async function sendOrderWhatsApp() {
-      trackAnalyticsEvent('whatsapp_order');
+      if (_sendingOrder) return;
       const name = document.getElementById('checkout-name').value.trim();
       const phone = document.getElementById('checkout-phone').value.trim();
       const address = document.getElementById('checkout-address').value.trim();
@@ -5307,6 +5308,9 @@
 
       text += `\n💰 *TOTAL: R$ ${subtotal.toFixed(2).replace('.', ',')}*`;
 
+      _sendingOrder = true;
+      setTimeout(() => { _sendingOrder = false; }, 4000);
+      const trackOrderP = trackAnalyticsEvent('whatsapp_order');
       if (sb && currentStoreId) {
         try {
           await sb.from('customer_orders').insert({
@@ -5330,7 +5334,10 @@
       const whatsappNumber = normalizeWhatsAppBR(storeConfig.whatsapp);
       const encoded = encodeURIComponent(text);
       const url = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encoded}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      try { await Promise.race([trackOrderP, new Promise(r => setTimeout(r, 1200))]); } catch (e) {}
+      const waWin = window.open(url, '_blank');
+      if (waWin) { try { waWin.opener = null; } catch (e) {} }
+      else { window.location.href = url; }
     }
 
     function updateManagerDropdowns() {
@@ -9954,8 +9961,14 @@
       }
     })();
 
+    function isLikelyBot() {
+      try {
+        if (navigator.webdriver) return true;
+        return /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|whatsapp|preview|scanner|python|curl|wget/i.test(navigator.userAgent || '');
+      } catch (e) { return false; }
+    }
     async function trackAnalyticsEvent(eventType, productName = '') {
-      if (!sb || !currentStoreId || isDeviceIgnored() || currentUser) return;
+      if (!sb || !currentStoreId || isDeviceIgnored() || currentUser || isLikelyBot()) return;
       try {
         const { error: anErr } = await sb.from('store_analytics').insert({
           store_id: currentStoreId,
@@ -9986,21 +9999,32 @@
     function trackStoreVisitOnce() {
       if (visitAlreadyTracked || !currentStoreId) return;
       visitAlreadyTracked = true;
+      let done = false;
+      const go = () => {
+        if (done || document.visibilityState === 'hidden') return;
+        done = true;
+        document.removeEventListener('visibilitychange', go);
+        trackStoreVisitNow();
+      };
+      setTimeout(() => { go(); if (!done) document.addEventListener('visibilitychange', go); }, 3000);
+    }
+    function trackStoreVisitNow() {
       const plat = detectPlatform();
       trackAnalyticsEvent(plat.endsWith('_app') ? 'app_open' : 'visit');
-      // No iPhone (iOS), marca 1ª abertura como app instalado em modo standalone
-      if (plat === 'ios_app') {
-        const k = 'ios_install_logged_' + storeSlug;
+      // 1ª abertura pelo ícone (Android, iPhone ou PC) conta como app instalado, uma vez só por aparelho
+      if (plat.endsWith('_app')) {
         try {
-          if (!localStorage.getItem(k)) {
-            localStorage.setItem(k, '1');
+          if (!localStorage.getItem(installLoggedKey()) && !localStorage.getItem('ios_install_logged_' + storeSlug)) {
+            localStorage.setItem(installLoggedKey(), '1');
             trackAnalyticsEvent('install');
           }
         } catch(e) {}
       }
     }
+    function installLoggedKey() { return 'install_logged_' + storeSlug; }
 
     window.addEventListener('appinstalled', () => {
+      try { if (localStorage.getItem(installLoggedKey())) return; localStorage.setItem(installLoggedKey(), '1'); } catch(e) {}
       trackAnalyticsEvent('install');
     });
 
@@ -10044,20 +10068,26 @@
       if (analyticsPeriod === 'custom' && dFromEl?.value && dToEl?.value) {
         const fromIso = new Date(dFromEl.value + 'T00:00:00').toISOString();
         const toIso = new Date(dToEl.value + 'T23:59:59.999').toISOString();
-        q = q.gte('created_at', fromIso).lte('created_at', toIso).limit(10000);
+        q = q.gte('created_at', fromIso).lte('created_at', toIso);
       } else if (analyticsPeriod === '30d') {
-        q = q.gte('created_at', new Date(Date.now() - 31 * 86400000).toISOString()).limit(10000);
+        q = q.gte('created_at', new Date(Date.now() - 31 * 86400000).toISOString());
       } else if (analyticsPeriod === '7d' || analyticsPeriod === 'today') {
-        q = q.gte('created_at', new Date(Date.now() - 8 * 86400000).toISOString()).limit(5000);
+        q = q.gte('created_at', new Date(Date.now() - 8 * 86400000).toISOString());
       } else {
-        q = q.limit(10000);
+        q = q;
       }
-      const { data, error } = await q;
-      if (error) {
+      let data = [], error = null;
+      for (let from = 0; from < 20000; from += 1000) {
+        const { data: pg, error: e } = await q.range(from, from + 999);
+        if (e) { error = e; break; }
+        data = data.concat(pg || []);
+        if (!pg || pg.length < 1000) break;
+      }
+      if (error && !data.length) {
         if (warnEl) warnEl.classList.remove('hidden');
         analyticsRowsCache = [];
       } else {
-        analyticsRowsCache = data || [];
+        analyticsRowsCache = data;
       }
       renderAnalyticsModal();
     }
@@ -10102,8 +10132,11 @@
       const orderCount = rows.filter(r => r.event_type === 'whatsapp_order').length;
       const appOpens = rows.filter(r => r.event_type === 'app_open').length;
 
-      document.getElementById('an-visits').textContent = visitRows.length;
-      document.getElementById('an-unique').textContent = `${uniqueSet.size} pessoas únicas`;
+      // Pessoas por dia: cada aparelho conta 1 vez por dia, mesmo abrindo a vitrine várias vezes
+      const dayKeyOf = (dt) => { const x = new Date(dt); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
+      const peopleDays = new Set(visitRows.filter(r => r.visitor_id).map(r => dayKeyOf(r.created_at) + '|' + r.visitor_id));
+      document.getElementById('an-visits').textContent = peopleDays.size;
+      document.getElementById('an-unique').textContent = `${visitRows.length} ${visitRows.length === 1 ? 'abertura' : 'aberturas'} · ${uniqueSet.size} ${uniqueSet.size === 1 ? 'pessoa diferente' : 'pessoas diferentes'}`;
       document.getElementById('an-installs').textContent = instRows.length;
       document.getElementById('an-inst-split').textContent = `${androidInst} Android • ${iosInst} iPhone`;
       document.getElementById('an-orders').textContent = orderCount;
@@ -10132,9 +10165,9 @@
           const diffD = Math.floor((new Date(tVal + 'T00:00:00') - new Date(fVal + 'T00:00:00')) / 86400000) + 1;
           spanDays = Math.min(7, Math.max(1, diffD));
         }
-        if (chartTitleEl) chartTitleEl.textContent = `📊 Visitas no período (${spanDays}d)`;
+        if (chartTitleEl) chartTitleEl.textContent = `📊 Pessoas por dia no período (${spanDays}d)`;
       } else if (chartTitleEl) {
-        chartTitleEl.textContent = '📊 Visitas nos últimos 7 dias';
+        chartTitleEl.textContent = '📊 Pessoas por dia (últimos 7 dias)';
       }
       const chartSource = analyticsPeriod === 'custom' ? rows : analyticsRowsCache;
       for (let i = spanDays - 1; i >= 0; i--) {
@@ -10145,7 +10178,7 @@
           : (analyticsPeriod === 'custom'
               ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
               : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
-        const cnt = chartSource.filter(r => (r.event_type === 'visit' || r.event_type === 'app_open') && toLocalDayKey(r.created_at) === key).length;
+        const cnt = new Set(chartSource.filter(r => (r.event_type === 'visit' || r.event_type === 'app_open') && toLocalDayKey(r.created_at) === key).map(r => r.visitor_id || Math.random())).size;
         days.push({ lbl, cnt, isToday: key === todayKey });
       }
       const mx = Math.max(...days.map(x => x.cnt), 1);
@@ -10723,9 +10756,9 @@
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div style="background-color: var(--brand-primary-soft); border-color: var(--brand-primary-border);" class="border rounded-2xl p-3">
-          <div style="color: var(--brand-primary-dark);" class="text-[10px] font-extrabold">👀 Cliques no Link</div>
+          <div style="color: var(--brand-primary-dark);" class="text-[10px] font-extrabold">👥 Pessoas por dia</div>
           <div id="an-visits" class="text-xl font-black text-slate-900 mt-0.5">0</div>
-          <div id="an-unique" style="color: var(--brand-primary-dark);" class="text-[10px] font-bold">0 pessoas únicas</div>
+          <div id="an-unique" style="color: var(--brand-primary-dark);" class="text-[10px] font-bold">0 aberturas · 0 pessoas diferentes</div>
         </div>
         <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3">
           <div class="text-[10px] font-extrabold text-emerald-800">📲 Baixaram App</div>
@@ -10747,11 +10780,11 @@
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
         <div class="sm:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 flex flex-col justify-between">
           <div>
-            <div id="an-chart-title" class="text-xs font-black text-slate-700">📊 Visitas nos últimos 7 dias</div>
+            <div id="an-chart-title" class="text-xs font-black text-slate-700">📊 Pessoas por dia (últimos 7 dias)</div>
             <div id="an-bars-7d" class="grid grid-cols-7 gap-1.5 items-end h-32 pt-3"></div>
           </div>
           <div class="pt-2 border-t border-slate-200 text-[10px] text-slate-500 font-semibold leading-snug">
-            Conta como clique em produto: zoom na foto, troca de variação, atacado e adicionar ao carrinho.
+            Cada celular conta 1 vez por dia, mesmo se abrir a vitrine várias vezes. Robôs não entram na conta.<br>Conta como clique em produto: zoom na foto, troca de variação, atacado e adicionar ao carrinho.
           </div>
         </div>
         <div class="sm:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
