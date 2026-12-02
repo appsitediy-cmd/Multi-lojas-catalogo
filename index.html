@@ -4294,7 +4294,7 @@
 
     function selectCardVariant(groupKey, prodId) {
       selectedVariantByGroup[groupKey] = prodId;
-      try { const _vp = products.find(x => String(x.id) === String(prodId)); if (_vp) trackAnalyticsEvent('product_click', _vp.name); } catch(e) {}
+      try { const _vp = products.find(x => String(x.id) === String(prodId)); if (_vp) trackAnalyticsEvent('variant_pick', _vp.name); } catch(e) {}
       filterProducts();
     }
 
@@ -4816,7 +4816,7 @@
     }
 
     function addToCart(productId) {
-      try { const _ap = products.find(x => String(x.id) === String(productId)); if (_ap) trackAnalyticsEvent('product_click', _ap.name); } catch(e) {}
+      try { const _ap = products.find(x => String(x.id) === String(productId)); if (_ap) trackAnalyticsEvent('cart_add', _ap.name); } catch(e) {}
       cart[productId] = (cart[productId] || 0) + 1;
       updateCartBadge();
       filterProducts();
@@ -4838,7 +4838,7 @@
     function addWholesalePack(productId) {
       const p = products.find(prod => prod.id == productId);
       if (!p || !hasValidWholesale(p)) return;
-      try { trackAnalyticsEvent('product_click', p.name); } catch(e) {}
+      try { trackAnalyticsEvent('cart_add', p.name); } catch(e) {}
       const current = cart[productId] || 0;
       const effQty = p.wholesaleGroup ? Math.max(current, getWholesaleGroupCartQty(p.wholesaleGroup)) : current;
       let addQty = p.wholesaleQty;
@@ -5354,7 +5354,7 @@
 
       _sendingOrder = true;
       setTimeout(() => { _sendingOrder = false; }, 4000);
-      const trackOrderP = trackAnalyticsEvent('whatsapp_order');
+      const trackOrderP = trackAnalyticsEvent('whatsapp_order', (Number(subtotal) || 0).toFixed(2));
       if (sb && currentStoreId) {
         try {
           await sb.from('customer_orders').insert({
@@ -10163,7 +10163,8 @@
         const cur = String(document.getElementById('search-input')?.value || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 60);
         if (cur === clean && !_trackedSearchTerms.has(clean)) {
           _trackedSearchTerms.add(clean);
-          trackAnalyticsEvent('product_click', '🔍 ' + clean);
+          trackAnalyticsEvent('search', clean);
+          setTimeout(() => { try { const em = document.getElementById('empty-state'); if (em && !em.classList.contains('hidden') && em.offsetParent !== null) trackAnalyticsEvent('search_none', clean); } catch (_) {} }, 400);
         }
       }, 1400);
     }
@@ -10182,7 +10183,7 @@
     }
     function trackStoreVisitNow() {
       const plat = detectPlatform();
-      trackAnalyticsEvent(plat.endsWith('_app') ? 'app_open' : 'visit');
+      trackAnalyticsEvent(plat.endsWith('_app') ? 'app_open' : 'visit', plat.endsWith('_app') ? 'app' : (typeof gOrigemVisita === 'function' ? gOrigemVisita() : 'link'));
       // 1ª abertura pelo ícone (Android, iPhone ou PC) conta como app instalado, uma vez só por aparelho
       if (plat.endsWith('_app')) {
         try {
@@ -10926,6 +10927,7 @@
         ⚠️ Rode o arquivo <code>supabase_acessos_e_relampago.sql</code> uma vez no Supabase → SQL Editor para ativar a contagem de acessos.
       </div>
 
+      <div id="an-v2"></div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div style="background-color: var(--brand-primary-soft); border-color: var(--brand-primary-border);" class="border rounded-2xl p-3">
           <div style="color: var(--brand-primary-dark);" class="text-[10px] font-extrabold">👥 Pessoas por dia</div>
@@ -13322,6 +13324,156 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       } finally { ocupado = false; }
     }, { title: 'Excluir cliente', confirmText: '🗑️ Excluir' });
   };
+})();
+</script>
+<style id="an2-css">
+#an-v2{border:2px solid var(--brand-primary-border,#cbd5e1);border-radius:18px;padding:12px;background:#fff}
+#an-v2 h4{margin:0 0 8px;font-size:13px;font-weight:900;color:#0f172a}
+#an-v2 .an2-sub{font-size:10.5px;font-weight:700;color:#64748b;margin:-4px 0 8px}
+#an-v2 .an2-f{display:grid;gap:5px}
+#an-v2 .an2-fr{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:#334155}
+#an-v2 .an2-bar{height:18px;border-radius:7px;background:var(--brand-primary,#0f766e);min-width:4px}
+#an-v2 .an2-fr.perda .an2-bar{background:#dc2626}
+#an-v2 .an2-fr .n{text-align:right;font-variant-numeric:tabular-nums}
+#an-v2 .an2-alert{margin-top:8px;background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b;border-radius:12px;padding:7px 10px;font-size:11.5px;font-weight:800}
+#an-v2 .an2-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}
+#an-v2 .an2-box{border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;background:#f8fafc}
+#an-v2 .an2-box b.t{display:block;font-size:12px;font-weight:900;color:#0f172a;margin-bottom:6px}
+#an-v2 .an2-li{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#334155;padding:3px 0;border-bottom:1px dashed #e2e8f0}
+#an-v2 .an2-li:last-child{border-bottom:0}
+#an-v2 .an2-li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#an-v2 .an2-li span:last-child{flex:none;font-weight:900;color:#0f172a}
+#an-v2 .an2-tag{display:inline-block;font-size:9.5px;font-weight:900;border-radius:6px;padding:1px 5px;margin-left:4px;background:#fee2e2;color:#991b1b}
+#an-v2 .an2-big{font-size:20px;font-weight:900;color:#0f172a}
+#an-v2 .an2-empty{font-size:11px;font-weight:700;color:#94a3b8;padding:4px 0}
+#an-v2 .an2-hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:64px;margin-top:4px}
+#an-v2 .an2-hrs div{background:var(--brand-primary-border,#cbd5e1);border-radius:3px 3px 0 0;min-height:2px}
+#an-v2 .an2-hrs div.top{background:var(--brand-primary,#0f766e)}
+#an-v2 .an2-hl{display:flex;justify-content:space-between;font-size:9px;font-weight:800;color:#94a3b8;margin-top:2px}
+#an-v2 .an2-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:60px}
+#an-v2 .an2-wd div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:9px;font-weight:800;color:#64748b}
+#an-v2 .an2-wd i{display:block;width:100%;border-radius:5px 5px 0 0;background:var(--brand-primary-border,#cbd5e1)}
+#an-v2 .an2-wd i.top{background:var(--brand-primary,#0f766e)}
+@media(max-width:560px){#an-v2 .an2-fr{grid-template-columns:118px 1fr 58px;font-size:10.5px}}
+</style>
+<script id="an2-js">
+/* an2: painel Acessos com o caminho da compra */
+(function(){
+  /* ---------- vitrine: de onde veio a visita ---------- */
+  window.gOrigemVisita = function(){
+    try {
+      const u = new URLSearchParams(location.search);
+      const o = (u.get('origem') || u.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+      if (o) return o;
+      const ua = navigator.userAgent || '';
+      if (/Instagram/i.test(ua)) return 'instagram';
+      if (/FBAN|FBAV/i.test(ua)) return 'facebook';
+      if (/WhatsApp/i.test(ua)) return 'whatsapp';
+      const r = document.referrer || '';
+      if (/google\./i.test(r)) return 'google';
+      if (/instagram\./i.test(r)) return 'instagram';
+      if (/facebook\.|fb\./i.test(r)) return 'facebook';
+    } catch (_) {}
+    return 'link';
+  };
+  /* ---------- vitrine: abriu o carrinho / começou a preencher (1 vez por visita) ---------- */
+  const uma = {};
+  function umaVez(tipo){ if (uma[tipo]) return; uma[tipo] = 1; try { trackAnalyticsEvent(tipo); } catch (_) {} }
+  const oCart = window.openCartModal;
+  if (typeof oCart === 'function') window.openCartModal = function(){ const r = oCart.apply(this, arguments); umaVez('cart_open'); return r; };
+  document.addEventListener('input', e => { const t = e.target; if (t && t.id && /^checkout-/.test(t.id) && t.closest && t.closest('#cart-modal')) umaVez('checkout_start'); }, true);
+  document.addEventListener('change', e => { const t = e.target; if (t && t.id && /^checkout-/.test(t.id) && t.closest && t.closest('#cart-modal')) umaVez('checkout_start'); }, true);
+
+  /* ---------- painel ---------- */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const NOMES_ORIGEM = { qr: '📲 QR code do balcão', insta: '📸 Instagram (link da bio)', instagram: '📸 Instagram', whatsapp: '💬 WhatsApp (conversa ou status)', status: '💬 Status do WhatsApp', facebook: '📘 Facebook', google: '🔎 Google', app: '📱 App instalado', link: '🔗 Link direto', sem: '❔ Sem origem (antes da atualização)' };
+  function linhasDoPeriodo(){
+    const all = (typeof analyticsRowsCache !== 'undefined' && analyticsRowsCache) || [];
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    if (analyticsPeriod === 'custom') {
+      const f = document.getElementById('an-date-from')?.value, t = document.getElementById('an-date-to')?.value;
+      const fm = f ? new Date(f + 'T00:00:00').getTime() : 0, tm = t ? new Date(t + 'T23:59:59.999').getTime() : Infinity;
+      return all.filter(r => { const ts = new Date(r.created_at).getTime(); return ts >= fm && ts <= tm; });
+    }
+    const cut = { today: hoje.getTime(), '7d': hoje.getTime() - 6 * 864e5, '30d': hoje.getTime() - 29 * 864e5, all: 0 }[analyticsPeriod] || 0;
+    return all.filter(r => new Date(r.created_at).getTime() >= cut);
+  }
+  function produtoPorNome(n){ const k = String(n || '').trim().toLowerCase(); return (products || []).find(p => String(p.name || '').trim().toLowerCase() === k); }
+  function lista(itens, vazio){ return itens.length ? itens.map(([a, b]) => `<div class="an2-li"><span>${a}</span><span>${b}</span></div>`).join('') : `<div class="an2-empty">${vazio}</div>`; }
+  function desenhar(){
+    const box = document.getElementById('an-v2'); if (!box) return;
+    const R = linhasDoPeriodo();
+    const pessoas = f => new Set(R.filter(f).map(r => r.visitor_id).filter(Boolean));
+    const temNovo = R.some(r => r.event_type === 'cart_add');
+    const ehCarrinho = r => r.event_type === 'cart_add' || (!temNovo && r.event_type === 'product_click' && r.product_name && !String(r.product_name).startsWith('🔍'));
+    const ehBusca = r => r.event_type === 'search' || r.event_type === 'search_none' || (r.event_type === 'product_click' && String(r.product_name || '').startsWith('🔍'));
+    const entraram = pessoas(r => r.event_type === 'visit' || r.event_type === 'app_open');
+    const carrinho = pessoas(ehCarrinho), abriu = pessoas(r => r.event_type === 'cart_open'), preencheu = pessoas(r => r.event_type === 'checkout_start'), enviou = pessoas(r => r.event_type === 'whatsapp_order');
+    const buscaram = pessoas(ehBusca);
+    const contaNovo = R.some(r => r.event_type === 'cart_open' || r.event_type === 'checkout_start');
+    const passos = [['👥 Entraram na vitrine', entraram.size], ['🛒 Puseram no carrinho', carrinho.size], ['👀 Abriram o carrinho', abriu.size, !contaNovo], ['✍️ Começaram a preencher', preencheu.size, !contaNovo], ['✅ Enviaram o pedido', enviou.size]].filter(x => !x[2]);
+    const topo = Math.max(1, passos[0][1]);
+    let pior = -1, piorPct = -1;
+    for (let i = 2; i < passos.length; i++) { const a = passos[i - 1][1], b = passos[i][1]; if (a > 0) { const perda = (a - b) / a; if (perda > piorPct && a - b > 0) { piorPct = perda; pior = i; } } }
+    const funil = passos.map(([n, v], i) => `<div class="an2-fr${i === pior ? ' perda' : ''}"><span>${n}</span><div><div class="an2-bar" style="width:${Math.max(1.5, v / topo * 100)}%"></div></div><span class="n">${v} · ${Math.round(v / topo * 100)}%</span></div>`).join('');
+    const alerta = pior > 0 ? `<div class="an2-alert">⚠️ Maior perda: de <b>${passos[pior - 1][0].replace(/^\S+ /, '').toLowerCase()}</b> para <b>${passos[pior][0].replace(/^\S+ /, '').toLowerCase()}</b> — ${passos[pior - 1][1] - passos[pior][1]} de ${passos[pior - 1][1]} pessoas (${Math.round(piorPct * 100)}%) pararam aí.</div>` : '';
+    /* o que foi pro carrinho */
+    const cMap = {};
+    R.filter(ehCarrinho).forEach(r => { const n = String(r.product_name || '').trim(); if (!n) return; const m = cMap[n] || (cMap[n] = { n, vezes: 0, p: new Set() }); m.vezes++; if (r.visitor_id) m.p.add(r.visitor_id); });
+    const esgotado = n => { const p = produtoPorNome(n); return p && ((p.stockQty != null && Number(p.stockQty) <= 0) || p.active === false); };
+    const topCarr = Object.values(cMap).sort((a, b) => b.p.size - a.p.size || b.vezes - a.vezes).slice(0, 10)
+      .map(x => [esc(x.n) + (esgotado(x.n) ? '<span class="an2-tag">esgotado</span>' : ''), `${x.p.size} ${x.p.size === 1 ? 'pessoa' : 'pessoas'}`]);
+    /* carrinhos abandonados */
+    const porPessoa = {};
+    R.filter(ehCarrinho).forEach(r => { if (!r.visitor_id || enviou.has(r.visitor_id)) return; (porPessoa[r.visitor_id] = porPessoa[r.visitor_id] || new Set()).add(String(r.product_name || '').trim()); });
+    let valorAband = 0; const abMap = {};
+    Object.values(porPessoa).forEach(set => set.forEach(n => { const p = produtoPorNome(n); if (p) valorAband += (typeof getEffectiveProductPrice === 'function' ? getEffectiveProductPrice(p) : p.price) || 0; abMap[n] = (abMap[n] || 0) + 1; }));
+    const nAband = Object.keys(porPessoa).length;
+    const topAb = Object.entries(abMap).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => [esc(n), q + 'x']);
+    /* buscas sem resultado */
+    const sn = {};
+    R.filter(r => r.event_type === 'search_none').forEach(r => { const t = String(r.product_name || '').trim(); if (t) sn[t] = (sn[t] || 0) + 1; });
+    const topSem = Object.entries(sn).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, q]) => ['🔍 ' + esc(t), q + 'x']);
+    /* esgotados que tentaram comprar */
+    const topEsg = Object.values(cMap).filter(x => esgotado(x.n)).sort((a, b) => b.p.size - a.p.size).slice(0, 8).map(x => [esc(x.n), `${x.p.size} ${x.p.size === 1 ? 'pessoa' : 'pessoas'}`]);
+    /* de onde vieram */
+    const oMap = {};
+    R.filter(r => r.event_type === 'visit' || r.event_type === 'app_open').forEach(r => { const o = r.event_type === 'app_open' ? 'app' : (String(r.product_name || '').trim().toLowerCase() || 'sem'); (oMap[o] = oMap[o] || new Set()).add(r.visitor_id || Math.random()); });
+    const totO = Math.max(1, Object.values(oMap).reduce((s, x) => s + x.size, 0));
+    const topOrig = Object.entries(oMap).sort((a, b) => b[1].size - a[1].size).map(([o, s]) => [esc(NOMES_ORIGEM[o] || ('🔗 ' + o)), `${s.size} · ${Math.round(s.size / totO * 100)}%`]);
+    /* dia e horário */
+    const vis = R.filter(r => r.event_type === 'visit' || r.event_type === 'app_open');
+    const hrs = Array(24).fill(0).map(() => new Set()), wds = Array(7).fill(0).map(() => new Set());
+    vis.forEach(r => { const d = new Date(r.created_at); const k = (r.visitor_id || Math.random()) + '|' + d.toDateString(); hrs[d.getHours()].add(k); wds[d.getDay()].add(k); });
+    const hN = hrs.map(s => s.size), wN = wds.map(s => s.size), hM = Math.max(1, ...hN), wM = Math.max(1, ...wN);
+    const hTop = hN.indexOf(Math.max(...hN)), wTop = wN.indexOf(Math.max(...wN));
+    const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    /* valor dos pedidos */
+    const valorPed = R.filter(r => r.event_type === 'whatsapp_order').reduce((s, r) => s + (parseFloat(String(r.product_name || '').replace(',', '.')) || 0), 0);
+
+    box.innerHTML = `
+      <h4>🛒 Caminho da compra</h4>
+      <div class="an2-sub">Onde o cliente desiste, do momento que entra até mandar o pedido.${buscaram.size ? ` · 🔍 ${buscaram.size} ${buscaram.size === 1 ? 'pessoa buscou' : 'pessoas buscaram'} algo.` : ''}</div>
+      <div class="an2-f">${funil}</div>${alerta}${contaNovo ? '' : '<div class="an2-sub" style="margin:8px 0 0">ℹ️ "Abriram o carrinho" e "Começaram a preencher" aparecem quando houver dados depois desta atualização.</div>'}
+      <div class="an2-g">
+        <div class="an2-box"><b class="t">🛒 O que mais foi pro carrinho</b>${lista(topCarr, 'Ninguém pôs nada no carrinho neste período.')}</div>
+        <div class="an2-box"><b class="t">🚪 Carrinhos abandonados</b>
+          <div class="an2-big">${brl(valorAband)}</div><div class="an2-sub" style="margin:0 0 6px">ficaram no carrinho de ${nAband} ${nAband === 1 ? 'pessoa' : 'pessoas'} que não mandaram o pedido${valorPed ? ` · pedidos enviados: <b>${brl(valorPed)}</b>` : ''}</div>
+          ${lista(topAb, 'Nenhum carrinho abandonado.')}</div>
+        <div class="an2-box"><b class="t">🔍 Procuraram e NÃO acharam</b><div class="an2-sub" style="margin:-2px 0 6px">o cliente te dizendo o que comprar ou cadastrar</div>${lista(topSem, 'Nenhuma busca sem resultado.')}</div>
+        <div class="an2-box"><b class="t">📦 Esgotados que tentaram comprar</b>${lista(topEsg, 'Nenhum produto esgotado foi pro carrinho.')}</div>
+        <div class="an2-box"><b class="t">📍 De onde vieram</b>${lista(topOrig, 'Sem visitas neste período.')}</div>
+        <div class="an2-box"><b class="t">🕒 Melhor dia e horário</b>
+          <div class="an2-sub" style="margin:0 0 6px">Mais gente: <b>${WD[wTop]}</b>, por volta das <b>${hTop}h</b>. Bom horário pra postar o status.</div>
+          <div class="an2-wd">${wN.map((v, i) => `<div><i class="${i === wTop ? 'top' : ''}" style="height:${Math.max(3, v / wM * 44)}px"></i>${WD[i]}</div>`).join('')}</div>
+          <div class="an2-hrs" style="margin-top:10px">${hN.map((v, i) => `<div class="${i === hTop ? 'top' : ''}" style="height:${Math.max(2, v / hM * 100)}%" title="${i}h: ${v}"></div>`).join('')}</div>
+          <div class="an2-hl"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        </div>
+      </div>`;
+  }
+  const oRender = window.renderAnalyticsModal;
+  if (typeof oRender === 'function') window.renderAnalyticsModal = function(){ const r = oRender.apply(this, arguments); try { desenhar(); } catch (e) { console.warn('[an2]', e); } return r; };
 })();
 </script>
 </body>
