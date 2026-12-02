@@ -13275,5 +13275,55 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   try { applyExtendedThemeVars(); } catch (_) {}
 })();
 </script>
+<script id="excli-v1">
+/* excli-v1: excluir o cliente inteiro (compras da vitrine + cadastro do caixa) */
+(function(){
+  const $ = id => document.getElementById(id);
+  let ocupado = false;
+  const orig = window.openCustomerHistoryModal;
+  if (typeof orig !== 'function') return;
+  window.openCustomerHistoryModal = function(key){
+    const r = orig.apply(this, arguments);
+    try {
+      const body = $('customer-history-body'); if (!body) return r;
+      $('excli-box') && $('excli-box').remove();
+      const d = document.createElement('div'); d.id = 'excli-box';
+      d.style.cssText = 'border-top:1px dashed #fecdd3;padding-top:12px;margin-top:6px;text-align:center';
+      d.innerHTML = '<button type="button" style="border:1.5px solid #fda4af;background:#fff1f2;color:#be123c;border-radius:12px;padding:9px 16px;font-weight:900;font-size:12px;cursor:pointer">🗑️ Excluir este cliente</button><div style="font-size:10.5px;color:#94a3b8;margin-top:5px">Apaga o cliente e todas as compras dele. Use quando o cliente pedir para ser apagado.</div>';
+      d.querySelector('button').onclick = () => gExcluirCliente(key);
+      body.appendChild(d);
+    } catch (e) { console.warn('[excli]', e); }
+    return r;
+  };
+  window.gExcluirCliente = function(key){
+    const c = buildGroupedCustomers(customerOrders).find(x => x.key === key);
+    if (!c) return;
+    const n = c.orders.length;
+    openConfirmModal(`Excluir ${c.name} e ${n === 1 ? 'a compra dele' : 'as ' + n + ' compras dele'}? Isso não pode ser desfeito.`, async () => {
+      if (ocupado) return; ocupado = true;
+      try {
+        const ids = c.orders.map(o => o.id);
+        if (sb && ids.length) {
+          const { error } = await sb.from('customer_orders').delete().in('id', ids);
+          if (error) { showToast('⚠️ Não deu para excluir. Tente de novo.'); return; }
+        }
+        let caixaOk = true;
+        try {
+          if (sb && currentStoreId) {
+            const { data, error } = await sb.from('store_customers').select('id, phone').eq('store_id', currentStoreId);
+            if (error) caixaOk = false;
+            const sc = (data || []).filter(x => normalizePhoneKey(x.phone, 'x') === key).map(x => x.id);
+            if (sc.length) { const r2 = await sb.from('store_customers').delete().in('id', sc); if (r2.error) caixaOk = false; }
+          }
+        } catch (_) { caixaOk = false; }
+        customerOrders = customerOrders.filter(o => !ids.includes(o.id));
+        try { updateCustomersCountBadge(); renderCustomersList(); } catch (_) {}
+        try { closeCustomerHistoryModal(); } catch (_) {}
+        showToast(caixaOk ? `🗑️ ${c.name} foi excluído.` : `🗑️ Compras de ${c.name} excluídas. ⚠️ Confira no caixa se o cadastro sumiu.`);
+      } finally { ocupado = false; }
+    }, { title: 'Excluir cliente', confirmText: '🗑️ Excluir' });
+  };
+})();
+</script>
 </body>
 </html>
