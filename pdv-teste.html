@@ -2283,23 +2283,66 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       }).join('');
     }
 
+    function parseTextoPedido(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return [];
+      return s.split(/,\s*(?=\d+(?:[.,]\d+)?\s*x\s)/i).map(p => {
+        const m = p.trim().match(/^(\d+(?:[.,]\d+)?)\s*x\s+(.+)$/i);
+        if (!m) return null;
+        return { qty: Number(m[1].replace(',', '.')) || 1, name: m[2].replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s+/g, ' ').trim() };
+      }).filter(Boolean);
+    }
+
+    function acharProdutoDoPedido(it) {
+      const idRef = it.product_id != null ? it.product_id : it.id;
+      if (idRef != null) {
+        const porId = catalog.find(p => String(p.id) === String(idRef));
+        if (porId) return porId;
+      }
+      const alvo = normText(it.name).replace(/\s+/g, ' ').trim();
+      if (!alvo) return null;
+      const exato = catalog.find(p => normText(p.name).replace(/\s+/g, ' ').trim() === alvo);
+      if (exato) return exato;
+      const parecidos = catalog.filter(p => { const n = normText(p.name).replace(/\s+/g, ' ').trim(); return n.includes(alvo) || alvo.includes(n); });
+      return parecidos.length === 1 ? parecidos[0] : null;
+    }
+
     function pullAppOrder(idx) {
       const ord = appOrders[idx];
       if (!ord) return;
       activeAppOrderId = ord.id || null;
       document.getElementById('top-client-name').textContent = (ord.customer_name || ord.name || 'Cliente App');
-      const itemsArr = parseOrderItems(ord.items);
+      let itemsArr, ehTexto = false;
+      if (typeof ord.items === 'string') {
+        try { if (!Array.isArray(JSON.parse(ord.items.trim()))) ehTexto = true; } catch (e) { ehTexto = true; }
+      }
+      itemsArr = ehTexto ? parseTextoPedido(ord.items) : parseOrderItems(ord.items);
+      if (ehTexto && !itemsArr.length) itemsArr = parseOrderItems(ord.items);
+      const semCadastro = [];
       itemsArr.forEach(it => {
-        const match = catalog.find(p => String(p.id) === String(it.id) || p.name.toLowerCase() === String(it.name || '').toLowerCase());
+        const match = acharProdutoDoPedido(it);
         if (match) addToCupom(match, Number(it.qty) || 1);
-        else cupom.push({
-          product_id: null, name: it.name || 'Item App', qty: Number(it.qty) || 1,
-          base_unit: Number(it.price) || 0, unit_price: Number(it.price) || 0,
-          subtotal: (Number(it.price) || 0) * (Number(it.qty) || 1), is_diversos: true
-        });
+        else {
+          semCadastro.push(it.name || 'Item App');
+          cupom.push({
+            product_id: null, name: it.name || 'Item App', qty: Number(it.qty) || 1,
+            base_unit: Number(it.price) || 0, unit_price: Number(it.price) || 0,
+            subtotal: (Number(it.price) || 0) * (Number(it.qty) || 1), is_diversos: true
+          });
+        }
       });
       renderCupom();
-      showToast(`📥 Pedido de ${ord.customer_name || 'Cliente'} carregado no caixa!`);
+      const nomeCli = ord.customer_name || 'Cliente';
+      const totalPedido = Number(ord.total) || 0;
+      const totalCaixa = getCupomNetTotal();
+      let aviso = `📥 Pedido de ${nomeCli} carregado no caixa!`;
+      if (semCadastro.length) {
+        aviso = `⚠️ ${semCadastro.length === 1 ? 'Este item não foi achado' : semCadastro.length + ' itens não foram achados'} no cadastro e está com R$ 0,00: ${semCadastro.join(', ')}. Corrija o preço no cupom.`;
+      } else if (totalPedido > 0 && Math.abs(totalPedido - totalCaixa) > 0.009) {
+        aviso = `ℹ️ O pedido de ${nomeCli} foi feito por ${brl(totalPedido)} e no caixa deu ${brl(totalCaixa)} (diferença ${brl(Math.abs(totalPedido - totalCaixa))}). Se precisar, ajuste em Desconto ou Acréscimo.`;
+      }
+      showToast(aviso);
+      if (aviso.length > 60) { clearTimeout(window._tt); window._tt = setTimeout(() => document.getElementById('toast').classList.add('hidden'), 9000); }
     }
 
     // PAGAMENTO + SALVAMENTO REAL NO SUPABASE (COM FILA OFFLINE)
