@@ -2550,6 +2550,7 @@
       return (prodList || []).map(p => ({
         id: p.id,
         name: p.name,
+        description: p.description || '',
         category: p.category,
         subcategory: p.subcategory,
         price: parseFloat(p.price) || 0,
@@ -4769,7 +4770,7 @@
                 ${!isGroup && p.weight && p.weight !== 'Sem peso/medida' ? `<span class="text-[10px] bg-[#F4FCEB] text-[#4D7C0F] font-bold px-2 py-0.5 rounded-md">${p.weight}</span>` : ''}
                 ${isGroup ? `<span class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-md">🧩 ${card.items.length} opções</span>` : ''}
               </div>
-              <h4 class="text-xs font-bold text-slate-800 mb-1.5 leading-snug break-words">${escapeHtml(p.name)}</h4>
+              <h4 class="text-xs font-bold text-slate-800 mb-1.5 leading-snug break-words">${escapeHtml(p.name)}</h4>${p.description ? `<button type="button" class="pd-mais" onclick="gDescAbrir(${p.id})">ℹ️ Ver detalhes</button>` : ''}
               ${variantPillsHtml}
             </div>
             <div>
@@ -13476,6 +13477,106 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   }
   const oRender = window.renderAnalyticsModal;
   if (typeof oRender === 'function') window.renderAnalyticsModal = function(){ const r = oRender.apply(this, arguments); try { desenhar(); } catch (e) { console.warn('[an2]', e); } return r; };
+})();
+</script>
+<style id="desc-css">
+.pd-mais{display:inline-flex;align-items:center;gap:4px;margin:-2px 0 6px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--brand-primary-border,#cbd5e1);background:var(--brand-primary-soft,#f1f5f9);color:var(--brand-primary-dark,#0f172a);font:800 10.5px system-ui,sans-serif;cursor:pointer}
+#pd-sheet{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
+#pd-sheet .bx{background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px 18px;box-shadow:0 -10px 40px rgba(0,0,0,.3);font-family:system-ui,sans-serif;animation:pdUp .18s ease-out}
+@media(min-width:700px){#pd-sheet{align-items:center}#pd-sheet .bx{border-radius:22px}}
+@keyframes pdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#pd-sheet .top{display:flex;gap:12px;align-items:flex-start}
+#pd-sheet img{width:96px;height:96px;object-fit:contain;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;flex:none}
+#pd-sheet h3{margin:0 0 4px;font-size:15px;font-weight:900;color:#0f172a;line-height:1.25}
+#pd-sheet .pz{font-size:18px;font-weight:900;color:var(--brand-price-color,#0f172a)}
+#pd-sheet .tx{margin:12px 0 14px;font-size:14px;line-height:1.5;color:#334155;white-space:pre-line;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px}
+#pd-sheet .x{float:right;border:0;background:#f1f5f9;border-radius:999px;width:32px;height:32px;font-weight:900;cursor:pointer;color:#334155}
+#pd-sheet .add{width:100%;border:0;border-radius:14px;padding:12px;font-weight:900;font-size:14px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.pd-campo textarea{width:100%;min-height:86px;resize:vertical;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:500;color:#1e293b;font-family:inherit}
+.pd-campo label{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px}
+.pd-campo small{font-size:10.5px;font-weight:600;color:#64748b;display:block;margin-top:3px}
+</style>
+<script id="desc-js">
+/* desc-v1: descrição do produto */
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MAX = 500;
+  const AJUDA = 'Ex.: Para cães de 5,5 a 11 kg • Protege por até X semanas (veja a bula) • Dar junto com a comida';
+  function campo(ctx){
+    return `<div class="pd-campo" style="margin-top:8px"><label for="${ctx}-product-desc"><span>📝 Descrição para a vitrine <span style="font-weight:600;color:#64748b">(opcional)</span></span><span id="${ctx}-desc-count" style="color:#94a3b8">0/${MAX}</span></label>
+      <textarea id="${ctx}-product-desc" maxlength="${MAX}" placeholder="${AJUDA}"></textarea>
+      <small>Aparece no botão "ℹ️ Ver detalhes" do produto. Use as informações da embalagem ou da bula.</small></div>`;
+  }
+  function contar(ctx){ const t = $(ctx + '-product-desc'), c = $(ctx + '-desc-count'); if (t && c) c.textContent = t.value.length + '/' + MAX; }
+  function montar(){
+    if ($('edit-product-name') && !$('edit-product-desc')) $('edit-product-name').parentElement.insertAdjacentHTML('afterend', campo('edit'));
+    if ($('new-name') && !$('new-product-desc')) $('new-name').parentElement.insertAdjacentHTML('afterend', campo('new'));
+  }
+  montar();
+  document.addEventListener('input', e => { if (e.target && /^(edit|new)-product-desc$/.test(e.target.id)) contar(e.target.id.split('-')[0]); });
+  const limpa = v => String(v || '').replace(/\r/g, '').trim().slice(0, MAX);
+  /* editar: preenche antes do resto do app tirar a "foto" do formulário */
+  const oOpen = window.openEditProduct;
+  window.openEditProduct = function(id){
+    try { montar(); const p = products.find(x => x.id == id); if ($('edit-product-desc')) { $('edit-product-desc').value = (p && p.description) || ''; contar('edit'); } } catch (_) {}
+    return oOpen.apply(this, arguments);
+  };
+  async function gravar(p, texto){
+    if (!p || !sb) return true;
+    if ((p.description || '') === texto) return true;
+    const { error } = await sb.from('products').update({ description: texto || null }).eq('id', p.id);
+    if (error) { showToast('⚠️ O produto salvou, mas a descrição não. Tente de novo.'); return false; }
+    p.description = texto;
+    try { filterProducts(); } catch (_) {}
+    return true;
+  }
+  const oSave = window.saveEditedProduct;
+  window.saveEditedProduct = async function(){
+    const id = parseInt($('edit-product-id')?.value || '0', 10);
+    const texto = limpa($('edit-product-desc')?.value);
+    const r = await oSave.apply(this, arguments);
+    try { const m = $('edit-product-modal'); if (m && m.classList.contains('hidden')) await gravar(products.find(x => x.id === id), texto); } catch (e) { console.warn('[desc]', e); }
+    return r;
+  };
+  const oAdd = window.addProduct;
+  if (typeof oAdd === 'function') window.addProduct = async function(){
+    const texto = limpa($('new-product-desc')?.value), antes = new Set(products.map(x => x.id));
+    const r = await oAdd.apply(this, arguments);
+    try {
+      const novo = products.find(x => !antes.has(x.id));
+      if (novo && texto) await gravar(novo, texto);
+      if (novo && $('new-product-desc')) { $('new-product-desc').value = ''; contar('new'); }
+    } catch (e) { console.warn('[desc]', e); }
+    return r;
+  };
+  /* vitrine: janela com a descrição */
+  window.gDescAbrir = function(id){
+    const p = products.find(x => x.id == id); if (!p) return;
+    $('pd-sheet') && $('pd-sheet').remove();
+    const preco = typeof getEffectiveProductPrice === 'function' ? getEffectiveProductPrice(p) : p.price;
+    const d = document.createElement('div'); d.id = 'pd-sheet';
+    d.innerHTML = `<div class="bx" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Fechar">✕</button>
+      <div class="top"><img src="${esc(p.image || DEFAULT_PRODUCT_IMG)}" alt="" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="pz">R$ ${formatPriceBR(preco)}</div></div></div>
+      <div class="tx">${esc(p.description)}</div>
+      <button type="button" class="add bg-brand-primary"><span class="pv-cart-ico">🛒</span> Adicionar ao carrinho</button></div>`;
+    const fechar = () => { d.remove(); document.removeEventListener('keydown', tecla, true); };
+    const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('.x')) fechar(); });
+    d.querySelector('.add').onclick = () => { try { addToCart(p.id); } catch (_) {} fechar(); };
+    document.addEventListener('keydown', tecla, true);
+    document.body.appendChild(d);
+  };
+  /* busca: também procura na descrição */
+  const oMatch = window.smartMatchProduct;
+  if (typeof oMatch === 'function') window.smartMatchProduct = function(p, q){
+    if (oMatch.apply(this, arguments)) return true;
+    try {
+      const n = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const d = n(p && p.description), t = n(q).trim();
+      return !!d && t.length >= 3 && t.split(/\s+/).every(w => d.includes(w));
+    } catch (_) { return false; }
+  };
 })();
 </script>
 </body>
