@@ -1292,6 +1292,7 @@
       <div class="bg-slate-800 text-white p-3.5 sm:px-4 flex items-center justify-between gap-2">
         <h3 class="font-black text-sm flex items-center gap-2 truncate"><span>📂</span> Editar Produto Completo</h3>
         <div class="flex items-center gap-2 shrink-0">
+          <div class="gnav" title="Teclado do PC: setas ← e → (fora das caixas de digitar)"><button type="button" id="gnav-prev" onclick="gNavGo(-1)" title="Produto anterior">◀</button><span id="gnav-txt">—</span><button type="button" id="gnav-next" onclick="gNavGo(1)" title="Próximo produto">▶</button></div>
           <button type="button" onclick="saveEditedProduct()" class="bg-brand-primary hover:opacity-90 active:scale-95 text-white font-extrabold px-3 py-1.5 rounded-xl text-xs shadow-sm transition">💾 Salvar</button>
           <button type="button" onclick="closeEditProductModal()" class="w-7 h-7 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white text-xs font-bold">✕</button>
         </div>
@@ -1705,7 +1706,8 @@
         </label>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" onclick="closeEditProductModal()" class="btn-pill-white px-4 py-2 text-xs">Cancelar</button>
-          <button type="button" onclick="saveEditedProduct()" class="btn-pill-white px-5 py-2 text-xs shadow-sm">💾 Salvar Alterações</button>
+          <button type="button" onclick="saveEditedProduct()" class="btn-pill-white px-4 py-2 text-xs shadow-sm">💾 Salvar</button>
+          <button type="button" id="gnav-savenext" onclick="gNavSaveNext()" class="gnav-main">💾 Salvar e próximo ▶</button>
         </div>
       </div>
     </div>
@@ -12801,6 +12803,136 @@ window.renderManagerProducts=function(){const r=oRender.apply(this,arguments);tr
 let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='undefined'&&currentStoreOwnerId&&currentUser){clearInterval(iv);load().then(()=>{syncLabel();addNewBox();tagList();});}else if(tries>600)clearInterval(iv);},1000);
 })();
 
+</script>
+<style id="gnav-css">
+.gnav{display:inline-flex;align-items:center;gap:3px;background:#334155;border-radius:999px;padding:2px}
+.gnav button{width:30px;height:28px;border-radius:999px;border:0;background:#475569;color:#fff;font-weight:900;font-size:13px;cursor:pointer;line-height:1}
+.gnav button:hover:not(:disabled){background:#0f766e}
+.gnav button:disabled{opacity:.3;cursor:not-allowed}
+.gnav span{font:800 11px system-ui,sans-serif;color:#e2e8f0;min-width:58px;text-align:center;white-space:nowrap}
+.gnav-main{background:#0f766e;color:#fff;font-weight:900;font-size:12px;padding:8px 16px;border-radius:999px;border:0;cursor:pointer;box-shadow:0 2px 6px rgba(15,118,110,.35);white-space:nowrap}
+.gnav-main:hover{filter:brightness(1.12)}
+.gnav-main.fim{background:#475569;box-shadow:none}
+#gnav-ask{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#gnav-ask .bx{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:system-ui,sans-serif}
+#gnav-ask h4{margin:0 0 6px;font-size:16px;font-weight:900;color:#0f172a}
+#gnav-ask p{margin:0 0 14px;font-size:13px;color:#475569;line-height:1.4}
+#gnav-ask button{display:block;width:100%;margin-top:8px;border-radius:12px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#334155}
+#gnav-ask button.s{background:#0f766e;border-color:#0f766e;color:#fff}
+#gnav-ask button.d{color:#be123c;border-color:#fda4af}
+</style>
+<script id="gnav-js">
+/* gnav-v1: anterior / próximo dentro do produto (segue a lista filtrada) */
+(function(){
+  const $ = id => document.getElementById(id);
+  const N = { ids: [], base: null, busy: false, inNav: false };
+  const PULA = /search|picker|variant-new|sync-other/i;
+  function sig(){
+    const o = {};
+    document.querySelectorAll('#edit-product-modal [id^="edit-"]').forEach(e => {
+      if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName) || e.type === 'file' || PULA.test(e.id)) return;
+      o[e.id] = (e.type === 'checkbox' || e.type === 'radio') ? (e.checked ? '1' : '0') : String(e.value);
+    });
+    return o;
+  }
+  function mexeu(){
+    if (!N.base) return false;
+    const agora = sig();
+    return Object.keys(N.base).some(k => (k in agora) && agora[k] !== N.base[k]);
+  }
+  function aberto(){ const m = $('edit-product-modal'); return m && !m.classList.contains('hidden'); }
+  function pos(){ const id = parseInt($('edit-product-id')?.value || '0', 10); return N.ids.indexOf(id); }
+  function draw(){
+    const t = $('gnav-txt'); if (!t) return;
+    const i = pos(), tem = i >= 0 && N.ids.length > 1;
+    t.textContent = i < 0 ? '—' : (i + 1) + ' de ' + N.ids.length;
+    $('gnav-prev').disabled = !tem || i <= 0;
+    $('gnav-next').disabled = !tem || i >= N.ids.length - 1;
+    const sn = $('gnav-savenext');
+    if (sn) {
+      const ult = !tem || i >= N.ids.length - 1;
+      sn.textContent = ult ? '💾 Salvar · fim da lista ✅' : '💾 Salvar e próximo ▶';
+      sn.classList.toggle('fim', ult);
+    }
+  }
+  function toast(m){ try { showToast(m); } catch(_) {} }
+  function perguntar(){
+    return new Promise(res => {
+      $('gnav-ask')?.remove();
+      const d = document.createElement('div'); d.id = 'gnav-ask';
+      d.innerHTML = `<div class="bx"><h4>✏️ Você mexeu neste produto</h4>
+        <p>Quer salvar antes de passar para o outro?</p>
+        <button type="button" class="s" data-a="save">💾 Salvar e passar</button>
+        <button type="button" class="d" data-a="skip">Passar sem salvar</button>
+        <button type="button" data-a="stay">Ficar aqui</button></div>`;
+      const fim = a => { d.remove(); window.removeEventListener('keydown', tecla, true); res(a); };
+      const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fim('stay'); } };
+      d.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) fim(b.dataset.a); else if (e.target === d) fim('stay'); });
+      window.addEventListener('keydown', tecla, true);
+      document.body.appendChild(d);
+      d.querySelector('.s').focus();
+    });
+  }
+  async function esperaCusto(){
+    const cf = $('cf-modal');
+    if (cf && !cf.classList.contains('hidden')) {
+      await new Promise(r => { const t = setInterval(() => { if (!$('cf-modal') || $('cf-modal').classList.contains('hidden')) { clearInterval(t); r(); } }, 300); });
+    }
+  }
+  async function salvar(){
+    N.busy = true;
+    try { await window.saveEditedProduct(); await esperaCusto(); } finally { N.busy = false; }
+    return !aberto();   /* o app fecha a janela quando salvou certo */
+  }
+  async function go(d, salvarAntes){
+    if (N.busy) return;
+    const i = pos(), j = i + d;
+    if (i < 0 || j < 0 || j >= N.ids.length) { toast(d > 0 ? 'Fim da lista ✅' : 'Este é o primeiro da lista'); return; }
+    if (!salvarAntes && mexeu()) {
+      const a = await perguntar();
+      if (a === 'stay') return;
+      if (a === 'save') salvarAntes = true;
+    }
+    if (salvarAntes && !(await salvar())) return;   /* não salvou (faltou algo): fica onde está */
+    const nid = N.ids[j];
+    if (!products.some(p => p.id == nid)) { N.ids.splice(j, 1); toast('Esse produto não existe mais'); draw(); return; }
+    N.inNav = true;
+    try { window.openEditProduct(nid); } finally { N.inNav = false; }
+  }
+  window.gNavGo = go;
+  window.gNavSaveNext = async function(){
+    if (N.busy) return;
+    const i = pos();
+    if (i < 0 || i >= N.ids.length - 1) {
+      if (await salvar()) toast('✅ Salvo. Fim da lista: esse era o último.');
+      return;
+    }
+    go(1, true);
+  };
+  const orig = window.openEditProduct;
+  window.openEditProduct = function(id){
+    const r = orig.apply(this, arguments);
+    if (!N.inNav) {
+      let lista = [];
+      try { lista = getFilteredManagerProducts().map(p => p.id); } catch(_) {}
+      if (!lista.some(x => x == id)) lista = [Number(id)];
+      N.ids = lista;
+    }
+    N.base = sig();
+    setTimeout(() => { const s = sig(); for (const k in s) if (!(k in N.base)) N.base[k] = s[k]; }, 400);
+    draw();
+    return r;
+  };
+  window.addEventListener('keydown', e => {
+    if (!aberto() || $('gnav-ask') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const a = document.activeElement;
+    if (a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable)) return;
+    const cf = $('cf-modal'); if (cf && !cf.classList.contains('hidden')) return;
+    e.preventDefault();
+    go(e.key === 'ArrowRight' ? 1 : -1, false);
+  });
+})();
 </script>
 </body>
 </html>
