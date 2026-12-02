@@ -13061,6 +13061,11 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
 #mgr-sec-body-1 details.s1-adv{border:1.5px dashed #cbd5e1;border-radius:14px;padding:8px 10px;margin-top:10px}
 #mgr-sec-body-1 details.s1-adv summary{cursor:pointer;font-size:12px;font-weight:900;color:#334155}
 #mgr-sec-body-1 .s1-foot{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(248,250,252,.97);border:1.5px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin-top:4px;box-shadow:0 -6px 16px rgba(15,23,42,.06)}
+#s1-wa-msg{display:none;margin-top:5px;font-size:11px;font-weight:800;color:#b91c1c}
+#s1-wa-msg.on{display:block}
+#config-whatsapp.s1-wa-bad{border:2px solid #dc2626!important;background:#fef2f2!important}
+#s1-wa-badge{display:none;margin-left:8px;font-size:10px;font-weight:900;color:#fff;background:#dc2626;border-radius:999px;padding:2px 9px;vertical-align:middle;letter-spacing:0;text-transform:none}
+#s1-wa-badge.on{display:inline-block}
 #s1-dirty{display:none;font-size:11px;font-weight:900;color:#b45309;background:#fef3c7;border-radius:999px;padding:3px 10px}
 #s1-dirty.on{display:inline-block}
 #s1-ask{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -13109,6 +13114,8 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     /* bloco 2: contato e pagamento */
     const g2 = b2.querySelector('.s1-g');
     g2.appendChild(wrap('config-whatsapp'));
+    $('config-whatsapp').insertAdjacentHTML('afterend', '<div id="s1-wa-msg">⚠️ Sem o WhatsApp a loja não recebe os pedidos da vitrine. Coloque com DDD (ex.: 11 91234-5678).</div>');
+    if (t) t.insertAdjacentHTML('beforeend', '<span id="s1-wa-badge">⚠️ Falta o WhatsApp</span>');
     if ($('config-instagram')) g2.appendChild($('config-instagram').closest('.grid > div') || wrap('config-instagram'));
     const px = wrap('config-pix-key'); px.classList.remove('sm:col-span-2'); g2.appendChild(px);
     /* bloco 3: aparência */
@@ -13140,7 +13147,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     if (s4) {
       const cb = $('config-auto-pause-zero');
       const box = el('<div class="s1-pause"></div>');
-      const lbl = cb.closest('label'); lbl.querySelector('span').innerHTML = '📦 <b>Tirar da vitrine sozinho quando o estoque zerar</b> e voltar quando der entrada <span style="font-weight:500;color:#047857">(vale para todos os produtos da loja · salva na hora)</span>';
+      const lbl = cb.closest('label'); lbl.querySelector('span').innerHTML = '📦 <b>Tirar da vitrine automaticamente quando o estoque zerar</b> e voltar quando der entrada <span style="font-weight:500;color:#047857">(vale para todos os produtos da loja · salva na hora)</span>';
       box.appendChild(lbl); s4.insertBefore(box, s4.firstChild);
       cb.addEventListener('change', gPauseSave);
     }
@@ -13156,6 +13163,16 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     body.appendChild(rodape);
     marcar();
   }
+  /* ---- WhatsApp: avisa enquanto estiver vazio ou errado ---- */
+  function waRuim(v){ const n = String(v || '').replace(/\D/g, ''); return n.length < 10 || /^(55)?11999999999$/.test(n); }
+  function waCheck(){
+    const w = $('config-whatsapp'); if (!w) return;
+    const ruim = waRuim(w.value);
+    w.classList.toggle('s1-wa-bad', ruim);
+    $('s1-wa-msg') && $('s1-wa-msg').classList.toggle('on', ruim);
+    $('s1-wa-badge') && $('s1-wa-badge').classList.toggle('on', ruim);
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'config-whatsapp') waCheck(); });
   /* ---- aviso de "mudou e não salvou" ---- */
   let base = null;
   function sig(){
@@ -13167,7 +13184,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     try { o.__cores = JSON.stringify(visualPaletteState); } catch (_) {}
     return JSON.stringify(o);
   }
-  function marcar(){ base = sig(); att(); }
+  function marcar(){ base = sig(); att(); try { waCheck(); } catch (_) {} }
   function mudou(){ return base !== null && sig() !== base; }
   function att(){ const d = $('s1-dirty'); if (d) d.classList.toggle('on', mudou()); }
   document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#mgr-sec-body-1')) setTimeout(att, 0); });
@@ -13217,7 +13234,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     storeConfig.autoPauseZeroStock = !!cb.checked;
     const ok = await saveStoreMetaToCloud();
     if (!ok) { storeConfig.autoPauseZeroStock = antes; cb.checked = antes; showToast('⚠️ Não deu para salvar. Tente de novo.'); return; }
-    showToast(cb.checked ? '✅ Ligado: produto com estoque 0 sai da vitrine sozinho' : '⏹️ Desligado: produto com estoque 0 continua na vitrine');
+    showToast(cb.checked ? '✅ Ligado: produto com estoque 0 sai da vitrine automaticamente' : '⏹️ Desligado: produto com estoque 0 continua na vitrine');
     marcar();
   }
 })();
