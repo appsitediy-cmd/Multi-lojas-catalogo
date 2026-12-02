@@ -331,6 +331,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         <div style="color: var(--pdv-primary-dark);" class="text-5xl sm:text-7xl font-black tracking-tight">Caixa Livre</div>
         <div id="live-clock" style="color: var(--pdv-primary-mid);" class="text-3xl sm:text-4xl font-extrabold mt-3 tabular-nums">00:00:00</div>
         <div class="mt-4 text-xs font-bold text-slate-400">Use a barra de atalhos ou digite a letra na busca</div>
+        <button type="button" class="vqr-free-btn" onclick="openVitrineQr()" title="Atalho: letra V na busca">📲 QR da vitrine para o cliente <kbd style="border:1px solid #cbd5e1;border-radius:6px;padding:0 6px;font-size:11px;background:#f8fafc">V</kbd></button>
       </div>
 
       <!-- ESTADO 2: CUPOM EM ANDAMENTO -->
@@ -1768,7 +1769,8 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
       s: ['💵', 'Sangria / Suprimento', () => openCaixaMoveModal()],
-      d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
+      d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()],
+      v: ['📲', 'QR da vitrine para o cliente', () => openVitrineQr()]
     };
     function pvScUpdate() {
       const inp = document.getElementById('main-barcode-input'), b = document.getElementById('pv-sc-bubble');
@@ -5778,5 +5780,112 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 })();
 </script>
 
+<style id="vqr-css">
+#vqr-modal{position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+#vqr-modal.hidden{display:none}
+#vqr-modal .bx{background:#fff;border-radius:24px;width:100%;max-width:440px;max-height:94vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.4);font-family:system-ui,sans-serif;color:#0f172a}
+#vqr-modal .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--pdv-primary-dark,#0f172a);color:#fff}
+#vqr-modal .hd b{font-size:15px;font-weight:900}
+#vqr-modal .hd button{width:30px;height:30px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:900;cursor:pointer}
+#vqr-modal .bd{padding:16px;text-align:center}
+#vqr-code{width:260px;height:260px;margin:0 auto;display:flex;align-items:center;justify-content:center;background:#fff;border:3px solid var(--pdv-primary,#0f766e);border-radius:18px;padding:10px}
+#vqr-code svg{width:100%;height:100%}
+#vqr-modal .lj{font-size:18px;font-weight:900;margin:10px 0 2px}
+#vqr-modal .dc{font-size:13px;font-weight:700;color:#475569;margin:0 0 6px}
+#vqr-modal .lk{font-size:11px;color:#64748b;word-break:break-all;margin:0 0 12px}
+#vqr-modal .ac{display:grid;gap:8px;text-align:left}
+#vqr-modal .ac button{border:0;border-radius:14px;padding:11px;font-weight:900;font-size:13px;cursor:pointer;background:#f1f5f9;color:#0f172a}
+#vqr-modal .ac button:hover{filter:brightness(.96)}
+#vqr-modal .ac .wa{background:#16a34a;color:#fff}
+#vqr-modal .wrow{display:flex;gap:6px}
+#vqr-modal .wrow input{flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 10px;font-size:14px;font-weight:700}
+#vqr-modal .wrow button{white-space:nowrap}
+#vqr-modal .tip{font-size:11px;color:#64748b;margin-top:10px;text-align:center}
+.vqr-free-btn{margin-top:14px;border:2px solid var(--pdv-primary,#0f766e);background:#fff;color:var(--pdv-primary-dark,#0f172a);border-radius:16px;padding:9px 16px;font-weight:900;font-size:14px;cursor:pointer}
+.vqr-free-btn:hover{background:var(--pdv-soft,#f0fdfa)}
+</style>
+<div id="vqr-modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="bx">
+    <div class="hd"><b>📲 Vitrine da loja</b><button type="button" onclick="closeVitrineQr()" title="Fechar (Esc)">✕</button></div>
+    <div class="bd">
+      <div id="vqr-code"></div>
+      <div class="lj" id="vqr-name"></div>
+      <p class="dc">Aponte a câmera do celular para o quadrado<br>e faça o pedido pelo WhatsApp</p>
+      <p class="lk" id="vqr-link"></p>
+      <div class="ac">
+        <div class="wrow"><input id="vqr-fone" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp do cliente (com DDD)"><button type="button" class="wa" onclick="vqrWhats()">💬 Mandar</button></div>
+        <button type="button" onclick="vqrCopy()">📋 Copiar o link</button>
+        <button type="button" onclick="vqrPrint()">🖨️ Imprimir cartaz para o balcão</button>
+      </div>
+      <div class="tip">Atalho: letra <b>V</b> na busca · <b>Esc</b> fecha</div>
+    </div>
+  </div>
+</div>
+<script id="vqr-js">
+/* vqr-v1: QR code da vitrine no caixa */
+(function(){
+  const $ = id => document.getElementById(id);
+  const LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  function link(){
+    const base = window.__vitBase || new URL('./', location.href).href;
+    /* lojas com endereço curto (pasta própria) usam o atalho já divulgado */
+    if (storeSlug === 'recanto' || storeSlug === 'suricata') return base + storeSlug + '/';
+    return base + '?loja=' + encodeURIComponent(storeSlug);
+  }
+  function nome(){ return (typeof currentStore !== 'undefined' && currentStore && currentStore.name) || 'Nossa loja'; }
+  let libP = null;
+  function carregaLib(){
+    if (window.qrcode) return Promise.resolve();
+    if (!libP) libP = new Promise((ok, erro) => { const s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = () => { libP = null; erro(); }; document.head.appendChild(s); });
+    return libP;
+  }
+  function svg(txt){ const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+  window.openVitrineQr = async function(){
+    const url = link();
+    $('vqr-name').textContent = nome();
+    $('vqr-link').textContent = url;
+    $('vqr-fone').value = '';
+    $('vqr-code').innerHTML = '<span style="font-weight:800;color:#64748b">Gerando…</span>';
+    $('vqr-modal').classList.remove('hidden');
+    try { await carregaLib(); $('vqr-code').innerHTML = svg(url); }
+    catch (_) { $('vqr-code').innerHTML = '<span style="font-weight:800;color:#b91c1c;font-size:13px;padding:8px">Sem internet para gerar o quadrado agora.<br>Use o link abaixo ou o WhatsApp.</span>'; }
+    setTimeout(() => { try { $('vqr-fone').focus(); } catch (_) {} }, 50);
+  };
+  window.closeVitrineQr = function(){ $('vqr-modal').classList.add('hidden'); try { document.getElementById('main-barcode-input')?.focus(); } catch (_) {} };
+  function aviso(m){ try { showToast(m); } catch (_) { alert(m); } }
+  window.vqrCopy = async function(){
+    try { await navigator.clipboard.writeText(link()); aviso('📋 Link copiado'); }
+    catch (_) { const r = document.createRange(); r.selectNodeContents($('vqr-link')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); aviso('Selecionei o link: aperte Ctrl+C'); }
+  };
+  window.vqrWhats = function(){
+    let n = String($('vqr-fone').value || '').replace(/\D/g, '');
+    if (n.length === 10 || n.length === 11) n = '55' + n;
+    if (n.length < 12 || n.length > 13) { aviso('⚠️ Digite o WhatsApp com DDD (ex.: 11 91234-5678)'); $('vqr-fone').focus(); return; }
+    const txt = `Olá! Esta é a vitrine da ${nome()} 🐾\nVeja os produtos e faça seu pedido por aqui:\n${link()}`;
+    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  };
+  window.vqrPrint = async function(){
+    try { await carregaLib(); } catch (_) { aviso('Sem internet para gerar o quadrado agora.'); return; }
+    const w = window.open('', '_blank');
+    if (!w) { aviso('O navegador bloqueou a janela de impressão.'); return; }
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cartaz da vitrine</title><style>
+      @page{size:A5 portrait;margin:12mm}body{font-family:system-ui,sans-serif;text-align:center;color:#0f172a;margin:0}
+      h1{font-size:30px;margin:4mm 0 2mm}h2{font-size:22px;margin:0 0 6mm;font-weight:800}.q{width:95mm;height:95mm;margin:0 auto}.q svg{width:100%;height:100%}
+      p{font-size:18px;font-weight:700;margin:6mm 0 0}small{display:block;font-size:11px;color:#475569;margin-top:4mm;word-break:break-all}</style></head><body>
+      <h1>${esc(nome())}</h1><h2>📲 Peça pelo celular!</h2><div class="q">${svg(link())}</div>
+      <p>Aponte a câmera para o quadrado,<br>escolha os produtos e mande pelo WhatsApp.</p><small>${esc(link())}</small>
+      <script>setTimeout(function(){print()},300)<\/script></body></html>`);
+    w.document.close();
+  };
+  window.addEventListener('keydown', e => {
+    const m = $('vqr-modal');
+    if (!m || m.classList.contains('hidden')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeVitrineQr(); }
+    else if (e.key === 'Enter' && document.activeElement === $('vqr-fone')) { e.preventDefault(); vqrWhats(); }
+  }, true);
+  $('vqr-modal').addEventListener('click', e => { if (e.target.id === 'vqr-modal') closeVitrineQr(); });
+})();
+</script>
 </body>
 </html>
