@@ -287,7 +287,7 @@
                 <div>
                   <div class="text-base font-black text-slate-900 flex items-center gap-1.5"><span>${esc(s.name)}</span><button type="button" onclick="renameStoreAdmin('${s.id}')" class="text-xs px-1.5 py-0.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-700 cursor-pointer" title="Renomear loja">✏️</button></div>
                   <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-500 mt-0.5">
-                    <span class="font-mono">slug: ${esc(s.slug)}</span>
+                    <span class="font-mono">slug: ${esc(s.slug)}</span><button type="button" onclick="admMudarSlug('${s.id}')" class="text-xs px-1.5 py-0.5 rounded-lg bg-slate-200/80 hover:bg-slate-300 cursor-pointer" title="Mudar o endereço da loja">✏️</button>
                     <span>·</span>
                     <button type="button" onclick="copyStoreAccessLink('${esc(s.slug)}')" class="text-indigo-700 hover:underline font-black cursor-pointer">📋 Copiar Link da Conta</button>
                   </div>
@@ -738,6 +738,46 @@
       caixaWhats(bx, inv.link ? msgSenha(s.name, inv.link, painelDe(s.slug), true) : `Olá! A loja *${s.name}* agora está na sua conta 🎉\nEntre com o mesmo e-mail e senha de sempre:\n${painelDe(s.slug)}`, '');
       await loadAllStores();
     } catch (e) { showToast('❌ Não deu: ' + e.message); }
+  };
+  /* ---- mudar o endereço (slug) da loja ---- */
+  const SLUG_FIXOS = ['recanto', 'suricata', 'teste'];
+  window.admMudarSlug = function(id){
+    const s = allStores.find(x => x.id === id); if (!s) return;
+    if (SLUG_FIXOS.includes(String(s.slug).toLowerCase())) {
+      janela('✏️ Mudar o endereço da loja', `<div class="nota" style="color:#991b1b;background:#fef2f2;border-color:#fecaca">🔒 <b>${esc2(s.name)}</b> ${String(s.slug).toLowerCase() === 'teste' ? 'é a loja de testes do sistema: os arquivos de teste só abrem com o endereço <b>teste</b>.' : 'é uma loja que já tem clientes usando o link (<b>' + esc2(s.slug) + '</b>). Mudar o endereço quebraria o link divulgado e a pasta de atalho.'} Por segurança, essa não muda por aqui.</div>`);
+      return;
+    }
+    janela('✏️ Mudar o endereço da loja', `<div class="nota">Loja: <b>${esc2(s.name)}</b><br>Endereço de hoje: <b>${esc2(s.slug)}</b></div>
+      <label>Endereço novo (só letras minúsculas, números e traço)<input id="a2-slug2" placeholder="ex.: osasco" value="${esc2(s.slug)}" autocomplete="off"></label>
+      <div id="a2-slug2-link" class="nota"></div>
+      <div class="nota" style="color:#92400e;background:#fffbeb;border-color:#fde68a">⚠️ O <b>link antigo para de funcionar</b>. Se você já mandou o link para alguém, precisa mandar o novo. Produtos, pedidos e vendas <b>não mudam</b>.</div>
+      <button type="button" id="a2-slug2-ok" class="adm2-btn" style="background:#4f46e5;color:#fff;padding:11px" onclick="admMudarSlugOk('${s.id}')">✏️ Mudar o endereço</button>`);
+    const ver = () => {
+      const v = $('a2-slug2').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); if ($('a2-slug2').value !== v) $('a2-slug2').value = v;
+      const igual = v === String(s.slug).toLowerCase();
+      const ocupado = allStores.some(x => x.id !== s.id && String(x.slug).toLowerCase() === v);
+      const ruim = v.length < 2 || v.length > 32 || /^-|-$/.test(v);
+      $('a2-slug2-link').innerHTML = ocupado ? '❌ Já existe outra loja com esse endereço.' : ruim ? '⚠️ Use de 2 a 32 letras ou números, sem traço no começo ou no fim.' : igual ? 'Esse já é o endereço de hoje.' : `🔗 O link novo vai ser: …/?loja=<b>${esc2(v)}</b>`;
+      $('a2-slug2-ok').disabled = ocupado || ruim || igual;
+      $('a2-slug2-ok').style.opacity = $('a2-slug2-ok').disabled ? '.5' : '1';
+    };
+    $('a2-slug2').addEventListener('input', ver); ver();
+  };
+  window.admMudarSlugOk = async function(id){
+    const s = allStores.find(x => x.id === id); if (!s) return;
+    const novo = $('a2-slug2').value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (novo.length < 2 || novo.length > 32 || /^-|-$/.test(novo) || novo === s.slug || allStores.some(x => x.id !== id && String(x.slug).toLowerCase() === novo)) return showToast('⚠️ Endereço inválido ou já usado.');
+    const btn = $('a2-slug2-ok'); btn.disabled = true; btn.textContent = '⏳ Mudando…';
+    try {
+      const { data, error } = await sb.from('stores').update({ slug: novo }).eq('id', id).select('id');
+      if (error || !data || !data.length) throw new Error(error ? error.message : 'o banco não deixou');
+      const antigo = s.slug;
+      const bx = $('adm2-modal').querySelector('.bd');
+      bx.innerHTML = `<div class="nota" style="color:#065f46;background:#ecfdf5;border-color:#a7f3d0">✅ Pronto! O endereço de <b>${esc2(s.name)}</b> mudou de <b>${esc2(antigo)}</b> para <b>${esc2(novo)}</b>.</div>
+        <div class="nota" style="word-break:break-all">🛍️ Vitrine: ${esc2(BASE_APP + '?loja=' + novo)}<br>⚙️ Painel: ${esc2(painelDe(novo))}<br>🖥️ Caixa: ${esc2(BASE_APP + 'pdv.html?loja=' + novo)}</div>
+        <div class="nota">O link antigo (<b>${esc2(antigo)}</b>) não abre mais essa loja.</div>`;
+      await loadAllStores();
+    } catch (e) { btn.disabled = false; btn.textContent = '✏️ Mudar o endereço'; showToast('❌ Não deu: ' + e.message); }
   };
   /* ---- redefinir senha: gera o link e manda no WhatsApp (o e-mail grátis não chega no cliente) ---- */
   window.sendPasswordReset = function(storeId){
