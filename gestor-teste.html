@@ -186,7 +186,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-5 h-5 fill-[#25D366] shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.281.5-.141.172-.297.375-.422.5-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.719.813 2.016.953.297.141.484.219.563.344.078.125.078.734-.172 1.438z"/></svg>
           <span class="hidden sm:inline">WhatsApp</span>
         </a>
-        <button onclick="openCartModal()" class="relative bg-brand-primary-dark hover:opacity-90 active:scale-95 text-white p-2.5 rounded-2xl flex items-center gap-2 shadow transition-all">
+        <button onclick="openCartModal()" class="pv-hcart relative bg-brand-primary-dark hover:opacity-90 active:scale-95 text-white p-2.5 rounded-2xl flex items-center gap-2 shadow transition-all">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
@@ -209,7 +209,7 @@
       <div class="inline-flex items-center gap-2 bg-slate-950 text-white pl-2 pr-1.5 py-1.5 rounded-full shadow-lg border border-[#FCD40F]/80 max-w-full">
         <img id="pwa-banner-logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="Logo" decoding="async" onerror="this.onerror=null;this.src=NEUTRAL_LOGO_IMG;" class="w-6 h-6 rounded-full object-contain bg-white border border-white/30 shrink-0">
         <span id="pwa-banner-title" class="text-[11px] sm:text-xs font-extrabold text-slate-100 truncate">Baixe nosso App</span>
-        <button onclick="triggerPwaInstall()" class="bg-[#FCD40F] hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-3 py-1 rounded-full text-[11px] shadow-xs transition shrink-0">📲 Instalar</button>
+        <button onclick="triggerPwaInstall()" class="pv-detail bg-[#FCD40F] hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-3 py-1 rounded-full text-[11px] shadow-xs transition shrink-0">📲 Instalar</button>
         <button onclick="dismissPwaBanner()" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 font-bold text-[10px] flex items-center justify-center shrink-0" title="Fechar">✕</button>
       </div>
     </div>
@@ -402,7 +402,10 @@
             <input type="text" id="config-whatsapp" placeholder="Ex: 5511999999999" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">📸 Instagram da loja <span class="font-medium text-slate-500">(vazio = não aparece na vitrine)</span></label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="config-instagram" class="block text-[11px] font-bold text-slate-700">📸 Instagram da loja</label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer select-none" title="Desmarque para esconder o botão da vitrine sem apagar o Instagram"><input type="checkbox" id="config-instagram-show" checked class="w-4 h-4 accent-pink-600 cursor-pointer"> Mostrar na vitrine</label>
+            </div>
             <input type="text" id="config-instagram" placeholder="Ex: @sualoja ou o link do perfil" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
           </div>
           <div>
@@ -535,7 +538,6 @@
                     <option value="cardBorder">🖼️ Moldura / Borda dos Cards</option>
                     <option value="priceColor">💰 Cor do Preço Normal</option>
                     <option value="accentColor">🔥 Cor da Promoção (Botão & Preço)</option>
-                    <option value="fireBg">⚪ Bolinha em Volta do Fogo 🔥</option>
                     <option value="headerBg">🏠 Fundo do Cabeçalho da Loja</option>
                     <option value="primaryColor">🔘 Botões Principais (Adicionar)</option>
                     <option value="waBg">💬 Fundo do Botão WhatsApp</option>
@@ -598,7 +600,7 @@
                   <div id="mgr-mini-card1" class="bg-white rounded-xl p-2 shadow-sm border-2" style="border-color:#24B7C5;">
                     <div class="text-[10px] font-bold text-slate-800 truncate">Produto Normal</div>
                     <div id="mgr-mini-price1" class="text-xs font-black my-1" style="color:#1A8E99;">R$ 29,90</div>
-                    <div id="mgr-mini-btn1" class="text-white text-[10px] font-bold text-center py-1 rounded-lg" style="background:#24B7C5;">🛒 Adicionar</div>
+                    <div id="mgr-mini-btn1" class="text-white text-[10px] font-bold text-center py-1 rounded-lg" style="background:#24B7C5;"><span class="pv-cart-ico" style="width:14px;height:14px;font-size:8px;margin-right:3px">🛒</span>Adicionar</div>
                   </div>
                   <div id="mgr-mini-card2" class="bg-white rounded-xl p-2 shadow-sm border-2" style="border-color:#E94793;">
                     <div class="flex items-center justify-between gap-1">
@@ -643,7 +645,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
           <label class="inline-flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 cursor-pointer select-none">
-            <input type="checkbox" id="config-sync-all-branches" checked class="w-4 h-4 accent-slate-800 rounded cursor-pointer">
+            <input type="checkbox" id="config-sync-all-branches" class="w-4 h-4 accent-slate-800 rounded cursor-pointer">
             <span class="text-[11px] font-extrabold text-slate-700">🏢 Sincronizar logo e cores em todas as minhas filiais</span>
           </label>
           <button onclick="saveStoreConfig()" class="btn-pill-white px-5 py-2 text-xs shadow-sm">💾 Salvar Dados da Loja</button>
@@ -1282,7 +1284,7 @@
     <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="bg-brand-primary text-white p-4 flex items-center justify-between border-b-2 border-[#F7D046]">
         <div class="flex items-center gap-2">
-          <span class="text-xl">🛒</span>
+          <span class="pv-cart-ico pv-cart-ico-lg">🛒</span>
           <h3 class="font-black text-base">Seu Carrinho de Compras</h3>
         </div>
         <button onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-brand-primary-dark hover:opacity-90 flex items-center justify-center text-white text-sm font-bold transition">✕</button>
@@ -3177,7 +3179,6 @@
       { key: 'waBg', label: 'Fundo WhatsApp' },
       { key: 'primaryColor', label: 'Botões (Adicionar)' },
       { key: 'accentColor', label: 'Promoção' },
-      { key: 'fireBg', label: '🔥 Fundo Fogo' },
       { key: 'cardBorder', label: 'Moldura Cards' },
       { key: 'priceColor', label: 'Preço Normal' },
       { key: 'stripeColor', label: 'Faixa Topo' },
@@ -3194,21 +3195,21 @@
       { key: 'hsDelivBg', label: '🛵 Entrega (Fundo)', inputId: 'hs-delivery-bg' }
     ];
     const SAAS_COLOR_PRESETS = [
-      { name: '1. 🏢 Azul Slate Profissional — Padrão Novo Gestor', headerBg: '#1E3A5F', primaryColor: '#1E3A5F', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#CBD5E1', priceColor: '#0F172A', stripeColor: '#FEF08A', pageBg: '#F4F7FA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E2E8F0', hsDelivBg: '#FEF08A', hsDelivText: '#0F172A' },
-      { name: '2. 🐾 Turquesa & Amarelo — Estilo Recanto Petshop', headerBg: '#2EB4C7', primaryColor: '#2EB4C7', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#B5E8EF', priceColor: '#176E7B', stripeColor: '#FCD40F', pageBg: '#F4F9FA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#ECFEFF', hsDelivBg: '#FCD40F', hsDelivText: '#0F172A' },
-      { name: '3. 🦊 Laranja Vibrante & Grafite — Estilo Suricata / Shopee', headerBg: '#EA580C', primaryColor: '#EA580C', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#FDBA74', priceColor: '#1E293B', stripeColor: '#FEF3C7', pageBg: '#FFFBF5', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FFEDD5', hsDelivBg: '#FEF3C7', hsDelivText: '#7C2D12' },
-      { name: '4. 🍔 Vermelho & Branco Clássico — Estilo iFood', headerBg: '#EA1D2C', primaryColor: '#EA1D2C', accentColor: '#EA1D2C', fireBg: '#FFFFFF', cardBorder: '#FECACA', priceColor: '#1E293B', stripeColor: '#FEE2E2', pageBg: '#F9FAFB', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FEE2E2', hsDelivBg: '#FEE2E2', hsDelivText: '#991B1B' },
-      { name: '5. 🛒 Amarelo & Azul Confiança — Estilo Mercado Livre', headerBg: '#FFE600', primaryColor: '#2D3277', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#CBD5E1', priceColor: '#1E293B', stripeColor: '#2D3277', pageBg: '#F5F5F5', waBg: '#FFFFFF', hsNameColor: '#1E293B', hsSubColor: '#334155', hsDelivBg: '#2D3277', hsDelivText: '#FFFFFF' },
-      { name: '6. 💜 Roxo Moderno — Estilo Nubank', headerBg: '#820AD1', primaryColor: '#820AD1', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#DDD6FE', priceColor: '#1E293B', stripeColor: '#F3E8FF', pageBg: '#FAF5FF', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#F3E8FF', hsDelivBg: '#F3E8FF', hsDelivText: '#581C87' },
-      { name: '7. 🛍️ Azul Varejo Clean — Estilo Magalu', headerBg: '#0086FF', primaryColor: '#0086FF', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#BFDBFE', priceColor: '#0F172A', stripeColor: '#DBEAFE', pageBg: '#F8FAFC', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E0F2FE', hsDelivBg: '#DBEAFE', hsDelivText: '#1E3A8A' },
-      { name: '8. 📦 Azul Marinho & Âmbar — Estilo Amazon', headerBg: '#131921', primaryColor: '#232F3E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#CBD5E1', priceColor: '#0F172A', stripeColor: '#FF9900', pageBg: '#F3F4F6', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#CBD5E1', hsDelivBg: '#FF9900', hsDelivText: '#0F172A' },
-      { name: '9. 🌿 Verde Esmeralda Pet — Estilo Cobasi / Petz', headerBg: '#0F766E', primaryColor: '#0F766E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#99F6E4', priceColor: '#134E4A', stripeColor: '#CCFBF1', pageBg: '#F0FDFA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#CCFBF1', hsDelivBg: '#CCFBF1', hsDelivText: '#115E59' },
-      { name: '10. 💚 Verde Fresh — Estilo WhatsApp / Natural', headerBg: '#075E54', primaryColor: '#128C7E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#BBF7D0', priceColor: '#0F172A', stripeColor: '#DCFCE7', pageBg: '#F0FDF4', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#DCFCE7', hsDelivBg: '#DCFCE7', hsDelivText: '#14532D' },
-      { name: '11. 🖤 Preto & Dourado Luxo — Estilo Boutique Premium', headerBg: '#0F172A', primaryColor: '#1E293B', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#CBD5E1', priceColor: '#0F172A', stripeColor: '#FDE68A', pageBg: '#F8FAFC', waBg: '#FFFFFF', hsNameColor: '#F8FAFC', hsSubColor: '#CBD5E1', hsDelivBg: '#FDE68A', hsDelivText: '#0F172A' },
-      { name: '12. 💗 Rosa Boutique — Estilo Pet Spa & Estética', headerBg: '#BE185D', primaryColor: '#DB2777', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#FBCFE8', priceColor: '#831843', stripeColor: '#FCE7F3', pageBg: '#FFF1F2', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FCE7F3', hsDelivBg: '#FCE7F3', hsDelivText: '#831843' },
-      { name: '13. 🍷 Vinho & Creme — Estilo Empório Clássico', headerBg: '#881337', primaryColor: '#9F1239', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#FECDD3', priceColor: '#4C0519', stripeColor: '#FFE4E6', pageBg: '#FFF5F5', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FFE4E6', hsDelivBg: '#FFE4E6', hsDelivText: '#881337' },
-      { name: '14. 🌊 Azul Oceano — Estilo Clínica Vet & Banho', headerBg: '#0369A1', primaryColor: '#0284C7', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#BAE6FD', priceColor: '#0C4A6E', stripeColor: '#E0F2FE', pageBg: '#F0F9FF', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E0F2FE', hsDelivBg: '#E0F2FE', hsDelivText: '#0C4A6E' },
-      { name: '15. 🌾 Verde Agro & Campo — Estilo Casa de Ração', headerBg: '#15803D', primaryColor: '#16A34A', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#BBF7D0', priceColor: '#14532D', stripeColor: '#FEF08A', pageBg: '#F7FEE7', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#DCFCE7', hsDelivBg: '#FEF08A', hsDelivText: '#14532D' }
+      { name: '1. 🏢 Azul Profissional (padrão)', headerBg: '#1E3A5F', primaryColor: '#1E3A5F', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#566B87', priceColor: '#0F172A', stripeColor: '#FEF08A', pageBg: '#F4F7FA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E2E8F0', hsDelivBg: '#FEF08A', hsDelivText: '#0F172A' },
+      { name: '2. 🐾 Turquesa & Amarelo', headerBg: '#2EB4C7', primaryColor: '#2EB4C7', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#62C7D5', priceColor: '#176E7B', stripeColor: '#FCD40F', pageBg: '#F4F9FA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#ECFEFF', hsDelivBg: '#FCD40F', hsDelivText: '#0F172A' },
+      { name: '3. 🦊 Laranja Vibrante', headerBg: '#EA580C', primaryColor: '#EA580C', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#FDBA74', priceColor: '#1E293B', stripeColor: '#FBCF1E', pageBg: '#FFFBF5', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FFEDD5', hsDelivBg: '#FEF3C7', hsDelivText: '#7C2D12' },
+      { name: '4. 🍔 Vermelho Clássico', headerBg: '#EA1D2C', primaryColor: '#EA1D2C', accentColor: '#EA1D2C', fireBg: '#FFFFFF', cardBorder: '#EF5661', priceColor: '#1E293B', stripeColor: '#F72121', pageBg: '#F9FAFB', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FEE2E2', hsDelivBg: '#FEE2E2', hsDelivText: '#991B1B' },
+      { name: '5. 🛒 Amarelo & Azul', headerBg: '#FFE600', primaryColor: '#2D3277', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#626599', priceColor: '#1E293B', stripeColor: '#2D3277', pageBg: '#F5F5F5', waBg: '#FFFFFF', hsNameColor: '#1E293B', hsSubColor: '#334155', hsDelivBg: '#2D3277', hsDelivText: '#FFFFFF' },
+      { name: '6. 💜 Roxo Moderno', headerBg: '#820AD1', primaryColor: '#820AD1', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#A147DC', priceColor: '#1E293B', stripeColor: '#871AFF', pageBg: '#FAF5FF', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#F3E8FF', hsDelivBg: '#F3E8FF', hsDelivText: '#581C87' },
+      { name: '7. 🛍️ Azul Varejo', headerBg: '#0086FF', primaryColor: '#0086FF', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#40A4FF', priceColor: '#0F172A', stripeColor: '#207DF9', pageBg: '#F8FAFC', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E0F2FE', hsDelivBg: '#DBEAFE', hsDelivText: '#1E3A8A' },
+      { name: '8. 📦 Marinho & Âmbar', headerBg: '#131921', primaryColor: '#232F3E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#5A636E', priceColor: '#0F172A', stripeColor: '#FF9900', pageBg: '#F3F4F6', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#CBD5E1', hsDelivBg: '#FF9900', hsDelivText: '#0F172A' },
+      { name: '9. 🌿 Verde Esmeralda', headerBg: '#0F766E', primaryColor: '#0F766E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#4B9892', priceColor: '#134E4A', stripeColor: '#2AEEC5', pageBg: '#F0FDFA', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#CCFBF1', hsDelivBg: '#CCFBF1', hsDelivText: '#115E59' },
+      { name: '10. 💚 Verde Natural', headerBg: '#075E54', primaryColor: '#128C7E', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#4DA99E', priceColor: '#0F172A', stripeColor: '#2CED6E', pageBg: '#F0FDF4', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#DCFCE7', hsDelivBg: '#DCFCE7', hsDelivText: '#14532D' },
+      { name: '11. 🖤 Preto & Dourado', headerBg: '#0B0B0F', primaryColor: '#111827', accentColor: '#B8860B', fireBg: '#FFFFFF', cardBorder: '#D4AF37', priceColor: '#111827', stripeColor: '#D4AF37', pageBg: '#FAF7EF', waBg: '#D4AF37', hsNameColor: '#F8FAFC', hsSubColor: '#CBD5E1', hsDelivBg: '#D4AF37', hsDelivText: '#0B0B0F' },
+      { name: '12. 💗 Rosa Boutique', headerBg: '#BE185D', primaryColor: '#DB2777', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#E45D99', priceColor: '#831843', stripeColor: '#E63399', pageBg: '#FFF1F2', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FCE7F3', hsDelivBg: '#FCE7F3', hsDelivText: '#831843' },
+      { name: '13. 🍷 Vinho & Creme', headerBg: '#881337', primaryColor: '#9F1239', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#B74D6A', priceColor: '#4C0519', stripeColor: '#FF1A2A', pageBg: '#FFF5F5', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#FFE4E6', hsDelivBg: '#FFE4E6', hsDelivText: '#881337' },
+      { name: '14. 🌊 Azul Oceano', headerBg: '#0369A1', primaryColor: '#0284C7', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#41A3D5', priceColor: '#0C4A6E', stripeColor: '#21A2F8', pageBg: '#F0F9FF', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#E0F2FE', hsDelivBg: '#E0F2FE', hsDelivText: '#0C4A6E' },
+      { name: '15. 🌾 Verde Campo', headerBg: '#15803D', primaryColor: '#16A34A', accentColor: '#DC2626', fireBg: '#FFFFFF', cardBorder: '#50BA77', priceColor: '#14532D', stripeColor: '#FEF08A', pageBg: '#F7FEE7', waBg: '#FFFFFF', hsNameColor: '#FFFFFF', hsSubColor: '#DCFCE7', hsDelivBg: '#FEF08A', hsDelivText: '#14532D' }
     ];
     let activeBasePresetIdx = 0;
     let selectedVisualTarget = 'cardBorder';
@@ -3233,7 +3234,7 @@
       root.style.setProperty('--brand-card-border', s.cardBorder || s.primaryColor || '#24B7C5');
       root.style.setProperty('--brand-price-color', s.priceColor || '#1A8E99');
       root.style.setProperty('--brand-page-bg', s.pageBg || '#F4F9FA');
-      root.style.setProperty('--brand-fire-bg', s.fireBg || '#FFFFFF');
+      root.style.setProperty('--brand-fire-bg', '#FFFFFF');
       const waBg = s.waBg || '#FFFFFF';
       root.style.setProperty('--brand-wa-bg', waBg);
       root.style.setProperty('--brand-wa-text', getContrastHex(waBg, '#075E54', '#FFFFFF'));
@@ -3265,8 +3266,8 @@
       setStyle('mgr-mini-badge2', 'backgroundColor', s.accentColor || '#E94793');
       setStyle('mgr-mini-price2', 'color', s.accentColor || '#E94793');
       setStyle('mgr-mini-btn2', 'backgroundColor', s.accentColor || '#E94793');
-      setStyle('mgr-mini-fire1', 'backgroundColor', s.fireBg || '#FFFFFF');
-      setStyle('mgr-mini-fire2', 'backgroundColor', s.fireBg || '#FFFFFF');
+      setStyle('mgr-mini-fire1', 'backgroundColor', '#FFFFFF');
+      setStyle('mgr-mini-fire2', 'backgroundColor', '#FFFFFF');
       const nEl = document.getElementById('mgr-mini-name');
       const sEl = document.getElementById('mgr-mini-sub');
       const aEl = document.getElementById('mgr-mini-addr');
@@ -3464,25 +3465,31 @@
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 48; canvas.height = 48;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 48, 48);
-          const data = ctx.getImageData(0, 0, 48, 48).data;
-          const buckets = {};
+          const N = 140, k = Math.min(N / img.width, N / img.height, 1);
+          const w = Math.max(1, Math.round(img.width * k)), hh = Math.max(1, Math.round(img.height * k));
+          const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = hh;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0, w, hh);
+          const data = ctx.getImageData(0, 0, w, hh).data;
+          const grupos = {};
           for (let i = 0; i < data.length; i += 4) {
-            const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
-            if (a < 180) continue;
-            const max = Math.max(r, g, b), min = Math.min(r, g, b);
-            const sat = max === 0 ? 0 : (max - min) / max;
-            if (max > 238 && min > 220) continue;
-            if (max < 28) continue;
-            const key = `${Math.round(r/24)*24},${Math.round(g/24)*24},${Math.round(b/24)*24}`;
-            buckets[key] = (buckets[key] || 0) + (sat > 0.25 ? 3 : 1);
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if (a < 230) continue;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b), sat = max === 0 ? 0 : (max - min) / max;
+            if (min > 215) continue;              /* branco e quase branco */
+            if (max < 30) continue;               /* preto */
+            if (sat < 0.22) continue;             /* cinzas e bordas misturadas */
+            const key = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4);
+            const q = grupos[key] || (grupos[key] = { n: 0, r: 0, g: 0, b: 0, s: 0 });
+            q.n++; q.r += r; q.g += g; q.b += b; q.s += sat;
           }
-          const sorted = Object.entries(buckets).sort((a, b) => b[1] - a[1]);
-          const toHex = (k) => '#' + k.split(',').map(n => Math.min(255, Number(n)).toString(16).padStart(2, '0')).join('');
-          onDone(sorted[0] ? toHex(sorted[0][0]) : '#1E3A5F');
+          const lista = Object.values(grupos);
+          if (!lista.length) { onDone('#1E3A5F'); return; }
+          lista.sort((x, y) => (y.n * (0.5 + y.s / y.n)) - (x.n * (0.5 + x.s / x.n)));
+          const m = lista[0];
+          const hx = v => Math.round(v / m.n).toString(16).padStart(2, '0');
+          onDone(('#' + hx(m.r) + hx(m.g) + hx(m.b)).toUpperCase());
         } catch (e) {
           showToast('⚠️ Não foi possível ler a logo por link externo — use "📤 Subir Logo e Extrair".');
         }
@@ -3492,7 +3499,7 @@
     }
 
     function extractThemeFromCurrentLogo() {
-      const url = (document.getElementById('config-logo-url')?.value || storeConfig.logo || '').trim();
+      const url = (document.getElementById('config-store-logo')?.value || storeConfig.logo || '').trim();
       if (!url) { showToast('⚠️ Cadastre uma logo primeiro ou clique em "📤 Subir Logo e Extrair".'); return; }
       extractDominantColorFromImageSrc(url, applyExtractedLogoPalette);
     }
@@ -3573,7 +3580,8 @@
         stripeColor: visualPaletteState.stripeColor,
         pageBg: visualPaletteState.pageBg,
         hiddenBrands: getHiddenClientBrands(),
-        instagram: gInstaUser(document.getElementById('config-instagram')?.value || '')
+        instagram: gInstaUser(document.getElementById('config-instagram')?.value || ''),
+        instagramShow: document.getElementById('config-instagram-show') ? document.getElementById('config-instagram-show').checked : true
       };
     }
 
@@ -3745,6 +3753,7 @@
 
       document.getElementById('config-whatsapp').value = storeConfig.whatsapp;
       if (document.getElementById('config-instagram')) document.getElementById('config-instagram').value = (storeConfig.headerStyles && storeConfig.headerStyles.instagram) ? '@' + storeConfig.headerStyles.instagram : '';
+      if (document.getElementById('config-instagram-show')) document.getElementById('config-instagram-show').checked = !(storeConfig.headerStyles && storeConfig.headerStyles.instagramShow === false);
       gInstaFooter();
       document.getElementById('config-store-name-input').value = storeConfig.name;
       document.getElementById('config-store-subtitle-input').value = storeConfig.subtitle || "";
@@ -3779,7 +3788,7 @@
       const a = document.getElementById('footer-insta');
       if (!a) return;
       const u = gInstaUser(storeConfig.headerStyles && storeConfig.headerStyles.instagram);
-      if (!u) { a.style.display = 'none'; return; }
+      if (!u || (storeConfig.headerStyles && storeConfig.headerStyles.instagramShow === false)) { a.style.display = 'none'; return; }
       a.href = 'https://www.instagram.com/' + u + '/';
       a.title = 'Abrir @' + u + ' no Instagram';
       a.textContent = '📸 Siga @' + u + ' no Instagram e fique por dentro';
@@ -3805,7 +3814,7 @@
       storeConfig.logo = customLogo || getDefaultStoreLogo();
       const ok = await saveStoreMetaToCloud();
       if (ok) {
-        let syncedCount = 0;
+        let syncedCount = 0, syncFail = false;
         const syncBranches = !!document.getElementById('config-sync-all-branches')?.checked;
         if (syncBranches && sb && currentStoreOwnerId && storeSlug !== 'teste') {
           try {
@@ -3816,20 +3825,21 @@
                 logo_zoom: storeConfig.logoZoom || 100,
                 primary_color: storeConfig.primaryColor,
                 accent_color: storeConfig.accentColor,
-                header_styles: storeConfig.headerStyles
+                header_styles: (() => { const c = Object.assign({}, storeConfig.headerStyles || {}); delete c.hiddenBrands; return c; })()
               })
               .eq('owner_id', currentStoreOwnerId)
               .neq('id', currentStoreId)
               .not('slug', 'like', 'teste%')
               .select('id');
             if (!syncErr && Array.isArray(syncedRows)) syncedCount = syncedRows.length;
-          } catch (e) {}
+            else if (syncErr) syncFail = true;
+          } catch (e) { syncFail = true; }
         }
         renderStoreConfig();
         renderCategoryPills();
         renderBrandPills();
         filterProducts();
-        showToast(syncedCount > 0 ? `✅ Salvo! Logo e cores sincronizados em +${syncedCount} filial(is).` : "✅ Dados da loja salvos na nuvem!");
+        showToast(syncFail ? "✅ Loja salva. ⚠️ Mas não deu para copiar para as outras lojas: tente de novo." : (syncedCount > 0 ? `✅ Salvo! Copiado para +${syncedCount} loja(s).` : "✅ Dados da loja salvos!"));
       }
     }
 
@@ -4728,7 +4738,7 @@
         if (qty === 0) {
           actionArea = `
             <button onclick="addToCart(${p.id})" style="${flashItem ? getFlashBadgeStyle().btnInlineStyle : ''}" class="w-full ${flashItem ? 'shadow-md font-extrabold' : (isPromoNow ? 'bg-brand-accent text-white shadow-md font-extrabold' : 'bg-brand-primary text-white shadow font-bold')} hover:opacity-90 active:scale-95 py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-              ${flashItem ? '<span>⚡</span>' : (isPromoNow ? `<span style="background-color: var(--brand-fire-bg);" class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px] leading-none shadow-sm">🔥</span>` : '<span>🛒</span>')} <span>${isPromoNow ? 'Aproveitar' : 'Adicionar'}</span>
+              ${flashItem ? '<span>⚡</span>' : (isPromoNow ? `<span style="background-color: var(--brand-fire-bg);" class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px] leading-none shadow-sm">🔥</span>` : '<span class="pv-cart-ico">🛒</span>')} <span>${isPromoNow ? 'Aproveitar' : 'Adicionar'}</span>
             </button>
           `;
         } else {
@@ -4751,7 +4761,7 @@
                     ? `<span class="absolute top-1.5 left-1.5 z-10 bg-brand-accent text-white text-[9px] font-black pl-0.5 pr-2 py-0.5 rounded-lg shadow inline-flex items-center gap-1"><span style="background-color: var(--brand-fire-bg);" class="rounded-full w-4 h-4 inline-flex items-center justify-center text-[10px] leading-none shadow-sm">🔥</span><span>PROMOÇÃO</span></span>`
                     : (hasPickup ? `<span class="absolute top-1.5 left-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow">🏪 RETIRADA NA LOJA</span>` : ''))}
                 ${hasWholesale ? (() => { const mixQ = p.wholesaleGroup ? Math.max(qty, getWholesaleGroupCartQty(p.wholesaleGroup)) : qty; const whOn = mixQ >= p.wholesaleQty; return `<span class="absolute bottom-1.5 left-1.5 z-10 ${whOn ? 'bg-emerald-600' : 'bg-amber-500'} text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow">${whOn ? `✅ ${mixQ} UN ${p.wholesaleGroup ? 'MIX ' : ''}ATACADO` : (p.wholesaleGroup ? `🎨 MIX LEVE ${p.wholesaleQty}` : `📦 LEVE ${p.wholesaleQty}`)}</span>`; })() : ''}
-                ${pctOff >= 1 ? `<span class="absolute bottom-1.5 right-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow">-${pctOff}% OFF</span>` : ''}
+                ${pctOff >= 1 ? `<span class="pv-off absolute bottom-1.5 right-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow">-${pctOff}% OFF</span>` : ''}
                 <img src="${imgSrc}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;" class="w-full h-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-125">
               </div>
               <div class="flex items-center gap-1 mb-1 flex-wrap">
@@ -4768,7 +4778,7 @@
                   <div class="text-[10px] text-slate-400 line-through font-bold">De R$ ${p.price.toFixed(2).replace('.', ',')}</div>
                   <div class="flex items-center justify-between gap-1 flex-wrap">
                     <span style="color: var(--brand-accent-dark);" class="text-base font-black leading-tight">${flashItem ? '⚡ ' : ''}Por R$ ${activePromoVal.toFixed(2).replace('.', ',')}</span>
-                    ${diffReais >= 1 ? `<span class="text-[9px] font-black text-emerald-800 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded-md">-R$ ${diffReais}</span>` : ''}
+                    ${diffReais >= 1 ? `<span class="pv-save text-[9px] font-black text-emerald-800 bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded-md">-R$ ${diffReais}</span>` : ''}
                   </div>
                   ${countdownBlock}
                 </button>
@@ -5112,7 +5122,7 @@
         </div>
         <div class="space-y-2 mb-4">${itemsHtml}</div>
         ${!isPickupMode && storeConfig.deliveryInfo && storeConfig.deliveryInfo.trim() ? `<div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-3 py-2 mb-3 text-[11px] font-bold">🛵 ${storeConfig.deliveryInfo.trim()}</div>` : ''}
-        <div class="bg-[#E8F8FA] p-3 rounded-2xl border border-[#B5E8EF] mb-4">
+        <div class="pv-total bg-[#E8F8FA] p-3 rounded-2xl border border-[#B5E8EF] mb-4">
           <div class="flex justify-between items-center text-sm font-black text-[#176E7B]">
             <span>Subtotal (${isPickupMode ? 'Retirada' : 'Entrega'}):</span>
             <span>R$ ${subtotal.toFixed(2).replace('.', ',')}</span>
@@ -10818,16 +10828,16 @@
   <div id="floating-cart-bar" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-md">
     <button type="button" onclick="openCartModal()" class="w-full bg-slate-950 hover:bg-slate-900 text-white rounded-2xl px-3.5 py-2.5 shadow-2xl border border-white/15 flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span style="background-color: var(--brand-primary);" class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl text-white text-base font-black shrink-0">
+        <span style="background-color: var(--brand-primary);" class="pv-hcart relative inline-flex items-center justify-center w-9 h-9 rounded-xl text-white text-base font-black shrink-0">
           🛒
-          <span id="fc-badge" class="absolute -top-1.5 -right-1.5 bg-[#FCD40F] text-slate-950 text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow">0</span>
+          <span id="fc-badge" class="pv-detail absolute -top-1.5 -right-1.5 bg-[#FCD40F] text-slate-950 text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow">0</span>
         </span>
         <div class="text-left min-w-0">
           <div id="fc-sub" class="text-[10px] font-bold text-slate-300 leading-tight truncate">0 itens no carrinho</div>
           <div id="fc-total" class="text-sm sm:text-base font-black text-white leading-tight">R$ 0,00</div>
         </div>
       </div>
-      <span class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] shrink-0">Ver Carrinho →</span>
+      <span class="pv-detail px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] shrink-0">Ver Carrinho →</span>
     </button>
   </div>
 
@@ -10859,7 +10869,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="closeClientMixModal()" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs">Continuar comprando</button>
-          <button type="button" onclick="closeClientMixModal(); openCartModal();" class="py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow">🛒 Ir p/ Carrinho</button>
+          <button type="button" onclick="closeClientMixModal(); openCartModal();" class="py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow inline-flex items-center justify-center gap-1.5"><span class="pv-cart-ico">🛒</span> Ir p/ Carrinho</button>
         </div>
       </div>
     </div>
@@ -13034,6 +13044,218 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
   tudo();
   document.addEventListener('DOMContentLoaded', tudo);
   new MutationObserver(tudo).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<style id="s1v2-css">
+#mgr-sec-body-1 .s1-blk{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:12px}
+#mgr-sec-body-1 .s1-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+#mgr-sec-body-1 .s1-h b{font-size:13px;font-weight:900;color:#0f172a}
+#mgr-sec-body-1 .s1-h small{font-size:11px;font-weight:600;color:#64748b}
+#mgr-sec-body-1 .s1-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+#mgr-sec-body-1 .s1-g2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+#mgr-sec-body-1 .s1-rows{display:grid;gap:10px;margin-top:10px}
+#mgr-sec-body-1 .s1-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px}
+#mgr-sec-body-1 .s1-row-f{flex:1 1 320px;min-width:0}
+#mgr-sec-body-1 .s1-row-c{display:flex;align-items:center;gap:12px;padding-bottom:7px;white-space:nowrap}
+#mgr-sec-body-1 .s1-row-c small{font-size:10px;font-weight:800;color:#64748b}
+#mgr-sec-body-1 details.s1-adv{border:1.5px dashed #cbd5e1;border-radius:14px;padding:8px 10px;margin-top:10px}
+#mgr-sec-body-1 details.s1-adv summary{cursor:pointer;font-size:12px;font-weight:900;color:#334155}
+#mgr-sec-body-1 .s1-foot{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(248,250,252,.97);border:1.5px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin-top:4px;box-shadow:0 -6px 16px rgba(15,23,42,.06)}
+#s1-dirty{display:none;font-size:11px;font-weight:900;color:#b45309;background:#fef3c7;border-radius:999px;padding:3px 10px}
+#s1-dirty.on{display:inline-block}
+#s1-ask{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#s1-ask .bx{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;font-family:system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#s1-ask h4{margin:0 0 6px;font-size:16px;font-weight:900;color:#0f172a}#s1-ask p{margin:0 0 14px;font-size:13px;color:#475569}
+#s1-ask button{display:block;width:100%;margin-top:8px;border-radius:12px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#334155}
+#s1-ask button.s{background:#0f766e;border-color:#0f766e;color:#fff}#s1-ask button.d{color:#be123c;border-color:#fda4af}
+.s1-pause{display:flex;align-items:flex-start;gap:8px;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:14px;padding:9px 11px;margin-bottom:10px}
+</style>
+<script id="s1v2-js">
+/* s1v2: seção 1 "Minha loja" reorganizada (mesmos campos, só mudam de lugar) */
+(function(){
+  const $ = id => document.getElementById(id);
+  const wrap = id => $(id) && $(id).parentElement;
+  function el(html){ const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+  function montar(){
+    const body = $('mgr-sec-body-1');
+    if (!body || body.dataset.s1v2) return;
+    body.dataset.s1v2 = '1';
+    const t = document.querySelector('#mgr-sec-1 > button > span:first-child'); if (t) t.textContent = '1. Minha loja';
+    const velhoGrid = $('config-whatsapp').closest('.grid');
+    const cores = $('saas-palette-preset-select').closest('.sm\\:col-span-2');
+    const logo = $('config-store-logo').closest('.mb-3');
+    const pausa = $('config-auto-pause-zero').closest('.mb-3');
+    const rodape = $('config-sync-all-branches').closest('.pt-2');
+    const ocultos = $('config-primary-color').closest('.hidden');
+
+    /* bloco 1: dados da loja */
+    const b1 = el('<div class="s1-blk"><div class="s1-h"><b>🏪 Dados da loja</b><small>o que aparece no topo da vitrine</small></div><div class="s1-g s1-g2"></div><div class="s1-rows"></div></div>');
+    const b2 = el('<div class="s1-blk"><div class="s1-h"><b>📞 Contato e pagamento</b><small>para onde vão os pedidos</small></div><div class="s1-g"></div></div>');
+    const b3 = el('<div class="s1-blk"><div class="s1-h"><b>🎨 Aparência da vitrine</b><small>logo e cores</small></div></div>');
+    body.insertBefore(b1, velhoGrid); body.insertBefore(b2, velhoGrid); body.insertBefore(b3, velhoGrid);
+    const g1 = b1.querySelector('.s1-g');
+    ['config-store-name-input', 'config-store-subtitle-input'].forEach(id => g1.appendChild(wrap(id).closest('.grid > div') || wrap(id)));
+    const rows = b1.querySelector('.s1-rows');
+    [['config-store-address-input', 'hs-show-addr-top', 'hs-show-addr-footer'], ['config-opening-hours', 'hs-show-hours-top', 'hs-show-hours-footer'], ['config-delivery-info', 'hs-show-delivery-top', 'hs-show-delivery-footer']].forEach(([inp, a, b]) => {
+      const campo = wrap(inp).closest('.grid > div') || wrap(inp);
+      const la = $(a).closest('label'), lb = $(b).closest('label'), velho = la.parentElement;
+      const row = el('<div class="s1-row"><div class="s1-row-f"></div><div class="s1-row-c"><small>Mostrar:</small></div></div>');
+      rows.appendChild(row);
+      row.firstElementChild.appendChild(campo);
+      la.querySelector('span').textContent = 'No topo'; lb.querySelector('span').textContent = 'No rodapé';
+      row.lastElementChild.appendChild(la); row.lastElementChild.appendChild(lb);
+      if (velho && !velho.children.length) velho.remove();
+    });
+    /* bloco 2: contato e pagamento */
+    const g2 = b2.querySelector('.s1-g');
+    g2.appendChild(wrap('config-whatsapp'));
+    if ($('config-instagram')) g2.appendChild($('config-instagram').closest('.grid > div') || wrap('config-instagram'));
+    const px = wrap('config-pix-key'); px.classList.remove('sm:col-span-2'); g2.appendChild(px);
+    /* bloco 3: aparência */
+    logo.classList.remove('mb-3'); logo.style.marginBottom = '10px'; b3.appendChild(logo);
+    const preset = $('saas-palette-preset-select').closest('.rounded-2xl');
+    const extr = document.querySelector('button[onclick="extractThemeFromCurrentLogo()"]').closest('.rounded-2xl');
+    const prev = $('mgr-live-mini-page').parentElement;
+    const pers = $('visual-item-select').closest('.rounded-2xl');
+    const reset = document.querySelector('button[onclick="confirmResetAllTheme()"]');
+    const sober = $('gestor-sober-theme-select').closest('.rounded-2xl');
+    const lab = preset.querySelector('label'); if (lab) lab.textContent = '15 combinações prontas (1 clique)';
+    const ex = extr.querySelector('.text-\\[11px\\]'); if (ex) ex.textContent = '✨ Usar as cores da logo';
+    const pt = pers.querySelector('span.text-\\[11px\\]'); if (pt) pt.textContent = '🎛️ Escolher a cor de cada parte';
+    [preset, extr, prev].forEach(x => { x.style.marginTop = '10px'; b3.appendChild(x); });
+    const adv = el('<details class="s1-adv"><summary>⚙️ Avançado: escolher a cor de cada parte</summary><div style="margin-top:8px;display:grid;gap:8px"></div></details>');
+    adv.lastElementChild.appendChild(pers);
+    const rr = el('<div style="text-align:right"></div>'); rr.appendChild(reset); adv.lastElementChild.appendChild(rr);
+    b3.appendChild(adv);
+    /* tema do painel: vai para o topo do gestor */
+    const topo = document.querySelector('button[onclick="setAllManagerSections(false)"]');
+    if (topo) {
+      const sel = $('gestor-sober-theme-select');
+      const w = el('<label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600" title="Cor de fundo do painel do gestor (não muda a vitrine)">🖌️ Painel:</label>');
+      sel.classList.add('text-[11px]'); sel.style.padding = '3px 6px'; w.appendChild(sel); topo.parentElement.insertBefore(w, topo);
+    }
+    sober.remove();
+    /* pausar com estoque zero: vai para o painel de produtos */
+    const s4 = $('mgr-sec-body-4');
+    if (s4) {
+      const cb = $('config-auto-pause-zero');
+      const box = el('<div class="s1-pause"></div>');
+      const lbl = cb.closest('label'); lbl.querySelector('span').innerHTML = '📦 <b>Tirar da vitrine sozinho quando o estoque zerar</b> e voltar quando der entrada <span style="font-weight:500;color:#047857">(vale para todos os produtos da loja · salva na hora)</span>';
+      box.appendChild(lbl); s4.insertBefore(box, s4.firstChild);
+      cb.addEventListener('change', gPauseSave);
+    }
+    pausa.remove();
+    /* monta na ordem */
+    body.appendChild(ocultos);
+    cores.remove(); velhoGrid.remove();
+    rodape.className = 's1-foot';
+    const sync = $('config-sync-all-branches'); sync.checked = false;
+    const ss = sync.closest('label').querySelector('span'); if (ss) ss.textContent = '🏢 Copiar logo, cores e Instagram para as minhas outras lojas';
+    const salvar = rodape.querySelector('button[onclick="saveStoreConfig()"]');
+    if (salvar) { salvar.textContent = '💾 Salvar minha loja'; salvar.insertAdjacentHTML('beforebegin', '<span id="s1-dirty">● Você mudou algo e ainda não salvou</span>'); }
+    body.appendChild(rodape);
+    marcar();
+  }
+  /* ---- aviso de "mudou e não salvou" ---- */
+  let base = null;
+  function sig(){
+    const o = {};
+    document.querySelectorAll('#mgr-sec-body-1 input, #mgr-sec-body-1 select, #mgr-sec-body-1 textarea').forEach(e => {
+      if (!e.id || e.type === 'file' || /sync-all|visual-item-select|saas-palette/.test(e.id)) return;
+      o[e.id] = (e.type === 'checkbox') ? (e.checked ? 1 : 0) : e.value;
+    });
+    try { o.__cores = JSON.stringify(visualPaletteState); } catch (_) {}
+    return JSON.stringify(o);
+  }
+  function marcar(){ base = sig(); att(); }
+  function mudou(){ return base !== null && sig() !== base; }
+  function att(){ const d = $('s1-dirty'); if (d) d.classList.toggle('on', mudou()); }
+  document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#mgr-sec-body-1')) setTimeout(att, 0); });
+  document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#mgr-sec-body-1')) setTimeout(att, 0); });
+  const oVars = window.applyExtendedThemeVars;
+  window.applyExtendedThemeVars = function(){ const r = oVars.apply(this, arguments); setTimeout(att, 0); return r; };
+  const oRender = window.renderStoreConfig;
+  window.renderStoreConfig = function(){ const r = oRender.apply(this, arguments); try { montar(); } catch (e) { console.warn('[s1v2]', e); } setTimeout(marcar, 0); return r; };
+  function perguntar(){
+    return new Promise(res => {
+      const d = el('<div id="s1-ask"><div class="bx"><h4>✏️ Você mudou algo na loja</h4><p>Quer salvar antes de fechar?</p><button type="button" class="s" data-a="save">💾 Salvar</button><button type="button" class="d" data-a="skip">Fechar sem salvar</button><button type="button" data-a="stay">Continuar editando</button></div></div>');
+      const fim = a => { d.remove(); res(a); };
+      d.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) fim(b.dataset.a); else if (e.target === d) fim('stay'); });
+      document.body.appendChild(d);
+    });
+  }
+  const oSec = window.renderManagerSectionState;
+  window.renderManagerSectionState = function(n){
+    const corpo = $('mgr-sec-body-1');
+    if (n === 1 && !managerSectionState[1] && corpo && !corpo.classList.contains('hidden') && mudou()) {
+      managerSectionState[1] = true;
+      perguntar().then(async a => {
+        if (a === 'stay') return;
+        if (a === 'save') { await window.saveStoreConfig(); if (mudou()) return; }
+        else { renderStoreConfig(); }
+        managerSectionState[1] = false; oSec(1);
+      });
+      return oSec(1);
+    }
+    return oSec.apply(this, arguments);
+  };
+  try { montar(); setTimeout(marcar, 0); } catch (e) { console.warn('[s1v2]', e); }
+  window.addEventListener('beforeunload', e => { if (mudou()) { e.preventDefault(); e.returnValue = ''; } });
+  /* ---- Salvar: WhatsApp obrigatório e sem clique duplo ---- */
+  const oSave = window.saveStoreConfig;
+  let ocupado = false;
+  window.saveStoreConfig = async function(){
+    if (ocupado) return;
+    const w = $('config-whatsapp'), n = String(w && w.value || '').replace(/\D/g, '');
+    if (n.length < 10 || /^(55)?11999999999$/.test(n)) { showToast('⚠️ Coloque o WhatsApp da loja com DDD. É para ele que vão os pedidos.'); w && w.focus(); return; }
+    ocupado = true;
+    try { return await oSave.apply(this, arguments); } finally { ocupado = false; }
+  };
+  /* ---- pausar com estoque zero: salva na hora ---- */
+  async function gPauseSave(){
+    const cb = $('config-auto-pause-zero'); const antes = !!storeConfig.autoPauseZeroStock;
+    storeConfig.autoPauseZeroStock = !!cb.checked;
+    const ok = await saveStoreMetaToCloud();
+    if (!ok) { storeConfig.autoPauseZeroStock = antes; cb.checked = antes; showToast('⚠️ Não deu para salvar. Tente de novo.'); return; }
+    showToast(cb.checked ? '✅ Ligado: produto com estoque 0 sai da vitrine sozinho' : '⏹️ Desligado: produto com estoque 0 continua na vitrine');
+    marcar();
+  }
+})();
+</script>
+<style id="tema-v1">
+/* tema-v1: a vitrine toda segue as cores da loja */
+.pv-detail{background:var(--brand-detail,#FCD40F)!important;color:var(--brand-detail-text,#0F172A)!important}
+.pv-off{background:var(--brand-accent,#DC2626)!important;color:#fff!important}
+.pv-save{background:var(--brand-accent-soft,#FEE2E2)!important;color:var(--brand-accent-dark,#991B1B)!important;border-color:var(--brand-accent-border,#FECACA)!important}
+.pv-total{background:var(--brand-primary-soft,#F1F5F9)!important;border-color:var(--brand-primary-border,#CBD5E1)!important}
+.pv-total>div{color:var(--brand-primary-dark,#0F172A)!important}
+.pv-cart-ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#fff;font-size:11px;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.18);flex:none}
+.pv-hcart{background:#fff!important;color:var(--brand-hcart-icon,#0F172A)!important;box-shadow:0 2px 6px rgba(0,0,0,.18)!important}
+.pv-cart-ico-lg{width:28px;height:28px;font-size:15px}
+#floating-cart-bar>button{background:var(--brand-header-bg,#0F172A)!important;color:var(--brand-header-text,#fff)!important;border-color:var(--brand-detail,#FCD40F)!important}
+#fc-sub{color:var(--brand-header-text,#fff)!important;opacity:.8}
+#fc-total{color:var(--brand-header-text,#fff)!important}
+body>footer.sticky{background:var(--brand-header-bg,#fff)!important;border-top:3px solid var(--brand-detail,#E2E8F0)!important}
+body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:var(--brand-header-text,#0F172A)!important}
+body>footer.sticky #footer-insta{background:transparent!important;border-color:var(--brand-detail,#d62976)!important;color:var(--brand-header-text,#be185d)!important}
+</style>
+<script id="tema-v1-js">
+(function(){
+  const o = window.applyExtendedThemeVars;
+  if (typeof o !== 'function') return;
+  window.applyExtendedThemeVars = function(st){
+    const r = o.apply(this, arguments);
+    try {
+      const s = st || visualPaletteState, root = document.documentElement.style;
+      const hb = s.headerBg || storeConfig.primaryColor || '#24B7C5', det = s.stripeColor || '#FCD40F';
+      root.setProperty('--brand-detail', det);
+      root.setProperty('--brand-detail-text', getContrastHex(det, '#0F172A', '#FFFFFF'));
+      root.setProperty('--brand-header-text', getContrastHex(hb, '#0F172A', '#FFFFFF'));
+      root.setProperty('--brand-hcart-icon', getContrastHex(hb, getComputedStyle(document.documentElement).getPropertyValue('--brand-primary-dark').trim() || '#0F172A', hb));
+    } catch (_) {}
+    return r;
+  };
+  try { applyExtendedThemeVars(); } catch (_) {}
 })();
 </script>
 </body>
