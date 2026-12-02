@@ -41,7 +41,8 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="openNewStoreModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black shadow cursor-pointer">+ Nova Loja</button>
+        <button onclick="admCriarCliente()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black shadow cursor-pointer">🏪 Criar loja de cliente</button>
+        <button onclick="openNewStoreModal()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-black cursor-pointer">+ Loja minha / filial</button>
         <button onclick="loadAllStores()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black cursor-pointer">🔄 Atualizar</button>
         <button onclick="doAdminLogout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer">🚪 Sair</button>
       </div>
@@ -547,7 +548,11 @@
 #adm2-modal .hd{background:#0f172a;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:900}
 #adm2-modal .bd{padding:16px;display:grid;gap:10px}
 #adm2-modal label{font-size:11.5px;font-weight:800;color:#334155;display:grid;gap:4px}
-#adm2-modal input,#adm2-modal select{border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 10px;font-size:13px;font-weight:600}
+:root{color-scheme:light}
+#adm2-modal input,#adm2-modal select{border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 10px;font-size:13px;font-weight:600;background:#fff!important;color:#0f172a!important}
+#adm2-modal input::placeholder,.adm2-info input::placeholder{color:#94a3b8}
+.adm2-info select,.adm2-info input{background:#fff!important;color:#0f172a!important}
+#adm2-modal option,.adm2-info option{background:#fff;color:#0f172a}
 #adm2-modal .nota{font-size:11px;font-weight:600;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;line-height:1.45}
 #adm2-modal .passos{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:#334155}
 #adm2-modal .passos div{display:flex;gap:8px;align-items:center}
@@ -562,20 +567,30 @@
   function situacao(s){
     if (ehTeste(s)) return { k: 'teste', txt: '🧪 Loja de teste', cls: 'adm2-nd' };
     try { if (currentUser && s.owner_id === currentUser.id) return { k: 'minha', txt: '🏠 Loja sua (não paga)', cls: 'adm2-nd' }; } catch (_) {}
-    if (!s.plan_expires_at) return { k: 'sem', txt: '❔ Sem vencimento', cls: 'adm2-nd' };
+    const tipo = s.account_type || (s.plan_expires_at ? 'pagante' : '');
+    if (tipo === 'cortesia') return { k: 'cortesia', tipo, txt: '🎁 Cortesia' + (s.account_note ? ' · ' + String(s.account_note).slice(0, 40) : ''), cls: 'adm2-nd' };
+    const pre = tipo === 'teste' ? '🧪 Teste · ' : tipo === 'pagante' ? '💳 ' : '';
+    if (!s.plan_expires_at) return { k: 'sem', tipo, txt: pre + '❔ Sem vencimento', cls: 'adm2-nd' };
     const fim = new Date(s.plan_expires_at).getTime(), d = Math.ceil((fim - Date.now()) / dia);
     const dt = new Date(fim).toLocaleDateString('pt-BR');
-    if (d > 7) return { k: 'ok', txt: `🟢 Em dia · vence ${dt}`, cls: 'adm2-ok', d };
-    if (d >= 0) return { k: 'vence', txt: `🟡 Vence em ${d} ${d === 1 ? 'dia' : 'dias'} (${dt})`, cls: 'adm2-av', d };
+    if (d > 7) return { k: 'ok', tipo, txt: pre + `🟢 Em dia · vence ${dt}`, cls: 'adm2-ok', d };
+    if (d >= 0) return { k: 'vence', tipo, txt: pre + `🟡 Vence em ${d} ${d === 1 ? 'dia' : 'dias'} (${dt})`, cls: 'adm2-av', d };
     const bloq = CARENCIA + d;
-    return bloq > 0 ? { k: 'vencida', txt: `🔴 Vencida há ${-d} ${-d === 1 ? 'dia' : 'dias'} · bloqueia em ${bloq}`, cls: 'adm2-bad', d }
-                    : { k: 'bloq', txt: `⛔ Bloqueada (vencida há ${-d} dias)`, cls: 'adm2-bad', d };
+    return bloq > 0 ? { k: 'vencida', tipo, txt: pre + `🔴 Vencida há ${-d} ${-d === 1 ? 'dia' : 'dias'} · bloqueia em ${bloq}`, cls: 'adm2-bad', d }
+                    : { k: 'bloq', tipo, txt: pre + `⛔ Bloqueada (vencida há ${-d} dias)`, cls: 'adm2-bad', d };
   }
   window.admSituacao = situacao;
   const rel = ts => { if (!ts) return 'nunca'; const d = Math.floor((Date.now() - new Date(ts).getTime()) / dia); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
-  let resumo = {};
+  let resumo = {}, contas = {};
   async function carregarResumo(){
     try { const { data, error } = await sb.rpc('super_admin_overview'); if (!error && Array.isArray(data)) { resumo = {}; data.forEach(r => resumo[r.store_id] = r); } } catch (_) {}
+    try { const { data, error } = await sb.from('store_accounts').select('store_id,account_type,note'); if (!error && Array.isArray(data)) { contas = {}; data.forEach(r => contas[r.store_id] = r); } } catch (_) {}
+  }
+  const juntarContas = lista => (lista || []).forEach(s => { const c = contas[s.id]; s.account_type = c ? c.account_type : null; s.account_note = c ? c.note : null; });
+  async function salvarConta(id, campos, msg){
+    const { data, error } = await sb.from('store_accounts').upsert(Object.assign({ store_id: id, updated_at: new Date().toISOString() }, campos), { onConflict: 'store_id' }).select('store_id,account_type,note');
+    if (error || !data || !data.length) { showToast('❌ Não salvou: ' + (error ? error.message : 'o banco não deixou')); return false; }
+    contas[id] = data[0]; renderStores(); if (msg) showToast(msg); return true;
   }
   /* ---- salvar conferindo se gravou ---- */
   window.saveStoreUpdate = async function(storeId, patch, successMsg){
@@ -594,20 +609,23 @@
   window.admFiltroVenc = k => { filtroVenc = filtroVenc === k ? '' : k; renderStores(); };
   function kpis(){
     const reais = allStores.filter(s => !ehTeste(s) && situacao(s).k !== 'minha');
-    const c = { pag: 0, vence: 0, vencida: 0, sem: 0 };
-    reais.forEach(s => { const x = situacao(s); if (x.k === 'ok' || x.k === 'vence') c.pag++; if (x.k === 'vence') c.vence++; if (x.k === 'vencida' || x.k === 'bloq') c.vencida++; if (x.k === 'sem') c.sem++; });
+    const c = { pag: 0, teste: 0, vence: 0, vencida: 0, cortesia: 0, sem: 0 };
+    reais.forEach(s => { const x = situacao(s); if (x.tipo === 'pagante' && (x.k === 'ok' || x.k === 'vence')) c.pag++; if (x.tipo === 'teste' && x.k !== 'bloq') c.teste++; if (x.k === 'vence') c.vence++; if (x.k === 'vencida' || x.k === 'bloq') c.vencida++; if (x.k === 'cortesia') c.cortesia++; if (x.k === 'sem') c.sem++; });
     let box = $('adm2-kpis');
     if (!box) { const sec = document.querySelector('main > section'); box = document.createElement('section'); box.id = 'adm2-kpis'; box.className = 'adm2-kpis'; sec.parentNode.insertBefore(box, sec.nextSibling); }
     const k = (id, cor, rot, n, sub) => `<button type="button" class="adm2-k${filtroVenc === id ? ' on' : ''}" style="border-color:${cor}33" onclick="admFiltroVenc('${id}')"><span style="color:${cor}">${rot}</span><b style="color:${cor}">${n}</b><small style="font-size:10.5px;font-weight:700;color:#64748b">${sub}</small></button>`;
-    box.innerHTML = k('pag', '#047857', '💰 Pagantes em dia', c.pag, 'clientes com assinatura válida')
+    box.innerHTML = k('pag', '#047857', '💳 Pagantes em dia', c.pag, 'assinatura válida')
+      + k('teste', '#4f46e5', '🧪 Em teste', c.teste, 'podem virar pagantes')
       + k('vence', '#b45309', '⏰ Vencem em 7 dias', c.vence, 'cobrar esta semana')
       + k('vencida', '#b91c1c', '🔴 Vencidas', c.vencida, `bloqueiam ${CARENCIA} dias após vencer`)
-      + k('sem', '#475569', '❔ Sem vencimento', c.sem, 'defina uma data');
+      + k('cortesia', '#7c3aed', '🎁 Cortesias', c.cortesia, 'não pagam, de propósito')
+      + (c.sem ? k('sem', '#475569', '❔ Sem tipo/vencimento', c.sem, 'defina o tipo') : '');
   }
   const oRender = window.renderStores;
   window.renderStores = function(){
+    juntarContas(allStores);
     const todas = allStores;
-    if (filtroVenc) allStores = todas.filter(s => { const x = situacao(s).k; return filtroVenc === 'pag' ? (x === 'ok' || x === 'vence') : filtroVenc === 'vencida' ? (x === 'vencida' || x === 'bloq') : x === filtroVenc; });
+    if (filtroVenc) allStores = todas.filter(s => { const sx = situacao(s), x = sx.k; return filtroVenc === 'pag' ? (sx.tipo === 'pagante' && (x === 'ok' || x === 'vence')) : filtroVenc === 'teste' ? (sx.tipo === 'teste' && x !== 'bloq') : filtroVenc === 'vencida' ? (x === 'vencida' || x === 'bloq') : x === filtroVenc; });
     try { oRender.apply(this, arguments); } finally { allStores = todas; }
     kpis();
     document.querySelectorAll('#stores-container article, article').forEach(art => {
@@ -617,17 +635,48 @@
       art.dataset.adm2 = '1';
       const x = situacao(s), r = resumo[s.id];
       const info = document.createElement('div'); info.className = 'adm2-info';
-      info.innerHTML = `<span class="adm2-venc ${x.cls}">${x.txt}</span>`
+      const tp = s.account_type || '';
+      const ctlTipo = (x.k === 'teste' || x.k === 'minha') ? '' : `<label style="display:inline-flex;align-items:center;gap:4px">Tipo: <select onchange="admTipo('${s.id}', this.value)" style="border:1.5px solid #cbd5e1;border-radius:9px;padding:2px 6px;font-weight:800;font-size:11.5px"><option value="" ${!tp ? 'selected' : ''}>—</option><option value="teste" ${tp === 'teste' ? 'selected' : ''}>🧪 Teste grátis</option><option value="pagante" ${tp === 'pagante' ? 'selected' : ''}>💳 Pagante</option><option value="cortesia" ${tp === 'cortesia' ? 'selected' : ''}>🎁 Cortesia</option></select></label><input value="${String(s.account_note || '').replace(/"/g, '&quot;')}" placeholder="anotação (ex.: parceiro)" onchange="admNota('${s.id}', this.value)" style="border:1.5px solid #cbd5e1;border-radius:9px;padding:2px 8px;font-size:11.5px;width:170px">`;
+      info.innerHTML = `<span class="adm2-venc ${x.cls}">${x.txt}</span>${ctlTipo}`
         + (r ? `<span>📦 ${r.produtos} produtos</span><span>🛍️ último pedido da vitrine: <b>${rel(r.ultimo_pedido)}</b></span><span>🧾 última venda no caixa: <b>${rel(r.ultima_venda)}</b></span><span>👀 visitas em 7 dias: <b>${r.visitas_7d}</b></span><span>👤 dono entrou: <b>${rel(r.dono_ultimo_login)}</b></span>` : '')
-        + `<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"></span>`;
+        + `<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="adm2-btn" style="background:#eef2ff;color:#3730a3" onclick="admPassarDono('${s.id}')">👤 Passar para o cliente</button></span>`;
       const cab = art.firstElementChild; cab.parentNode.insertBefore(info, cab.nextSibling);
     });
   };
   const oLoad = window.loadAllStores;
   window.loadAllStores = async function(){ await carregarResumo(); return oLoad.apply(this, arguments); };
+  window.admTipo = async function(id, v){
+    const s = allStores.find(x => x.id === id); if (!s) return;
+    if (!(await salvarConta(id, { account_type: v || null }, ''))) return;
+    const patch = {};
+    if (v === 'teste' && !s.plan_expires_at) patch.plan_expires_at = new Date(Date.now() + 30 * dia).toISOString().slice(0, 10) + 'T23:59:59Z';
+    if (v === 'cortesia' && s.plan_expires_at) patch.plan_expires_at = null;
+    const msg = v === 'cortesia' ? `🎁 ${s.name}: cortesia (não vence, não bloqueia)` : v === 'teste' ? `🧪 ${s.name}: teste grátis` : v === 'pagante' ? `💳 ${s.name}: pagante` : `${s.name}: sem tipo`;
+    if (Object.keys(patch).length) await saveStoreUpdate(id, patch, msg); else showToast(msg);
+  };
+  window.admNota = async function(id, v){ const s = allStores.find(x => x.id === id); if (!s) return; await salvarConta(id, { note: String(v || '').trim().slice(0, 120) || null }, `📝 Anotação salva em ${s.name}`); };
   /* ---- janela padrão ---- */
   function janela(titulo, html){ $('adm2-modal') && $('adm2-modal').remove(); const d = document.createElement('div'); d.id = 'adm2-modal'; d.innerHTML = `<div class="bx"><div class="hd"><span>${titulo}</span><button type="button" style="border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:999px;width:30px;height:30px;font-weight:900;cursor:pointer" onclick="document.getElementById('adm2-modal').remove()">✕</button></div><div class="bd">${html}</div></div>`; d.addEventListener('click', e => { if (e.target === d) d.remove(); }); document.body.appendChild(d); return d; }
   const esc2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const BASE_APP = /\/admin\.html/i.test(location.pathname) && /^https:/.test(location.protocol) ? location.href.replace(/admin\.html.*$/i, '') : 'https://appsitediy-cmd.github.io/Multi-lojas-catalogo/';
+  const painelDe = slug => BASE_APP + '?loja=' + slug + '#gestor';
+  /* caixa com a mensagem pronta + botões WhatsApp / copiar (o número é digitado na hora, nada fica guardado) */
+  function caixaWhats(bx, msg, num){
+    const id = 'w' + Math.random().toString(36).slice(2, 7);
+    bx.insertAdjacentHTML('beforeend', `<div class="nota" style="white-space:pre-line;word-break:break-word;color:#0f172a">${esc2(msg)}</div>
+      <label>WhatsApp do cliente (com DDD)<input id="${id}-n" inputmode="tel" placeholder="Ex.: 11 98765-4321 (pode deixar vazio)" value="${esc2(num || '')}"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="${id}-w" class="adm2-btn" style="background:#16a34a;color:#fff;padding:11px">📲 Mandar no WhatsApp</button><button type="button" id="${id}-c" class="adm2-btn" style="background:#e2e8f0;color:#0f172a;padding:11px">📋 Copiar mensagem</button></div>
+      <div class="nota">🔒 O link é pessoal: mande só para o dono da loja, nunca em grupo.</div>`);
+    $(id + '-w').onclick = () => { let n = $(id + '-n').value.replace(/\D/g, ''); if (n.length === 10 || n.length === 11) n = '55' + n; window.open('https://wa.me/' + (n.length >= 12 ? n : '') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener'); };
+    $(id + '-c').onclick = () => { try { navigator.clipboard.writeText(msg); showToast('📋 Mensagem copiada'); } catch (_) { showToast('⚠️ Não deu para copiar'); } };
+  }
+  const msgSenha = (nome, link, painel, novo) => `Olá! ${novo ? 'Sua loja *' + nome + '* no app está pronta 🎉' : 'Aqui está o link para criar uma senha nova da loja *' + nome + '*.'}\n\n1️⃣ Toque no link e crie a sua senha (é só seu, não repasse):\n${link}\n\n2️⃣ Depois, entre sempre pelo seu painel:\n${painel}`;
+  async function robo(body){
+    const { data, error } = await sb.functions.invoke('admin-convidar-lojista', { body });
+    if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (_) {} throw new Error(m); }
+    if (!data || !data.user_id) throw new Error((data && data.error) || 'o robô não respondeu');
+    return data;
+  }
   /* ---- criar loja de cliente ---- */
   window.admCriarCliente = function(){
     const d30 = new Date(Date.now() + 30 * dia), ymd = `${d30.getFullYear()}-${String(d30.getMonth() + 1).padStart(2, '0')}-${String(d30.getDate()).padStart(2, '0')}`;
@@ -637,40 +686,42 @@
       <div id="a2-link" class="nota" style="padding:6px 10px">🔗 O link vai ser: …/?loja=<b>amigofiel</b></div>
       <label>E-mail do dono da loja<input id="a2-email" type="email" placeholder="dono@loja.com.br"></label>
       <label>Plano<select id="a2-plano"><option value="essencial">🛍️ Essencial (vitrine + gestor)</option><option value="balcao_pro" selected>🖥️ Balcão Pro ⭐ (vitrine + caixa)</option><option value="gestao_total">🚀 Gestão Total (tudo)</option></select></label>
-      <label>Vence em<input id="a2-venc" type="date" value="${ymd}"></label>
-      <div class="nota">📧 O cliente recebe um <b>e-mail de convite</b> para criar a senha dele. Você nunca precisa saber a senha.<br>👤 A loja já nasce <b>no nome do cliente</b> (não na sua conta).</div>
-      <button type="button" class="adm2-btn" style="background:#059669;color:#fff;padding:12px;font-size:13.5px" onclick="admCriarClienteOk()">✅ Criar loja e mandar convite</button>`);
+      <label>Tipo de conta<select id="a2-tipo"><option value="teste" selected>🧪 Teste grátis (vence em 30 dias)</option><option value="pagante">💳 Pagante</option><option value="cortesia">🎁 Cortesia (não vence)</option></select></label>
+      <label id="a2-venc-l">Vence em<input id="a2-venc" type="date" value="${ymd}"></label>
+      <div class="nota">📲 No fim, o app te dá um <b>link pessoal</b> para mandar no WhatsApp do cliente. Ele abre, cria a senha dele e já entra. Você nunca precisa saber a senha.<br>👤 A loja já nasce <b>no nome do cliente</b> (não na sua conta).</div>
+      <button type="button" class="adm2-btn" style="background:#059669;color:#fff;padding:12px;font-size:13.5px" onclick="admCriarClienteOk()">✅ Criar loja e gerar o link</button>`);
+    $('a2-tipo').addEventListener('change', () => { $('a2-venc-l').style.display = $('a2-tipo').value === 'cortesia' ? 'none' : ''; });
     $('a2-slug').addEventListener('input', () => { const v = $('a2-slug').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); $('a2-link').innerHTML = `🔗 O link vai ser: …/?loja=<b>${esc2(v || 'apelido')}</b>`; });
   };
   window.admCriarClienteOk = async function(){
-    const nome = $('a2-nome').value.trim(), slug = $('a2-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''), email = $('a2-email').value.trim().toLowerCase(), plano = $('a2-plano').value, venc = $('a2-venc').value;
+    const nome = $('a2-nome').value.trim(), slug = $('a2-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''), email = $('a2-email').value.trim().toLowerCase(), plano = $('a2-plano').value, tipo = $('a2-tipo').value, venc = tipo === 'cortesia' ? '' : $('a2-venc').value;
     if (!nome || slug.length < 2) return showToast('⚠️ Preencha o nome e o apelido do link.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showToast('⚠️ E-mail do dono inválido.');
     if (allStores.some(s => s.slug === slug)) return showToast(`⚠️ Já existe uma loja "${slug}".`);
     const bx = $('adm2-modal').querySelector('.bd');
-    bx.innerHTML = `<div class="passos"><div id="p1">⏳ Mandando o convite para ${esc2(email)}…</div><div id="p2" style="opacity:.4">⏳ Criando a loja no nome do cliente…</div><div id="p3" style="opacity:.4">⏳ Ligando o plano e o vencimento…</div></div>`;
+    bx.innerHTML = `<div class="passos"><div id="p1">⏳ Criando a conta de ${esc2(email)}…</div><div id="p2" style="opacity:.4">⏳ Criando a loja no nome do cliente…</div><div id="p3" style="opacity:.4">⏳ Ligando o plano e o vencimento…</div></div>`;
     const ok = (id, t) => { $(id).style.opacity = 1; $(id).textContent = t; };
     try {
-      const { data: inv, error: e1 } = await sb.functions.invoke('admin-convidar-lojista', { body: { email, slug } });
-      if (e1 || !inv || !inv.user_id) throw new Error((inv && inv.error) || (e1 && e1.message) || 'convite falhou');
-      ok('p1', inv.ja_existia ? `✅ ${email} já tinha conta: vai usar a mesma senha` : `✅ Convite enviado para ${email}`);
+      const inv = await robo({ acao: 'convite', email, slug });
+      ok('p1', inv.ja_existia ? `✅ ${email} já tinha conta: vai usar a mesma senha` : `✅ Conta criada para ${email}`);
       const mods = plano === 'essencial' ? { catalog: true, pdv: false, deliveries: false, replenishment: false, stock_entry: false, analytics: false, flash_sale: false, wholesale_mix: false }
         : plano === 'balcao_pro' ? { catalog: true, pdv: true, deliveries: false, replenishment: false, stock_entry: false, analytics: true, flash_sale: true, wholesale_mix: true }
         : { catalog: true, pdv: true, deliveries: true, replenishment: true, stock_entry: true, analytics: true, flash_sale: true, wholesale_mix: true };
-      const { error: e2 } = await sb.from('stores').insert({ slug, name: nome, owner_id: inv.user_id, owner_email: email, active: true, plan: plano, modules: mods, plan_expires_at: venc ? venc + 'T23:59:59Z' : null });
-      if (e2) throw new Error(e2.message);
-      ok('p2', '✅ Loja criada no nome do cliente'); ok('p3', `✅ ${plano === 'essencial' ? 'Essencial' : plano === 'balcao_pro' ? 'Balcão Pro' : 'Gestão Total'} · vence ${venc ? new Date(venc + 'T12:00').toLocaleDateString('pt-BR') : '—'}`);
-      const link = location.href.replace(/admin\.html.*$/i, '') + '?loja=' + slug + '#gestor';
-      bx.insertAdjacentHTML('beforeend', `<div class="nota">📲 Mande para o cliente pelo WhatsApp:<br><b>1.</b> Abra o e-mail de convite e crie sua senha.<br><b>2.</b> Entre no seu painel: <span style="word-break:break-all">${esc2(link)}</span></div><button type="button" class="adm2-btn" style="background:#16a34a;color:#fff;padding:11px" onclick="navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify('Olá! Sua loja no app está pronta 🎉\\n1. Abra o e-mail de convite e crie sua senha.\\n2. Entre no seu painel: ')}+${JSON.stringify(link)});showToast('📋 Mensagem copiada')">📋 Copiar mensagem para o cliente</button>`);
+      const { data: nova, error: e2 } = await sb.from('stores').insert({ slug, name: nome, owner_id: inv.user_id, owner_email: email, active: true, plan: plano, modules: mods, plan_expires_at: venc ? venc + 'T23:59:59Z' : null }).select('id').single();
+      if (e2 || !nova) throw new Error(e2 ? e2.message : 'a loja não foi criada');
+      await salvarConta(nova.id, { account_type: tipo }, '');
+      ok('p2', '✅ Loja criada no nome do cliente'); ok('p3', `✅ ${plano === 'essencial' ? 'Essencial' : plano === 'balcao_pro' ? 'Balcão Pro' : 'Gestão Total'} · ${tipo === 'cortesia' ? '🎁 cortesia (não vence)' : (tipo === 'teste' ? '🧪 teste até ' : '💳 vence ') + (venc ? new Date(venc + 'T12:00').toLocaleDateString('pt-BR') : '—')}`);
+      const painel = painelDe(slug);
+      caixaWhats(bx, inv.link ? msgSenha(nome, inv.link, painel, true) : `Olá! Sua loja *${nome}* no app está pronta 🎉\nEntre com o mesmo e-mail e senha de sempre:\n${painel}`, '');
       await loadAllStores();
-    } catch (e) { bx.insertAdjacentHTML('beforeend', `<div class="nota" style="color:#991b1b;background:#fef2f2;border-color:#fecaca">❌ ${esc2(e.message)}. Nada foi cobrado; tente de novo.</div>`); }
+    } catch (e) { bx.insertAdjacentHTML('beforeend', `<div class="nota" style="color:#991b1b;background:#fef2f2;border-color:#fecaca">❌ ${esc2(e.message)}. Tente de novo.</div>`); }
   };
   /* ---- passar loja para o cliente ---- */
   window.admPassarDono = function(id){
     const s = allStores.find(x => x.id === id); if (!s) return;
     janela('👤 Passar loja para o cliente', `<div class="nota">Loja: <b>${esc2(s.name)}</b><br>Hoje o dono é: <b>${esc2(s.owner_email || '—')}</b></div>
       <label>E-mail do novo dono<input id="a2-dono" type="email" placeholder="dono@loja.com.br" value=""></label>
-      <div class="nota">Se a pessoa ainda não tem conta, o app manda o <b>convite por e-mail</b> antes. A partir daí só ela (e você, como Super Admin) mexe na loja.</div>
+      <div class="nota">Se a pessoa ainda não tem conta, o app cria a conta e te dá um <b>link para mandar no WhatsApp</b>. A partir daí só ela (e você, como Super Admin) mexe na loja.</div>
       <button type="button" class="adm2-btn" style="background:#4f46e5;color:#fff;padding:11px" onclick="admPassarDonoOk('${s.id}')">👤 Passar a loja</button>`);
   };
   window.admPassarDonoOk = async function(id){
@@ -678,12 +729,28 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showToast('⚠️ E-mail inválido.');
     const s = allStores.find(x => x.id === id);
     try {
-      const { data: inv, error: e1 } = await sb.functions.invoke('admin-convidar-lojista', { body: { email, slug: s.slug } });
-      if (e1 || !inv || !inv.user_id) throw new Error((inv && inv.error) || (e1 && e1.message) || 'convite falhou');
+      const inv = await robo({ acao: 'convite', email, slug: s.slug });
       const { data, error } = await sb.from('stores').update({ owner_id: inv.user_id, owner_email: email }).eq('id', id).select('id');
       if (error || !data || !data.length) throw new Error(error ? error.message : 'o banco não deixou');
-      $('adm2-modal').remove(); showToast(`✅ ${s.name} agora é de ${email}${inv.ja_existia ? '' : ' (convite enviado)'}`); await loadAllStores();
+      const bx = $('adm2-modal').querySelector('.bd');
+      bx.innerHTML = `<div class="nota" style="color:#065f46;background:#ecfdf5;border-color:#a7f3d0">✅ <b>${esc2(s.name)}</b> agora é de <b>${esc2(email)}</b></div>`;
+      caixaWhats(bx, inv.link ? msgSenha(s.name, inv.link, painelDe(s.slug), true) : `Olá! A loja *${s.name}* agora está na sua conta 🎉\nEntre com o mesmo e-mail e senha de sempre:\n${painelDe(s.slug)}`, '');
+      await loadAllStores();
     } catch (e) { showToast('❌ Não deu: ' + e.message); }
+  };
+  /* ---- redefinir senha: gera o link e manda no WhatsApp (o e-mail grátis não chega no cliente) ---- */
+  window.sendPasswordReset = function(storeId){
+    const s = allStores.find(x => x.id === storeId); if (!s) return;
+    const email = String(s.owner_email || '').trim().toLowerCase();
+    if (!email) { showToast('⚠️ Preencha o e-mail do lojista primeiro.'); return; }
+    const d = janela('🔑 Senha nova para o lojista', `<div class="nota">Loja: <b>${esc2(s.name)}</b><br>Conta: <b>${esc2(email)}</b></div><div class="nota">O app gera um <b>link pessoal</b>. O lojista abre, cria uma senha nova e entra. A senha antiga para de valer.</div><button type="button" id="a2-gerar" class="adm2-btn" style="background:#b45309;color:#fff;padding:11px">🔑 Gerar link de senha nova</button>`);
+    $('a2-gerar').onclick = async () => {
+      const bt = $('a2-gerar'); if (bt.disabled) return; bt.disabled = true; bt.textContent = '⏳ Gerando…';
+      try {
+        const r = await robo({ acao: 'senha', email, slug: s.slug });
+        bt.remove(); caixaWhats(d.querySelector('.bd'), msgSenha(s.name, r.link, painelDe(s.slug), false), '');
+      } catch (e) { bt.disabled = false; bt.textContent = '🔑 Gerar link de senha nova'; showToast('❌ Não deu: ' + e.message); }
+    };
   };
   /* ---- o que o cliente vê quando vence ---- */
   window.admVerComoCliente = function(id){

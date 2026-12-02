@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Criar senha</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f1f5f9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.bx{width:100%;max-width:400px;background:#fff;border-radius:22px;box-shadow:0 14px 40px rgba(15,23,42,.14);overflow:hidden}
+.hd{background:#0f172a;color:#fff;padding:18px 20px}
+.hd h1{margin:0;font-size:19px;font-weight:900}
+.hd p{margin:4px 0 0;font-size:13px;color:#cbd5e1;font-weight:600}
+.bd{padding:20px;display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:12.5px;font-weight:800;color:#334155}
+.cx{position:relative}
+input{width:100%;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 64px 12px 12px;font-size:16px;font-weight:600;background:#fff;color:#0f172a}
+input:focus{outline:none;border-color:#0f172a}
+.ver{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#f1f5f9;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:800;color:#334155;cursor:pointer}
+.dica{font-size:12px;font-weight:600;color:#64748b;line-height:1.45}
+.dica.ok{color:#047857}.dica.ruim{color:#b91c1c}
+.bt{border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:900;color:#fff;background:#059669;cursor:pointer;text-decoration:none;text-align:center;display:block}
+.bt:disabled{opacity:.5;cursor:default}
+.msg{border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:700;line-height:1.45}
+.msg.erro{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.msg.bom{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+.esp{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#475569}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="bx">
+  <div class="hd"><h1>🔑 Criar sua senha</h1><p id="quem">Para entrar no painel da sua loja</p></div>
+  <div class="bd">
+    <div id="esperando" class="esp">⏳ Conferindo o seu link…</div>
+    <div id="semlink" class="msg erro hide">Este link venceu ou já foi usado.<br>Peça um link novo para quem cadastrou a sua loja.</div>
+    <form id="form" class="hide" style="display:grid;gap:12px" autocomplete="on">
+      <input type="email" id="usuario" autocomplete="username" class="hide" readonly>
+      <label>Nova senha
+        <span class="cx"><input id="s1" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s1">👁️ Ver</button></span>
+      </label>
+      <label>Repita a senha
+        <span class="cx"><input id="s2" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s2">👁️ Ver</button></span>
+      </label>
+      <div id="dica" class="dica">Use pelo menos 6 letras ou números. Anote num lugar seguro.</div>
+      <button id="salvar" class="bt" type="submit" disabled>✅ Salvar minha senha</button>
+      <div id="erro" class="msg erro hide"></div>
+    </form>
+    <div id="pronto" class="hide" style="display:grid;gap:12px">
+      <div class="msg bom">✅ Senha criada!<br>Daqui pra frente, entre com o seu e-mail e esta senha.</div>
+      <a id="entrar" class="bt" href="index.html#gestor">🏪 Entrar no painel da minha loja</a>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+(function(){
+  const URL_SB = 'https://pimqhnjyahykpewbzpum.supabase.co';
+  const KEY = 'sb_publishable_Zrf-FIwgM87vZTbN8ybmcA_UUTAi2eQ';
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const loja = (qs.get('loja') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const ficha = (qs.get('t') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const tipoFicha = ({ invite: 'invite', recovery: 'recovery', magiclink: 'magiclink' })[qs.get('tipo')] || 'invite';
+  $('entrar').href = 'index.html' + (loja ? '?loja=' + encodeURIComponent(loja) : '') + '#gestor';
+  const mostra = id => ['esperando', 'semlink', 'form', 'pronto'].forEach(x => $(x).classList.toggle('hide', x !== id));
+  if (!window.supabase) { mostra('semlink'); $('semlink').textContent = 'Sem internet agora. Abra o link de novo daqui a pouco.'; return; }
+  const sb = window.supabase.createClient(URL_SB, KEY);
+  const erroNoLink = /error_code=|error=/.test(location.hash + location.search);
+  let achou = false;
+  function pronto(sess){
+    if (achou || !sess || !sess.user) return;
+    achou = true;
+    $('usuario').value = sess.user.email || '';
+    $('quem').textContent = sess.user.email ? 'Conta: ' + sess.user.email : 'Para entrar no painel da sua loja';
+    mostra('form'); $('s1').focus();
+  }
+  if (ficha) {
+    /* link mandado pelo WhatsApp: a ficha só é usada quando a pessoa toca em Salvar (a prévia do WhatsApp não gasta o link) */
+    achou = true; mostra('form'); $('s1').focus();
+  } else {
+    sb.auth.onAuthStateChange((_ev, sess) => pronto(sess));
+    sb.auth.getSession().then(({ data }) => pronto(data && data.session));
+    setTimeout(() => { if (!achou) mostra('semlink'); }, erroNoLink ? 300 : 6000);
+  }
+  function conferir(){
+    const a = $('s1').value, b = $('s2').value, d = $('dica');
+    let ok = false;
+    if (a.length < 6) { d.className = 'dica'; d.textContent = 'Use pelo menos 6 letras ou números. Anote num lugar seguro.'; }
+    else if (b && a !== b) { d.className = 'dica ruim'; d.textContent = '⚠️ As duas senhas estão diferentes.'; }
+    else if (a === b) { d.className = 'dica ok'; d.textContent = '✅ Tudo certo. Pode salvar.'; ok = true; }
+    else { d.className = 'dica'; d.textContent = 'Agora repita a mesma senha.'; }
+    $('salvar').disabled = !ok;
+  }
+  $('s1').addEventListener('input', conferir); $('s2').addEventListener('input', conferir);
+  document.querySelectorAll('.ver').forEach(bt => bt.addEventListener('click', () => { const i = $(bt.dataset.alvo); const v = i.type === 'password'; i.type = v ? 'text' : 'password'; bt.textContent = v ? '🙈 Esconder' : '👁️ Ver'; }));
+  let ocupado = false;
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault(); if (ocupado || $('salvar').disabled) return;
+    ocupado = true; $('salvar').disabled = true; $('salvar').textContent = '⏳ Salvando…'; $('erro').classList.add('hide');
+    try {
+      if (ficha) {
+        const { data: v, error: ev } = await sb.auth.verifyOtp({ token_hash: ficha, type: tipoFicha });
+        if (ev || !v || !v.session) throw new Error('expired: ' + (ev ? ev.message : 'sem sessão'));
+      }
+      const { error } = await sb.auth.updateUser({ password: $('s1').value });
+      if (error) throw error;
+      history.replaceState(null, '', location.pathname + location.search);
+      mostra('pronto');
+    } catch (err) {
+      const m = String(err && err.message || '');
+      $('erro').textContent = /should be different|different from the old/i.test(m) ? '⚠️ Essa já é a sua senha atual. Escolha outra.'
+        : /weak|at least/i.test(m) ? '⚠️ Senha fraca. Use mais letras e números.'
+        : /expired|invalid|session/i.test(m) ? '⚠️ O link venceu. Peça um link novo para quem cadastrou a sua loja.'
+        : '❌ Não deu para salvar. Tente de novo.';
+      $('erro').classList.remove('hide');
+      $('salvar').textContent = '✅ Salvar minha senha'; conferir();
+    } finally { ocupado = false; }
+  });
+})();
+</script>
+</body>
+</html>
