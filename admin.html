@@ -532,5 +532,172 @@
 
     bootAdmin();
   </script>
+<style id="adm2-css">
+.adm2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.adm2-k{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:12px;cursor:pointer;text-align:left}
+.adm2-k:hover{border-color:#94a3b8}.adm2-k.on{outline:3px solid #0f172a}
+.adm2-k b{display:block;font-size:26px;font-weight:900;line-height:1.1;margin-top:2px}
+.adm2-k span{font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.02em}
+.adm2-info{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 20px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:11.5px;font-weight:700;color:#475569}
+.adm2-venc{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900}
+.adm2-ok{background:#dcfce7;color:#166534}.adm2-av{background:#fef3c7;color:#92400e}.adm2-bad{background:#fee2e2;color:#991b1b}.adm2-nd{background:#f1f5f9;color:#475569}
+.adm2-btn{border:0;border-radius:12px;padding:7px 12px;font-weight:900;font-size:11.5px;cursor:pointer}
+#adm2-modal{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+#adm2-modal .bx{background:#fff;border-radius:22px;width:100%;max-width:470px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+#adm2-modal .hd{background:#0f172a;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:900}
+#adm2-modal .bd{padding:16px;display:grid;gap:10px}
+#adm2-modal label{font-size:11.5px;font-weight:800;color:#334155;display:grid;gap:4px}
+#adm2-modal input,#adm2-modal select{border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 10px;font-size:13px;font-weight:600}
+#adm2-modal .nota{font-size:11px;font-weight:600;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;line-height:1.45}
+#adm2-modal .passos{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:#334155}
+#adm2-modal .passos div{display:flex;gap:8px;align-items:center}
+</style>
+<script id="adm2-js">
+/* adm2: Super Admin profissional */
+(function(){
+  const $ = id => document.getElementById(id);
+  const CARENCIA = 5; /* dias depois do vencimento até bloquear */
+  const ehTeste = s => /^teste/.test(String(s.slug || ''));
+  const dia = 864e5;
+  function situacao(s){
+    if (ehTeste(s)) return { k: 'teste', txt: '🧪 Loja de teste', cls: 'adm2-nd' };
+    try { if (currentUser && s.owner_id === currentUser.id) return { k: 'minha', txt: '🏠 Loja sua (não paga)', cls: 'adm2-nd' }; } catch (_) {}
+    if (!s.plan_expires_at) return { k: 'sem', txt: '❔ Sem vencimento', cls: 'adm2-nd' };
+    const fim = new Date(s.plan_expires_at).getTime(), d = Math.ceil((fim - Date.now()) / dia);
+    const dt = new Date(fim).toLocaleDateString('pt-BR');
+    if (d > 7) return { k: 'ok', txt: `🟢 Em dia · vence ${dt}`, cls: 'adm2-ok', d };
+    if (d >= 0) return { k: 'vence', txt: `🟡 Vence em ${d} ${d === 1 ? 'dia' : 'dias'} (${dt})`, cls: 'adm2-av', d };
+    const bloq = CARENCIA + d;
+    return bloq > 0 ? { k: 'vencida', txt: `🔴 Vencida há ${-d} ${-d === 1 ? 'dia' : 'dias'} · bloqueia em ${bloq}`, cls: 'adm2-bad', d }
+                    : { k: 'bloq', txt: `⛔ Bloqueada (vencida há ${-d} dias)`, cls: 'adm2-bad', d };
+  }
+  window.admSituacao = situacao;
+  const rel = ts => { if (!ts) return 'nunca'; const d = Math.floor((Date.now() - new Date(ts).getTime()) / dia); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+  let resumo = {};
+  async function carregarResumo(){
+    try { const { data, error } = await sb.rpc('super_admin_overview'); if (!error && Array.isArray(data)) { resumo = {}; data.forEach(r => resumo[r.store_id] = r); } } catch (_) {}
+  }
+  /* ---- salvar conferindo se gravou ---- */
+  window.saveStoreUpdate = async function(storeId, patch, successMsg){
+    if (savingStoreIds.has(storeId)) return;
+    savingStoreIds.add(storeId);
+    try {
+      const { data, error } = await sb.from('stores').update(patch).eq('id', storeId).select('id');
+      if (error) { showToast('❌ Não salvou: ' + error.message); return; }
+      if (!data || !data.length) { showToast('⚠️ Não salvou: o banco não deixou mexer nesta loja.'); await loadAllStores(); return; }
+      const st = allStores.find(s => s.id === storeId); if (st) Object.assign(st, patch);
+      renderStores(); showToast(successMsg);
+    } finally { savingStoreIds.delete(storeId); }
+  };
+  /* ---- resumo do negócio + selos nos cards ---- */
+  let filtroVenc = '';
+  window.admFiltroVenc = k => { filtroVenc = filtroVenc === k ? '' : k; renderStores(); };
+  function kpis(){
+    const reais = allStores.filter(s => !ehTeste(s) && situacao(s).k !== 'minha');
+    const c = { pag: 0, vence: 0, vencida: 0, sem: 0 };
+    reais.forEach(s => { const x = situacao(s); if (x.k === 'ok' || x.k === 'vence') c.pag++; if (x.k === 'vence') c.vence++; if (x.k === 'vencida' || x.k === 'bloq') c.vencida++; if (x.k === 'sem') c.sem++; });
+    let box = $('adm2-kpis');
+    if (!box) { const sec = document.querySelector('main > section'); box = document.createElement('section'); box.id = 'adm2-kpis'; box.className = 'adm2-kpis'; sec.parentNode.insertBefore(box, sec.nextSibling); }
+    const k = (id, cor, rot, n, sub) => `<button type="button" class="adm2-k${filtroVenc === id ? ' on' : ''}" style="border-color:${cor}33" onclick="admFiltroVenc('${id}')"><span style="color:${cor}">${rot}</span><b style="color:${cor}">${n}</b><small style="font-size:10.5px;font-weight:700;color:#64748b">${sub}</small></button>`;
+    box.innerHTML = k('pag', '#047857', '💰 Pagantes em dia', c.pag, 'clientes com assinatura válida')
+      + k('vence', '#b45309', '⏰ Vencem em 7 dias', c.vence, 'cobrar esta semana')
+      + k('vencida', '#b91c1c', '🔴 Vencidas', c.vencida, `bloqueiam ${CARENCIA} dias após vencer`)
+      + k('sem', '#475569', '❔ Sem vencimento', c.sem, 'defina uma data');
+  }
+  const oRender = window.renderStores;
+  window.renderStores = function(){
+    const todas = allStores;
+    if (filtroVenc) allStores = todas.filter(s => { const x = situacao(s).k; return filtroVenc === 'pag' ? (x === 'ok' || x === 'vence') : filtroVenc === 'vencida' ? (x === 'vencida' || x === 'bloq') : x === filtroVenc; });
+    try { oRender.apply(this, arguments); } finally { allStores = todas; }
+    kpis();
+    document.querySelectorAll('#stores-container article, article').forEach(art => {
+      if (art.dataset.adm2) return;
+      const btn = art.querySelector('button[onclick^="renewStore30Days("]'); if (!btn) return;
+      const id = (btn.getAttribute('onclick').match(/'([^']+)'/) || [])[1]; const s = todas.find(x => x.id === id); if (!s) return;
+      art.dataset.adm2 = '1';
+      const x = situacao(s), r = resumo[s.id];
+      const info = document.createElement('div'); info.className = 'adm2-info';
+      info.innerHTML = `<span class="adm2-venc ${x.cls}">${x.txt}</span>`
+        + (r ? `<span>📦 ${r.produtos} produtos</span><span>🛍️ último pedido da vitrine: <b>${rel(r.ultimo_pedido)}</b></span><span>🧾 última venda no caixa: <b>${rel(r.ultima_venda)}</b></span><span>👀 visitas em 7 dias: <b>${r.visitas_7d}</b></span><span>👤 dono entrou: <b>${rel(r.dono_ultimo_login)}</b></span>` : '')
+        + `<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"></span>`;
+      const cab = art.firstElementChild; cab.parentNode.insertBefore(info, cab.nextSibling);
+    });
+  };
+  const oLoad = window.loadAllStores;
+  window.loadAllStores = async function(){ await carregarResumo(); return oLoad.apply(this, arguments); };
+  /* ---- janela padrão ---- */
+  function janela(titulo, html){ $('adm2-modal') && $('adm2-modal').remove(); const d = document.createElement('div'); d.id = 'adm2-modal'; d.innerHTML = `<div class="bx"><div class="hd"><span>${titulo}</span><button type="button" style="border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:999px;width:30px;height:30px;font-weight:900;cursor:pointer" onclick="document.getElementById('adm2-modal').remove()">✕</button></div><div class="bd">${html}</div></div>`; d.addEventListener('click', e => { if (e.target === d) d.remove(); }); document.body.appendChild(d); return d; }
+  const esc2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* ---- criar loja de cliente ---- */
+  window.admCriarCliente = function(){
+    const d30 = new Date(Date.now() + 30 * dia), ymd = `${d30.getFullYear()}-${String(d30.getMonth() + 1).padStart(2, '0')}-${String(d30.getDate()).padStart(2, '0')}`;
+    janela('🏪 Criar loja de cliente', `
+      <label>Nome da loja<input id="a2-nome" placeholder="Ex.: Pet Shop Amigo Fiel"></label>
+      <label>Apelido do link (só letras e números)<input id="a2-slug" placeholder="Ex.: amigofiel"></label>
+      <div id="a2-link" class="nota" style="padding:6px 10px">🔗 O link vai ser: …/?loja=<b>amigofiel</b></div>
+      <label>E-mail do dono da loja<input id="a2-email" type="email" placeholder="dono@loja.com.br"></label>
+      <label>Plano<select id="a2-plano"><option value="essencial">🛍️ Essencial (vitrine + gestor)</option><option value="balcao_pro" selected>🖥️ Balcão Pro ⭐ (vitrine + caixa)</option><option value="gestao_total">🚀 Gestão Total (tudo)</option></select></label>
+      <label>Vence em<input id="a2-venc" type="date" value="${ymd}"></label>
+      <div class="nota">📧 O cliente recebe um <b>e-mail de convite</b> para criar a senha dele. Você nunca precisa saber a senha.<br>👤 A loja já nasce <b>no nome do cliente</b> (não na sua conta).</div>
+      <button type="button" class="adm2-btn" style="background:#059669;color:#fff;padding:12px;font-size:13.5px" onclick="admCriarClienteOk()">✅ Criar loja e mandar convite</button>`);
+    $('a2-slug').addEventListener('input', () => { const v = $('a2-slug').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); $('a2-link').innerHTML = `🔗 O link vai ser: …/?loja=<b>${esc2(v || 'apelido')}</b>`; });
+  };
+  window.admCriarClienteOk = async function(){
+    const nome = $('a2-nome').value.trim(), slug = $('a2-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''), email = $('a2-email').value.trim().toLowerCase(), plano = $('a2-plano').value, venc = $('a2-venc').value;
+    if (!nome || slug.length < 2) return showToast('⚠️ Preencha o nome e o apelido do link.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showToast('⚠️ E-mail do dono inválido.');
+    if (allStores.some(s => s.slug === slug)) return showToast(`⚠️ Já existe uma loja "${slug}".`);
+    const bx = $('adm2-modal').querySelector('.bd');
+    bx.innerHTML = `<div class="passos"><div id="p1">⏳ Mandando o convite para ${esc2(email)}…</div><div id="p2" style="opacity:.4">⏳ Criando a loja no nome do cliente…</div><div id="p3" style="opacity:.4">⏳ Ligando o plano e o vencimento…</div></div>`;
+    const ok = (id, t) => { $(id).style.opacity = 1; $(id).textContent = t; };
+    try {
+      const { data: inv, error: e1 } = await sb.functions.invoke('admin-convidar-lojista', { body: { email, slug } });
+      if (e1 || !inv || !inv.user_id) throw new Error((inv && inv.error) || (e1 && e1.message) || 'convite falhou');
+      ok('p1', inv.ja_existia ? `✅ ${email} já tinha conta: vai usar a mesma senha` : `✅ Convite enviado para ${email}`);
+      const mods = plano === 'essencial' ? { catalog: true, pdv: false, deliveries: false, replenishment: false, stock_entry: false, analytics: false, flash_sale: false, wholesale_mix: false }
+        : plano === 'balcao_pro' ? { catalog: true, pdv: true, deliveries: false, replenishment: false, stock_entry: false, analytics: true, flash_sale: true, wholesale_mix: true }
+        : { catalog: true, pdv: true, deliveries: true, replenishment: true, stock_entry: true, analytics: true, flash_sale: true, wholesale_mix: true };
+      const { error: e2 } = await sb.from('stores').insert({ slug, name: nome, owner_id: inv.user_id, owner_email: email, active: true, plan: plano, modules: mods, plan_expires_at: venc ? venc + 'T23:59:59Z' : null });
+      if (e2) throw new Error(e2.message);
+      ok('p2', '✅ Loja criada no nome do cliente'); ok('p3', `✅ ${plano === 'essencial' ? 'Essencial' : plano === 'balcao_pro' ? 'Balcão Pro' : 'Gestão Total'} · vence ${venc ? new Date(venc + 'T12:00').toLocaleDateString('pt-BR') : '—'}`);
+      const link = location.href.replace(/admin\.html.*$/i, '') + '?loja=' + slug + '#gestor';
+      bx.insertAdjacentHTML('beforeend', `<div class="nota">📲 Mande para o cliente pelo WhatsApp:<br><b>1.</b> Abra o e-mail de convite e crie sua senha.<br><b>2.</b> Entre no seu painel: <span style="word-break:break-all">${esc2(link)}</span></div><button type="button" class="adm2-btn" style="background:#16a34a;color:#fff;padding:11px" onclick="navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify('Olá! Sua loja no app está pronta 🎉\\n1. Abra o e-mail de convite e crie sua senha.\\n2. Entre no seu painel: ')}+${JSON.stringify(link)});showToast('📋 Mensagem copiada')">📋 Copiar mensagem para o cliente</button>`);
+      await loadAllStores();
+    } catch (e) { bx.insertAdjacentHTML('beforeend', `<div class="nota" style="color:#991b1b;background:#fef2f2;border-color:#fecaca">❌ ${esc2(e.message)}. Nada foi cobrado; tente de novo.</div>`); }
+  };
+  /* ---- passar loja para o cliente ---- */
+  window.admPassarDono = function(id){
+    const s = allStores.find(x => x.id === id); if (!s) return;
+    janela('👤 Passar loja para o cliente', `<div class="nota">Loja: <b>${esc2(s.name)}</b><br>Hoje o dono é: <b>${esc2(s.owner_email || '—')}</b></div>
+      <label>E-mail do novo dono<input id="a2-dono" type="email" placeholder="dono@loja.com.br" value=""></label>
+      <div class="nota">Se a pessoa ainda não tem conta, o app manda o <b>convite por e-mail</b> antes. A partir daí só ela (e você, como Super Admin) mexe na loja.</div>
+      <button type="button" class="adm2-btn" style="background:#4f46e5;color:#fff;padding:11px" onclick="admPassarDonoOk('${s.id}')">👤 Passar a loja</button>`);
+  };
+  window.admPassarDonoOk = async function(id){
+    const email = $('a2-dono').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showToast('⚠️ E-mail inválido.');
+    const s = allStores.find(x => x.id === id);
+    try {
+      const { data: inv, error: e1 } = await sb.functions.invoke('admin-convidar-lojista', { body: { email, slug: s.slug } });
+      if (e1 || !inv || !inv.user_id) throw new Error((inv && inv.error) || (e1 && e1.message) || 'convite falhou');
+      const { data, error } = await sb.from('stores').update({ owner_id: inv.user_id, owner_email: email }).eq('id', id).select('id');
+      if (error || !data || !data.length) throw new Error(error ? error.message : 'o banco não deixou');
+      $('adm2-modal').remove(); showToast(`✅ ${s.name} agora é de ${email}${inv.ja_existia ? '' : ' (convite enviado)'}`); await loadAllStores();
+    } catch (e) { showToast('❌ Não deu: ' + e.message); }
+  };
+  /* ---- o que o cliente vê quando vence ---- */
+  window.admVerComoCliente = function(id){
+    const s = allStores.find(x => x.id === id), x = situacao(s);
+    const faixa = x.k === 'vence' ? `<div style="background:#fef3c7;border:2px solid #f59e0b;color:#78350f;border-radius:14px;padding:10px 12px;font-weight:800;font-size:13px">⏰ Sua assinatura vence em ${x.d} ${x.d === 1 ? 'dia' : 'dias'}. Renove para não parar.<br><span style="font-weight:600">Fale com o suporte pelo WhatsApp.</span></div>`
+      : x.k === 'vencida' ? `<div style="background:#fee2e2;border:2px solid #dc2626;color:#7f1d1d;border-radius:14px;padding:10px 12px;font-weight:800;font-size:13px">🔴 Assinatura vencida há ${-x.d} ${-x.d === 1 ? 'dia' : 'dias'}. O painel e o caixa param em ${CARENCIA + x.d} ${CARENCIA + x.d === 1 ? 'dia' : 'dias'}.<br><span style="font-weight:600">A vitrine continua no ar para os seus clientes.</span></div>`
+      : x.k === 'bloq' ? `<div style="background:#0f172a;color:#fff;border-radius:14px;padding:16px;text-align:center;font-weight:800;font-size:14px">⛔ Painel e caixa pausados<br><span style="font-weight:600;font-size:12.5px;color:#cbd5e1">Sua assinatura venceu. Fale com o suporte para reativar. Seus dados estão guardados.</span></div>`
+      : `<div class="nota">🟢 Nada aparece para o cliente: a assinatura está em dia.</div>`;
+    janela('👁️ O que o dono da loja vê no gestor e no caixa', `<div class="nota"><b>${esc2(s.name)}</b> · ${x.txt}</div>${faixa}<div class="nota">Regra: aviso amarelo nos <b>7 dias antes</b> de vencer · aviso vermelho depois de vencer · <b>${CARENCIA} dias</b> depois, gestor e caixa pausam. <b>A vitrine nunca sai do ar</b> por cobrança (o cliente final não tem culpa).</div>`);
+  };
+  /* o painel pode ter carregado antes deste trecho: recarrega para mostrar tudo */
+  setTimeout(() => { try { if (currentUser) loadAllStores(); } catch (_) {} }, 0);
+  let tries = 0; const iv = setInterval(() => { tries++; try { if (currentUser && !document.getElementById('adm2-kpis')) loadAllStores(); } catch (_) {} if (document.getElementById('adm2-kpis') || tries > 20) clearInterval(iv); }, 500);
+})();
+</script>
 </body>
 </html>
