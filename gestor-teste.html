@@ -3863,6 +3863,7 @@
 
     async function enterManagerAfterAuth() {
       try { localStorage.setItem(getIgnoreDeviceKey(), '1'); } catch(e) {}
+      setTimeout(gMobileNotice, 800);
       if (!currentUser) return;
       // Garante que a loja e os produtos já existam carregados antes de entrar no Gestor (evita corrida no login rápido)
       if (!currentStoreId && sb) {
@@ -6967,17 +6968,47 @@
     async function setProductChannelMode(productId, mode) {
       const p = products.find(x => String(x.id) === String(productId));
       if (!p || !sb) return;
+      const prev = { active: p.active !== false, show: p.showInCatalog !== false };
+      const prevMode = !prev.active ? 'paused' : (prev.show ? 'both' : 'pdv');
+      if (prevMode === mode || (mode === 'active' && prevMode !== 'paused')) return;
+      /* Pausar e Ativar não mexem em "vitrine ou só PDV": ao ativar, volta para onde estava */
       const nextActive = mode !== 'paused';
-      const nextShow = mode === 'both';
-      const { error } = await sb.from('products').update({ active: nextActive, show_in_catalog: nextShow }).eq('id', p.id);
-      if (error) { showToast('⚠️ Erro ao atualizar canal do produto.'); renderManagerProducts(); return; }
-      p.active = nextActive;
-      p.showInCatalog = nextShow;
+      const nextShow = (mode === 'paused' || mode === 'active') ? prev.show : mode === 'both';
+      if (!(await gChanSave(p, nextActive, nextShow))) return;
+      const nome = (a, sh) => !a ? '⏸️ Pausado' : (sh ? '🛍️ Vitrine + PDV' : '🖥️ Só PDV');
+      gUndoBar(`${p.name}: ${mode === 'active' ? '▶️ Ativado · ' : ''}${nome(nextActive, nextShow)}`, async () => {
+        if (await gChanSave(p, prev.active, prev.show)) showToast(`↩️ Desfeito: ${p.name} voltou para ${nome(prev.active, prev.show)}`);
+      });
+    }
+    async function gChanSave(p, active, show) {
+      const { error } = await sb.from('products').update({ active, show_in_catalog: show }).eq('id', p.id);
+      if (error) { showToast('⚠️ Erro ao atualizar canal do produto.'); renderManagerProducts(); return false; }
+      p.active = active;
+      p.showInCatalog = show;
       renderBrandPills();
       filterProducts();
       renderManagerProducts();
-      const lbl = mode === 'both' ? '🛍️ Vitrine + PDV' : (mode === 'pdv' ? '🖥️ Só PDV (oculto na vitrine)' : '⏸️ Pausado Geral');
-      showToast(`${p.name}: ${lbl}`);
+      return true;
+    }
+    let gUndoTimer = null;
+    function gUndoBar(msg, undoFn) {
+      let el = document.getElementById('g-undo-bar');
+      if (!el) { el = document.createElement('div'); el.id = 'g-undo-bar'; el.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;max-width:92vw;background:#0f172a;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:800 13px system-ui,sans-serif'; document.body.appendChild(el); }
+      el.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw">${escapeHtml(msg)}</span><button type="button" style="border:0;background:#facc15;color:#422006;border-radius:9px;padding:6px 12px;font-weight:900;cursor:pointer;flex-shrink:0">↩️ Desfazer</button>`;
+      el.style.display = 'flex';
+      el.querySelector('button').onclick = () => { el.style.display = 'none'; clearTimeout(gUndoTimer); undoFn(); };
+      clearTimeout(gUndoTimer); gUndoTimer = setTimeout(() => { el.style.display = 'none'; }, 7000);
+    }
+    function gMobileNotice() {
+      try {
+        const cel = window.matchMedia('(max-width: 820px)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+        if (!cel || localStorage.getItem('gestor_celular_ok') === '1' || document.getElementById('g-mobile-notice')) return;
+        const el = document.createElement('div'); el.id = 'g-mobile-notice';
+        el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:9998;display:flex;align-items:center;gap:10px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.2);font:700 13px system-ui,sans-serif';
+        el.innerHTML = '<span style="font-size:22px">💻</span><span style="flex:1">O gestor funciona melhor no <b>computador</b>. No celular dá para usar, mas com cuidado.</span><button type="button" style="border:0;background:#f59e0b;color:#fff;border-radius:9px;padding:7px 12px;font-weight:900;cursor:pointer;flex-shrink:0">Entendi</button>';
+        el.querySelector('button').onclick = () => { try { localStorage.setItem('gestor_celular_ok', '1'); } catch (_) {} el.remove(); };
+        document.body.appendChild(el);
+      } catch (_) {}
     }
 
     async function bulkSetManagerChannelMode(mode) {
@@ -7082,12 +7113,16 @@
               </div>
             </div>
           ` : ''}
-          <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
-            <select onchange="setProductChannelMode(${p.id}, this.value)" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-full px-2.5 py-1.5 text-[10px] font-extrabold text-slate-800 cursor-pointer focus:outline-none" title="Escolher onde o produto aparece">
-              <option value="both" ${isActive && p.showInCatalog !== false ? 'selected' : ''}>🛍️ Vitrine + PDV</option>
-              <option value="pdv" ${isActive && p.showInCatalog === false ? 'selected' : ''}>🖥️ Só PDV</option>
-              <option value="paused" ${!isActive ? 'selected' : ''}>⏸️ Pausado</option>
-            </select>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
+            ${(() => { const cur = !isActive ? 'paused' : (p.showInCatalog === false ? 'pdv' : 'both');
+              const pz = cur === 'paused';
+              const seg = (m, t, tip, on, lit) => `<button type="button" onclick="setProductChannelMode(${p.id}, '${m}')" title="${tip}" style="${lit ? on : (pz ? 'background:#f1f5f9;color:#94a3b8' : 'background:#fff;color:#475569')}" class="flex-1 min-w-0 px-2 py-2 font-extrabold whitespace-nowrap ${lit ? '' : 'hover:bg-slate-50'}">${t}</button>`;
+              return `<div class="w-full flex rounded-xl border border-slate-300 overflow-hidden text-xs divide-x divide-slate-300" style="flex-basis:100%" role="group" title="Onde o produto aparece">`
+                + seg('both', '🛍️ Vitrine + PDV', 'Aparece na vitrine e no caixa', 'background:#059669;color:#fff', cur === 'both')
+                + seg('pdv', '🖥️ Só PDV', 'Só no caixa (some da vitrine)', 'background:#f59e0b;color:#422006', cur === 'pdv')
+                + (pz ? seg('active', '⏸️ Pausado · ▶️ Ativar', 'Está pausado. Clique para ativar de novo (volta para onde estava)', 'background:#2563eb;color:#fff', true)
+                      : seg('paused', '⏸️ Pausar', 'Pausar (some da vitrine até ativar de novo)', '', false))
+                + `</div>`; })()}
             <button onclick="toggleProductPromo(${p.id})" class="btn-pill-white px-2.5 py-1.5 text-xs shrink-0 ${isPromoOrSched ? 'border-red-400 bg-red-50' : ''}" title="Ligar/Desligar Promoção">🔥</button>
             <button onclick="openEditProduct(${p.id})" class="btn-pill-white px-2.5 py-1.5 text-[11px] shrink-0" title="Editar Completo">✏️ Editar</button>
             <button onclick="deleteProduct(${p.id})" class="btn-pill-white btn-pill-danger px-2.5 py-1.5 text-xs shrink-0 py-1.5 px-1 rounded-xl text-xs font-bold transition" title="Excluir">🗑️</button>
