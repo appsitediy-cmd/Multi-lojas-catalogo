@@ -221,7 +221,7 @@
     }
 
     async function loadAllStores() {
-      const { data, error } = await sb.from('stores').select('id,slug,name,owner_id,owner_email,active,plan,modules,plan_expires_at,created_at').order('name');
+      const { data, error } = await sb.from('stores').select('id,slug,name,owner_id,active,plan,modules,plan_expires_at,created_at').order('name');
       if (error) { showToast('❌ Erro ao carregar lojas: ' + error.message); return; }
       allStores = Array.isArray(data) ? data : [];
       renderStores();
@@ -581,12 +581,13 @@
   }
   window.admSituacao = situacao;
   const rel = ts => { if (!ts) return 'nunca'; const d = Math.floor((Date.now() - new Date(ts).getTime()) / dia); return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
-  let resumo = {}, contas = {};
+  let resumo = {}, contas = {}, emails = {};
   async function carregarResumo(){
     try { const { data, error } = await sb.rpc('super_admin_overview'); if (!error && Array.isArray(data)) { resumo = {}; data.forEach(r => resumo[r.store_id] = r); } } catch (_) {}
     try { const { data, error } = await sb.from('store_accounts').select('store_id,account_type,note'); if (!error && Array.isArray(data)) { contas = {}; data.forEach(r => contas[r.store_id] = r); } } catch (_) {}
+    try { const { data, error } = await sb.rpc('super_admin_owner_emails'); if (!error && Array.isArray(data)) { emails = {}; data.forEach(r => emails[r.store_id] = r.owner_email); } } catch (_) {}
   }
-  const juntarContas = lista => (lista || []).forEach(s => { const c = contas[s.id]; s.account_type = c ? c.account_type : null; s.account_note = c ? c.note : null; });
+  const juntarContas = lista => (lista || []).forEach(s => { const c = contas[s.id]; s.account_type = c ? c.account_type : null; s.account_note = c ? c.note : null; if (s.owner_email === undefined) s.owner_email = emails[s.id] || ''; });
   async function salvarConta(id, campos, msg){
     const { data, error } = await sb.from('store_accounts').upsert(Object.assign({ store_id: id, updated_at: new Date().toISOString() }, campos), { onConflict: 'store_id' }).select('store_id,account_type,note');
     if (error || !data || !data.length) { showToast('❌ Não salvou: ' + (error ? error.message : 'o banco não deixou')); return false; }
