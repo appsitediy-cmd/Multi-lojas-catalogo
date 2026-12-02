@@ -2625,7 +2625,7 @@
         // 1 & 2. Busca sessão e loja EM PARALELO para cortar tempo de espera pela metade
         const [sessRes, storeRes] = await Promise.all([
           sb.auth.getSession().catch(() => ({ data: null })),
-          fetchWithRetry(() => sb.from('stores').select('*').eq('slug', storeSlug).maybeSingle(), 3)
+          fetchWithRetry(() => sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock').eq('slug', storeSlug).maybeSingle(), 3)
         ]);
         currentUser = sessRes?.data?.session?.user || null;
       if (typeof updateModuleButtonsVisibility === 'function') updateModuleButtonsVisibility();
@@ -3908,7 +3908,7 @@
       if (!currentUser) return;
       // Garante que a loja e os produtos já existam carregados antes de entrar no Gestor (evita corrida no login rápido)
       if (!currentStoreId && sb) {
-        const { data: existingSt } = await sb.from('stores').select('*').eq('slug', storeSlug).maybeSingle();
+        const { data: existingSt } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock').eq('slug', storeSlug).maybeSingle();
         if (existingSt) {
           hydrateStoreState(existingSt);
           const { data: pList } = await fetchAllRows(() => sb.from('products').select('*').eq('store_id', existingSt.id).order('created_at', { ascending: false }).order('id', { ascending: false }));
@@ -3933,7 +3933,7 @@
             brands,
             weights
           })
-          .select('*')
+          .select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock')
           .single();
 
         if (error || !created) {

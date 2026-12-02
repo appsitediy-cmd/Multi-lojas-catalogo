@@ -1468,7 +1468,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         return;
       }
 
-      const { data: st, error: stErr } = await sb.from('stores').select('*').eq('slug', storeSlug).maybeSingle();
+      const { data: st, error: stErr } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock').eq('slug', storeSlug).maybeSingle();
       if (stErr || !st) {
         showGateBlocked(`Loja "${storeSlug}" não encontrada no sistema.`);
         return;
