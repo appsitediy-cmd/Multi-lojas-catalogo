@@ -1348,7 +1348,7 @@
               <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0 shadow-sm">🧩</span>
               <div class="min-w-0">
                 <div class="text-xs font-black text-indigo-950 leading-tight">Variações (Pesos / Tamanhos / Sabores)</div>
-                <div class="text-[10px] font-semibold text-indigo-700">Vincular produtos no mesmo card</div>
+                <div class="text-[10px] font-semibold text-indigo-700">Vincular produtos no mesmo card na vitrine</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -1851,8 +1851,8 @@
                 <span class="text-[11px] font-bold text-cyan-950">🖥️ Granel (KG) entra como "Só PDV"</span>
               </label>
               <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 cursor-pointer select-none">
-                <input type="checkbox" id="bulk-saurus-translate" checked onchange="parseBulkPreview()" class="w-4 h-4 accent-slate-700 rounded">
-                <span class="text-[11px] font-bold text-slate-700">🔄 Saurus: ALIMENTOS → Rações (e inverter Cat/Sub)</span>
+                <input type="checkbox" id="bulk-saurus-translate" onchange="this.dataset.mexeu=1;parseBulkPreview()" class="w-4 h-4 accent-slate-700 rounded">
+                <span class="text-[11px] font-bold text-slate-700" title="Para planilhas em que a ração vem na categoria ALIMENTOS">🔄 Categoria ALIMENTOS vira Rações</span>
               </label>
               <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 cursor-pointer select-none">
                 <input type="checkbox" id="bulk-zero-neg-stock" checked onchange="parseBulkPreview()" class="w-4 h-4 accent-slate-700 rounded">
@@ -8931,7 +8931,7 @@
             wholesale_group: 'Atacado Mix', show_in_catalog: 'Vitrine'
           };
           const found = [...new Set(Object.values(headerMap).filter(v => labels[v]).map(v => labels[v]))];
-          colsBadge.textContent = found.length ? `Colunas Saurus/Excel: ${found.join(' • ')}` : '';
+          colsBadge.textContent = found.length ? `Colunas encontradas na planilha: ${found.join(' • ')}` : '';
         } else {
           colsBadge.textContent = 'Detecção automática por formato';
         }
@@ -9081,7 +9081,9 @@
           stockQty = 0;
         }
         if (rowRawCat || rowRawSub) {
-          const doTrans = !!document.getElementById('bulk-saurus-translate')?.checked;
+          const _tr = document.getElementById('bulk-saurus-translate');
+          if (_tr && !_tr.dataset.mexeu && !_tr.dataset.auto) { _tr.dataset.auto = 1; const _rx = /ra[cç](ao|ão|oes|ões)/i; _tr.checked = categories.some(c => _rx.test(c)) || products.some(p => _rx.test((p.category || '') + ' ' + (p.subcategory || ''))); }
+          const doTrans = !!_tr?.checked;
           const tryMatchCat = (raw) => categories.find(c => c !== 'Todos' && normLabelKey(c).includes(normLabelKey(raw))) || '';
           if (doTrans && normLabelKey(rowRawCat) === 'alimentos') {
             const matchedSubAsCat = rowRawSub ? tryMatchCat(rowRawSub) : '';
@@ -12967,6 +12969,41 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     e.preventDefault();
     go(e.key === 'ArrowRight' ? 1 : -1, false);
   });
+})();
+</script>
+<script id="virg-g">
+/* virg-g-v1: campos de número do gestor mostram e aceitam vírgula (1,8). O código continua lendo "1.8". */
+(function(){
+  const IDS = ["new-variant-new-stock", "new-stock", "new-min-stock", "new-tax-pct", "new-fee-pct", "new-conv-factor", "edit-variant-new-stock", "edit-product-stock", "edit-min-stock", "edit-tax-pct", "edit-fee-pct", "edit-conv-factor", "bk-mg"];
+  const nat = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const paraTela = v => String(v ?? '').replace(/^(-?\d+)\.(\d+)$/, '$1,$2');
+  const paraConta = v => {
+    let s = String(v ?? '').trim().replace(/\s/g, '');
+    if (s.includes(',')) s = s.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+    return s;
+  };
+  function ligar(el){
+    if (!el || el.__virg) return;
+    el.__virg = true;
+    const atual = nat.get.call(el);
+    el.type = 'text';
+    el.setAttribute('inputmode', 'decimal');
+    el.setAttribute('autocomplete', 'off');
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get(){ return paraConta(nat.get.call(this)); },
+      set(v){ nat.set.call(this, paraTela(v)); }
+    });
+    nat.set.call(el, paraTela(atual));
+    el.addEventListener('input', () => {
+      const s = nat.get.call(el), t = s.replace(/[^\d.,-]/g, '');
+      if (t !== s) nat.set.call(el, t);
+    });
+  }
+  function tudo(){ IDS.forEach(id => ligar(document.getElementById(id))); }
+  tudo();
+  document.addEventListener('DOMContentLoaded', tudo);
+  new MutationObserver(tudo).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 </body>
