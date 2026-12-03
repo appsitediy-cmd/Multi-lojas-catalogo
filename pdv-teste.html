@@ -1468,7 +1468,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         return;
       }
 
-      const { data: st, error: stErr } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock').eq('slug', storeSlug).maybeSingle();
+      const { data: st, error: stErr } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock,scale_config').eq('slug', storeSlug).maybeSingle();
       if (stErr || !st) {
         showGateBlocked(`Loja "${storeSlug}" não encontrada no sistema.`);
         return;
@@ -1883,6 +1883,68 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       document.getElementById('main-barcode-input').value = '';
     }
 
+    // ===== Etiqueta de balança =====
+    function pvEan13Ok(s) {
+      if (!/^\d{13}$/.test(s)) return false;
+      let t = 0;
+      for (let i = 0; i < 12; i++) t += (+s[i]) * (i % 2 ? 3 : 1);
+      return ((10 - t % 10) % 10) === +s[12];
+    }
+    function pvBalancaCfg() {
+      const c = currentStore && currentStore.scale_config;
+      if (!c || typeof c !== 'object' || c.enabled === false) return null;
+      const codeLen = parseInt(c.codeLen, 10), valLen = parseInt(c.valLen, 10);
+      if (!c.prefix || !(codeLen > 0) || !(valLen > 0) || (c.type !== 'total' && c.type !== 'peso')) return null;
+      if (1 + codeLen + valLen + 1 !== 13) return null;
+      return { prefix: String(c.prefix), codeLen, valLen, type: c.type };
+    }
+    function pvBalancaDecode(code, cfg) {
+      const body = code.slice(1, 1 + cfg.codeLen);
+      const val = parseInt(code.slice(1 + cfg.codeLen, 1 + cfg.codeLen + cfg.valLen), 10);
+      const cands = [];
+      const a = body.replace(/^0+/, '');
+      if (a) cands.push(a);
+      if (/00$/.test(body)) { const b = body.slice(0, -2).replace(/^0+/, ''); if (b && !cands.includes(b)) cands.push(b); }
+      return { cands, val };
+    }
+    function pvBalancaTry(code) {
+      if (!/^2\d{12}$/.test(code)) return false;
+      if (!pvEan13Ok(code)) {
+        if (pvBalancaCfg()) { showToast('⚠️ Leitura da etiqueta falhou (número incompleto ou errado). Bipe de novo.'); return true; }
+        return false;
+      }
+      const cfg = pvBalancaCfg();
+      if (!cfg) {
+        showToast('⚖️ Etiqueta de balança reconhecida, mas esta loja ainda não tem a balança configurada. Configure no Gestor.');
+        return true;
+      }
+      if (code[0] !== cfg.prefix) return false;
+      const d = pvBalancaDecode(code, cfg);
+      let prod = null, via = '';
+      for (const cd of d.cands) {
+        prod = catalog.find(p => p.plu && p.plu.toLowerCase() === cd.toLowerCase());
+        if (prod) { via = cd; break; }
+      }
+      if (!prod) {
+        showToast(`⚠️ Produto não cadastrado nesta loja: o código da etiqueta é ${d.cands[d.cands.length - 1] || '?'}. Cadastre o granel com esse código interno.`);
+        return true;
+      }
+      const basePrice = prod.promoPrice || prod.price;
+      if (!(basePrice > 0)) { showToast(`⚠️ ${prod.name} está sem preço por kg cadastrado.`); return true; }
+      let reais, kg;
+      if (cfg.type === 'total') { reais = +(d.val / 100).toFixed(2); kg = +(reais / basePrice).toFixed(3); }
+      else { kg = +(d.val / 1000).toFixed(3); reais = +(kg * basePrice).toFixed(2); }
+      if (!(reais > 0) || !(kg > 0)) { showToast('⚠️ Etiqueta com valor zerado. Pese de novo.'); return true; }
+      cupom.push({
+        product_id: prod.id, name: `${prod.name} (${kg.toFixed(3)} ${prod.unit})`,
+        qty: kg, base_unit: basePrice, unit_price: basePrice, subtotal: reais,
+        unit_type: prod.unit, custom_total: reais, is_diversos: false
+      });
+      renderCupom();
+      showToast(`⚖️ ${prod.name}: ${kg.toFixed(3).replace('.', ',')} ${prod.unit} = ${brl(reais)}`);
+      return true;
+    }
+
     function findCatalogProductByCode(code) {
       return findExactCatalogProduct(code);
     }
@@ -1923,6 +1985,9 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         addToCupom(exactProd, mult);
         return;
       }
+
+      // Etiqueta de balança (granel): 13 dígitos começando com a marca da balança
+      if (pvBalancaTry(code)) return;
 
       // 2º: Busca por nome / trecho -> se 1 resultado único, lança; se 2+, abre F3 já filtrado!
       const matches = rankSearchMatches(code);
