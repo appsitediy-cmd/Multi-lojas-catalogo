@@ -389,10 +389,13 @@
       </div>
 
       <!-- SEÇÃO 1: CONFIGURAÇÕES DA LOJA -->
-      <div id="mgr-sec-1" class="mb-4 bg-slate-100/90 rounded-2xl border-2 border-slate-300 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(1)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-200/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Dados do WhatsApp, Cores e Loja</span>
-          <span id="mgr-sec-arrow-1" class="text-xs font-black text-slate-500 shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-1" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#475569] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(1)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#475569] text-white text-[10px] font-extrabold flex items-center justify-center">1</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Dados do WhatsApp, Cores e Loja</span>
+          </span>
+          <span id="mgr-sec-arrow-1" class="text-[10px] font-extrabold text-[#475569] bg-[#475569]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-1" class="hidden px-4 pb-4 pt-2 border-t border-slate-200">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -653,10 +656,13 @@
       </div>
 
       <!-- SEÇÃO 2: CATEGORIAS, SUBCATEGORIAS, MARCAS E PESOS -->
-      <div id="mgr-sec-2" class="mb-4 bg-amber-50/75 rounded-2xl border-2 border-amber-200 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(2)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-amber-100/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">2. Gerenciar Categorias, Marcas e Pesos/Medidas</span>
-          <span id="mgr-sec-arrow-2" class="text-xs font-black text-amber-700 shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-2" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#2C5F7C] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(2)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#2C5F7C] text-white text-[10px] font-extrabold flex items-center justify-center">2</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Gerenciar Categorias, Marcas e Pesos/Medidas</span>
+          </span>
+          <span id="mgr-sec-arrow-2" class="text-[10px] font-extrabold text-[#2C5F7C] bg-[#2C5F7C]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-2 border-t border-amber-200">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -746,10 +752,13 @@
       </div>
 
       <!-- SEÇÃO 3: ADICIONAR NOVO PRODUTO -->
-      <div id="mgr-sec-3" class="mb-4 bg-[#E0F7FA]/85 rounded-2xl border-2 border-[#2EB4C7]/45 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(3)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-cyan-100/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#176E7B]">3. Adicionar Novo Produto</span>
-          <span id="mgr-sec-arrow-3" class="text-xs font-black text-[#176E7B] shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-3" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#2F6B5E] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(3)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#2F6B5E] text-white text-[10px] font-extrabold flex items-center justify-center">3</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Adicionar Novo Produto</span>
+          </span>
+          <span id="mgr-sec-arrow-3" class="text-[10px] font-extrabold text-[#2F6B5E] bg-[#2F6B5E]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-3" class="hidden px-4 pb-4 pt-2 border-t border-[#2EB4C7]/25">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -1150,14 +1159,15 @@
       </div>
 
       <!-- SEÇÃO 4: PRODUTOS CADASTRADOS -->
-      <div id="mgr-sec-4" class="bg-[#FDF2F8]/75 rounded-2xl border-2 border-[#E84D9A]/30 overflow-hidden">
-        <div role="button" tabindex="0" onclick="if(!event.target.closest('[data-notog]'))toggleManagerSection(4)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();toggleManagerSection(4);}" class="p-3.5 flex items-center justify-between gap-2 hover:bg-pink-100/50 transition cursor-pointer">
+      <div id="mgr-sec-4" class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#6B3F52] overflow-hidden">
+        <div role="button" tabindex="0" onclick="if(!event.target.closest('[data-notog]'))toggleManagerSection(4)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();toggleManagerSection(4);}" class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-            <h3 id="manager-product-count" class="text-xs font-extrabold uppercase tracking-wider text-[#9D174D] mr-1">4. Produtos Cadastrados (0)</h3>
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#6B3F52] text-white text-[10px] font-extrabold flex items-center justify-center mr-1">4</span>
+            <h3 id="manager-product-count" class="text-xs font-bold text-slate-700 mr-1">Produtos Cadastrados (0)</h3>
             <button type="button" data-notog onclick="openCloneBranchModal()" class="btn-pill-white px-2.5 py-1 text-[11px]" title="Copiar catálogo de outra filial desta conta (com estoque 0)">📋 Clonar Filial</button>
             <button type="button" data-notog onclick="exportJSON()" class="btn-pill-white px-2.5 py-1 text-[11px]">💾 Exportar</button>
           </div>
-          <span id="mgr-sec-arrow-4" class="text-xs font-black text-[#9D174D] shrink-0 ml-2">▸ Abrir</span>
+          <span id="mgr-sec-arrow-4" class="text-[10px] font-extrabold text-[#6B3F52] bg-[#6B3F52]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </div>
         <div id="mgr-sec-body-4" class="hidden px-4 pb-4 pt-2 border-t border-[#E84D9A]/20">
         <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 mb-2.5 space-y-2">
@@ -1252,6 +1262,9 @@
               </button>
               <button type="button" onclick="bulkToggleManagerActive(false)" class="btn-pill-white px-3 py-1.5 text-[11px]">
                 ⏸️ Pausar Geral
+              </button>
+              <button type="button" onclick="bulkDeleteManagerSelected()" class="btn-pill-white px-3 py-1.5 text-[11px] !bg-red-50 !text-red-700 !border !border-red-200">
+                🗑️ Excluir Selecionados
               </button>
             </div>
           </div>
@@ -7089,6 +7102,44 @@
       });
     }
 
+    function bulkDeleteManagerSelected() {
+      const ids = Array.from(managerSelectedIds);
+      if (ids.length === 0 || !sb) return;
+      // produto "pai" cujo filho (granel/fracionado) continua existindo fora da seleção não pode ser excluído:
+      // o estoque do filho ficaria sem o pai de referência.
+      const blockedParents = products.filter(p => ids.includes(p.id) &&
+        products.some(c => c.parentProductId === p.id && !ids.includes(c.id)));
+      const blockedIds = new Set(blockedParents.map(p => p.id));
+      const toDelete = ids.filter(id => !blockedIds.has(id));
+      if (toDelete.length === 0) {
+        showToast(`⚠️ "${blockedParents[0].name}" é pai de um produto granel/fracionado que continua existindo. Exclua ou desvincule o filho primeiro.`);
+        return;
+      }
+      const warnMsg = blockedParents.length > 0
+        ? ` ${blockedParents.length} item(ns) não serão excluídos por serem "pai" de um granel/fracionado que continua existindo (ex.: "${blockedParents[0].name}").`
+        : '';
+      openConfirmModal(`Tem certeza que deseja EXCLUIR ${toDelete.length} produto(s) selecionado(s)? Essa ação não pode ser desfeita.${warnMsg}`, async () => {
+        showToast(`⏳ Excluindo ${toDelete.length} produto(s)...`);
+        const { error } = await sb.from('products').delete().in('id', toDelete);
+        if (error) {
+          const msg = /foreign key|violat/i.test(error.message || '')
+            ? 'um ou mais produtos têm vínculo (ex.: histórico de venda/troca no caixa) e não puderam ser excluídos.'
+            : (error.message || 'erro desconhecido.');
+          showToast("⚠️ Não foi possível excluir: " + msg);
+          return;
+        }
+        products = products.filter(p => !toDelete.includes(p.id));
+        clearManagerSelection();
+        filterProducts();
+        renderManagerProducts();
+        showToast(`🗑️ ${toDelete.length} produto(s) excluído(s)!`);
+      }, {
+        title: 'Excluir produtos',
+        confirmText: `🗑️ Excluir ${toDelete.length} produto(s)`,
+        confirmClass: 'bg-red-600 hover:bg-red-700 text-white'
+      });
+    }
+
     function renderManagerProducts() {
       const list = document.getElementById('manager-product-list');
       const countLabel = document.getElementById('manager-product-count');
@@ -7099,8 +7150,8 @@
       updateManagerBulkBar(filtered);
 
       countLabel.textContent = filtered.length === products.length
-        ? `4. Produtos Cadastrados (${products.length})`
-        : `4. Produtos Cadastrados (${filtered.length} de ${products.length})`;
+        ? `Produtos Cadastrados (${products.length})`
+        : `Produtos Cadastrados (${filtered.length} de ${products.length})`;
 
       if (filtered.length === 0) {
         list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhum produto encontrado.</p>`;
