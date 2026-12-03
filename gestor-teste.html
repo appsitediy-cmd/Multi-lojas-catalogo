@@ -390,10 +390,13 @@
       </div>
 
       <!-- SEÇÃO 1: CONFIGURAÇÕES DA LOJA -->
-      <div id="mgr-sec-1" class="mb-4 bg-slate-100/90 rounded-2xl border-2 border-slate-300 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(1)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-200/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Dados do WhatsApp, Cores e Loja</span>
-          <span id="mgr-sec-arrow-1" class="text-xs font-black text-slate-500 shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-1" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#475569] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(1)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#475569] text-white text-[10px] font-extrabold flex items-center justify-center">1</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Dados do WhatsApp, Cores e Loja</span>
+          </span>
+          <span id="mgr-sec-arrow-1" class="text-[10px] font-extrabold text-[#475569] bg-[#475569]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-1" class="hidden px-4 pb-4 pt-2 border-t border-slate-200">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -654,10 +657,13 @@
       </div>
 
       <!-- SEÇÃO 2: CATEGORIAS, SUBCATEGORIAS, MARCAS E PESOS -->
-      <div id="mgr-sec-2" class="mb-4 bg-amber-50/75 rounded-2xl border-2 border-amber-200 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(2)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-amber-100/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">2. Gerenciar Categorias, Marcas e Pesos/Medidas</span>
-          <span id="mgr-sec-arrow-2" class="text-xs font-black text-amber-700 shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-2" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#2C5F7C] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(2)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#2C5F7C] text-white text-[10px] font-extrabold flex items-center justify-center">2</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Gerenciar Categorias, Marcas e Pesos/Medidas</span>
+          </span>
+          <span id="mgr-sec-arrow-2" class="text-[10px] font-extrabold text-[#2C5F7C] bg-[#2C5F7C]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-2 border-t border-amber-200">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -747,10 +753,13 @@
       </div>
 
       <!-- SEÇÃO 3: ADICIONAR NOVO PRODUTO -->
-      <div id="mgr-sec-3" class="mb-4 bg-[#E0F7FA]/85 rounded-2xl border-2 border-[#2EB4C7]/45 overflow-hidden">
-        <button type="button" onclick="toggleManagerSection(3)" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-cyan-100/60 transition">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#176E7B]">3. Adicionar Novo Produto</span>
-          <span id="mgr-sec-arrow-3" class="text-xs font-black text-[#176E7B] shrink-0 ml-2">▸ Abrir</span>
+      <div id="mgr-sec-3" class="mb-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#2F6B5E] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(3)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#2F6B5E] text-white text-[10px] font-extrabold flex items-center justify-center">3</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Adicionar Novo Produto</span>
+          </span>
+          <span id="mgr-sec-arrow-3" class="text-[10px] font-extrabold text-[#2F6B5E] bg-[#2F6B5E]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-3" class="hidden px-4 pb-4 pt-2 border-t border-[#2EB4C7]/25">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -1151,14 +1160,15 @@
       </div>
 
       <!-- SEÇÃO 4: PRODUTOS CADASTRADOS -->
-      <div id="mgr-sec-4" class="bg-[#FDF2F8]/75 rounded-2xl border-2 border-[#E84D9A]/30 overflow-hidden">
-        <div role="button" tabindex="0" onclick="if(!event.target.closest('[data-notog]'))toggleManagerSection(4)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();toggleManagerSection(4);}" class="p-3.5 flex items-center justify-between gap-2 hover:bg-pink-100/50 transition cursor-pointer">
+      <div id="mgr-sec-4" class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#6B3F52] overflow-hidden">
+        <div role="button" tabindex="0" onclick="if(!event.target.closest('[data-notog]'))toggleManagerSection(4)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();toggleManagerSection(4);}" class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-            <h3 id="manager-product-count" class="text-xs font-extrabold uppercase tracking-wider text-[#9D174D] mr-1">4. Produtos Cadastrados (0)</h3>
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#6B3F52] text-white text-[10px] font-extrabold flex items-center justify-center mr-1">4</span>
+            <h3 id="manager-product-count" class="text-xs font-bold text-slate-700 mr-1">Produtos Cadastrados (0)</h3>
             <button type="button" data-notog onclick="openCloneBranchModal()" class="btn-pill-white px-2.5 py-1 text-[11px]" title="Copiar catálogo de outra filial desta conta (com estoque 0)">📋 Clonar Filial</button>
             <button type="button" data-notog onclick="exportJSON()" class="btn-pill-white px-2.5 py-1 text-[11px]">💾 Exportar</button>
           </div>
-          <span id="mgr-sec-arrow-4" class="text-xs font-black text-[#9D174D] shrink-0 ml-2">▸ Abrir</span>
+          <span id="mgr-sec-arrow-4" class="text-[10px] font-extrabold text-[#6B3F52] bg-[#6B3F52]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </div>
         <div id="mgr-sec-body-4" class="hidden px-4 pb-4 pt-2 border-t border-[#E84D9A]/20">
         <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 mb-2.5 space-y-2">
@@ -1254,10 +1264,87 @@
               <button type="button" onclick="bulkToggleManagerActive(false)" class="btn-pill-white px-3 py-1.5 text-[11px]">
                 ⏸️ Pausar Geral
               </button>
+              <button type="button" onclick="bulkDeleteManagerSelected()" class="btn-pill-white px-3 py-1.5 text-[11px] !bg-red-50 !text-red-700 !border !border-red-200">
+                🗑️ Excluir Selecionados
+              </button>
             </div>
           </div>
         </div>
         <div id="manager-product-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start"></div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO 5: REPOSIÇÃO DE ESTOQUE & PEDIDO DE COMPRA -->
+      <div id="mgr-sec-5" class="hidden mt-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#B45309] overflow-hidden">
+        <button type="button" onclick="toggleManagerSection(5)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-5 h-5 rounded-md bg-[#B45309] text-white text-[10px] font-extrabold flex items-center justify-center">5</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Reposição de Estoque &amp; Pedido de Compra</span>
+          </span>
+          <span id="mgr-sec-arrow-5" class="text-[10px] font-extrabold text-[#B45309] bg-[#B45309]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
+        </button>
+        <div id="mgr-sec-body-5" class="hidden px-4 pb-4 pt-2 border-t border-slate-100">
+          <div id="rp-root">
+            <div id="rp-status" class="rp-hint" style="padding:14px 4px">Carregando…</div>
+            <div id="rp-main" style="display:none">
+              <div class="rp-tabs" id="rp-tabs"></div>
+              <p class="rp-hint" id="rp-tabs-note"></p>
+              <div id="rp-month"></div>
+
+              <div class="rp-row">
+                <span class="rp-box">📅 Período
+                  <input type="date" id="rp-dstart" data-rp="period">
+                  até
+                  <input type="date" id="rp-dend" data-rp="period">
+                </span>
+                <span class="rp-seg" id="rp-seg">
+                  <button type="button" data-d="7">7d</button>
+                  <button type="button" data-d="15">15d</button>
+                  <button type="button" data-d="30" class="on">30d</button>
+                </span>
+                <span class="rp-box" title="Quanto a mais você quer ter em cima do que vendeu no período. 0 = exatamente o que vendeu.">📈 Reforçar estoque em:
+                  <input type="text" inputmode="decimal" id="rp-reforco" value="0" onfocus="this.select()"> %
+                </span>
+                <span class="rp-seg" id="rp-autoseg" title="Como o ✨ Auto preenche o Pedir">
+                  <button type="button" data-m="completar" class="on">🧮 Completar estoque descontando estoque na loja</button>
+                  <button type="button" data-m="vendido">🔁 Repor apenas o que vendeu</button>
+                </span>
+                <button type="button" class="rp-btn rp-btn-auto rp-btn-sm" id="rp-auto">✨ Auto</button>
+                <button type="button" class="rp-btn rp-btn-ghost rp-btn-sm" id="rp-reload" title="Buscar de novo estoque, vendas e mínimos">🔄 Atualizar</button>
+              </div>
+              <p class="rp-hint" id="rp-autohelp"></p>
+              <p class="rp-hint" id="rp-nosales" style="display:none;color:#92400E"></p>
+
+              <div class="rp-row">
+                <select id="rp-fsup"></select>
+                <select id="rp-fbrand"></select>
+                <input type="text" class="rp-search" id="rp-fsearch" placeholder="🔎 Produto, EAN ou código interno...">
+                <label class="rp-chk"><input type="checkbox" id="rp-fbelow"> Só abaixo do mínimo</label>
+                <label class="rp-chk"><input type="checkbox" id="rp-fwith"> Só com Pedir ≥ 1</label>
+                <button type="button" class="rp-btn rp-btn-ghost rp-btn-sm" id="rp-supbtn">🏭 Cadastro de Fornecedores</button>
+              </div>
+              <p class="rp-hint">Dica: digite a quantidade e aperte <b>Enter</b> (ou ↓) pra ir pra linha de baixo; ↑ volta. Vale pro <b>Pedir</b> e pro <b>Mín</b>. O mínimo que você digita aqui já fica gravado no produto.</p>
+
+              <div class="rp-scroll">
+                <table class="rp-table">
+                  <thead id="rp-thead"></thead>
+                  <tbody id="rp-rows"></tbody>
+                </table>
+              </div>
+              <div id="rp-more" style="display:none;text-align:center;margin-top:8px"></div>
+
+              <div class="rp-bar">
+                <div class="rp-pills">
+                  <span class="rp-pill">📦 Total a comprar: <span id="rp-sumqty">0</span> un.</span>
+                  <span class="rp-pill">💰 Custo estimado: R$ <span id="rp-sumcusto">0,00</span></span>
+                  <span class="rp-pill rp-warn" id="rp-draft" style="display:none"></span>
+                  <span class="rp-pill" id="rp-costwarn" style="display:none;background:#FEF2F2;border-color:#FECACA;color:#B91C1C"></span>
+                </div>
+                <button type="button" class="rp-btn rp-btn-main" id="rp-gen">📋 Gerar Pedido de Compra (<span id="rp-selcount">0</span>)</button>
+              </div>
+              <p class="rp-hint" style="margin-top:8px">Todos os produtos vêm marcados. No pedido que é gerado/enviado entram só os que ficaram com <b>1 ou mais unidades</b> em "Pedir" — linha com 0 fica de fora.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -7091,6 +7178,44 @@
       });
     }
 
+    function bulkDeleteManagerSelected() {
+      const ids = Array.from(managerSelectedIds);
+      if (ids.length === 0 || !sb) return;
+      // produto "pai" cujo filho (granel/fracionado) continua existindo fora da seleção não pode ser excluído:
+      // o estoque do filho ficaria sem o pai de referência.
+      const blockedParents = products.filter(p => ids.includes(p.id) &&
+        products.some(c => c.parentProductId === p.id && !ids.includes(c.id)));
+      const blockedIds = new Set(blockedParents.map(p => p.id));
+      const toDelete = ids.filter(id => !blockedIds.has(id));
+      if (toDelete.length === 0) {
+        showToast(`⚠️ "${blockedParents[0].name}" é pai de um produto granel/fracionado que continua existindo. Exclua ou desvincule o filho primeiro.`);
+        return;
+      }
+      const warnMsg = blockedParents.length > 0
+        ? ` ${blockedParents.length} item(ns) não serão excluídos por serem "pai" de um granel/fracionado que continua existindo (ex.: "${blockedParents[0].name}").`
+        : '';
+      openConfirmModal(`Tem certeza que deseja EXCLUIR ${toDelete.length} produto(s) selecionado(s)? Essa ação não pode ser desfeita.${warnMsg}`, async () => {
+        showToast(`⏳ Excluindo ${toDelete.length} produto(s)...`);
+        const { error } = await sb.from('products').delete().in('id', toDelete);
+        if (error) {
+          const msg = /foreign key|violat/i.test(error.message || '')
+            ? 'um ou mais produtos têm vínculo (ex.: histórico de venda/troca no caixa) e não puderam ser excluídos.'
+            : (error.message || 'erro desconhecido.');
+          showToast("⚠️ Não foi possível excluir: " + msg);
+          return;
+        }
+        products = products.filter(p => !toDelete.includes(p.id));
+        clearManagerSelection();
+        filterProducts();
+        renderManagerProducts();
+        showToast(`🗑️ ${toDelete.length} produto(s) excluído(s)!`);
+      }, {
+        title: 'Excluir produtos',
+        confirmText: `🗑️ Excluir ${toDelete.length} produto(s)`,
+        confirmClass: 'bg-red-600 hover:bg-red-700 text-white'
+      });
+    }
+
     function renderManagerProducts() {
       const list = document.getElementById('manager-product-list');
       const countLabel = document.getElementById('manager-product-count');
@@ -7101,8 +7226,8 @@
       updateManagerBulkBar(filtered);
 
       countLabel.textContent = filtered.length === products.length
-        ? `4. Produtos Cadastrados (${products.length})`
-        : `4. Produtos Cadastrados (${filtered.length} de ${products.length})`;
+        ? `Produtos Cadastrados (${products.length})`
+        : `Produtos Cadastrados (${filtered.length} de ${products.length})`;
 
       if (filtered.length === 0) {
         list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhum produto encontrado.</p>`;
@@ -10024,7 +10149,7 @@
       showToast("💾 Backup de clientes baixado!");
     }
 
-    const managerSectionState = { 1: false, 2: false, 3: false, 4: false };
+    const managerSectionState = { 1: false, 2: false, 3: false, 4: false, 5: false };
 
     function renderManagerSectionState(n) {
       const body = document.getElementById('mgr-sec-body-' + n);
@@ -10040,7 +10165,7 @@
     }
 
     function focusManagerSection(n) {
-      [1, 2, 3, 4].forEach(i => {
+      [1, 2, 3, 4, 5].forEach(i => {
         managerSectionState[i] = (i === n);
         renderManagerSectionState(i);
       });
@@ -10049,7 +10174,7 @@
     }
 
     function setAllManagerSections(openVal) {
-      [1, 2, 3, 4].forEach(i => {
+      [1, 2, 3, 4, 5].forEach(i => {
         managerSectionState[i] = !!openVal;
         renderManagerSectionState(i);
       });
@@ -13577,6 +13702,760 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       return !!d && t.length >= 3 && t.split(/\s+/).every(w => d.includes(w));
     } catch (_) { return false; }
   };
+})();
+</script>
+<!-- [repo5] Reposição de Estoque & Pedido de Compra (aba 5 do gestor) -->
+<style id="repo5-style">
+#rp-root{color:#1e293b}
+#rp-root .rp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+#rp-root .rp-tab{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:800;color:#475569;cursor:pointer}
+#rp-root .rp-tab.active{background:#1e293b;color:#fff;border-color:#1e293b}
+#rp-root .rp-hint{font-size:10.5px;color:#94a3b8;margin:2px 0 6px;line-height:1.45}
+#rp-root .rp-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+#rp-root select,#rp-root input[type=text],#rp-root input[type=date]{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:7px 10px;font-size:11.5px;font-weight:700;color:#334155}
+#rp-root input.rp-search{min-width:200px;flex:1}
+#rp-root .rp-box input[type=date]{width:128px;padding:4px 6px;font-size:11px}
+#rp-root label.rp-chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:7px 10px;font-size:11.5px;font-weight:700;color:#334155}
+#rp-root label.rp-chk input{width:15px;height:15px;accent-color:#B45309}
+#rp-root .rp-box{display:inline-flex;align-items:center;gap:6px;border:1px solid #E2E8F0;background:#F8FAFC;border-radius:12px;padding:5px 9px;font-size:11px;font-weight:800;color:#475569}
+#rp-root .rp-box input[type=text]{width:56px;text-align:center;padding:4px 6px}
+#rp-root .rp-seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+#rp-root .rp-seg button{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:800;color:#475569;cursor:pointer}
+#rp-root .rp-seg button.on{background:#B45309;border-color:#B45309;color:#fff}
+#rp-root .rp-scroll{overflow-x:auto}
+#rp-root table.rp-table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+#rp-root .rp-table th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;color:#94a3b8;font-weight:800;padding:6px 7px;border-bottom:1px solid #E2E8F0;white-space:nowrap}
+#rp-root .rp-table td{padding:7px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+#rp-root .rp-table tr.rp-zero{opacity:.55}
+#rp-root .rp-table th.rp-grp{text-align:center;color:#475569;font-size:10.5px;background:#F8FAFC;border-left:2px solid #E2E8F0}
+#rp-root .rp-table th.rp-sh{text-align:center}
+#rp-root .rp-table td.rp-est{border-left:2px solid #E2E8F0;text-align:center;font-size:13px}
+#rp-root .rp-table td.rp-vend{text-align:center;font-weight:700;color:#475569;white-space:nowrap}
+#rp-root .rp-table td.rp-na{border-left:2px solid #E2E8F0;text-align:center;color:#cbd5e1;font-size:10px;font-weight:700}
+#rp-root .rp-table td.rp-in{text-align:center}
+#rp-root .rp-nm{font-weight:700;color:#1e293b;font-size:12px;min-width:170px}
+#rp-root .rp-sub{font-size:9.5px;color:#94a3b8;font-weight:700}
+#rp-root .rp-badge{display:inline-block;font-size:9px;font-weight:800;background:#E0F2FE;color:#0369a1;padding:1px 6px;border-radius:999px;margin-left:3px}
+#rp-root .rp-tagzero{display:inline-block;font-size:9px;font-weight:800;background:#F1F5F9;color:#64748b;padding:1px 6px;border-radius:999px;margin-left:4px}
+#rp-root .rp-tagonly{display:inline-block;font-size:9px;font-weight:800;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:999px;margin-left:4px}
+#rp-root input.rp-q,#rp-root input.rp-m{width:50px;border:1px solid #CBD5E1;border-radius:7px;padding:4px 5px;font-size:12px;font-weight:800;text-align:center;background:#fff;color:#1e293b}
+#rp-root input.rp-m{width:44px;font-size:11px;font-weight:700}
+#rp-root input.rp-m.rp-empty{border-color:#F59E0B;background:#FFFBEB}
+#rp-root input.rp-q:focus,#rp-root input.rp-m:focus{outline:2px solid #B45309;outline-offset:1px}
+#rp-root .rp-tot{display:inline-block;background:#DCFCE7;color:#166534;font-weight:800;border-radius:999px;padding:3px 10px;font-size:12px}
+#rp-root .rp-ck{width:16px;height:16px;accent-color:#B45309;cursor:pointer}
+#rp-root .rp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #F1F5F9;flex-wrap:wrap}
+#rp-root .rp-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#rp-root .rp-pill{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:800;color:#334155}
+#rp-root .rp-pill.rp-warn{background:#FFFBEB;border-color:#FDE68A;color:#92400E}
+#rp-root .rp-btn,.rp-modal .rp-btn{border:none;border-radius:10px;padding:9px 14px;font-weight:800;font-size:12px;cursor:pointer}
+#rp-root .rp-btn-main{background:#B45309;color:#fff}
+#rp-root .rp-btn-ghost,.rp-modal .rp-btn-ghost{background:#F1F5F9;color:#334155}
+#rp-root .rp-btn-auto{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A}
+#rp-root .rp-btn-sm{font-size:10.5px;padding:6px 11px;border-radius:999px}
+#rp-root .rp-nocost{display:inline-block;font-size:9.5px;font-weight:800;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;border-radius:999px;padding:1px 7px}
+#rp-root input.rp-cst{width:118px;border:1px solid #FCA5A5;background:#FEF2F2;border-radius:7px;padding:2px 6px;font-size:10.5px;font-weight:700}
+#rp-root .rp-monthbox{background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:11.5px}
+#rp-root .rp-monthbox b{color:#92400E}
+.rp-estimate{font-size:9px;font-weight:800;color:#B45309;background:#FFF7ED;border:1px solid #FED7AA;padding:1px 6px;border-radius:999px;white-space:nowrap}
+.rp-modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:80;align-items:center;justify-content:center;padding:16px}
+.rp-modal-bg.show{display:flex}
+.rp-modal{background:#fff;border-radius:16px;padding:16px;max-width:580px;width:100%;max-height:86vh;overflow:auto;color:#1e293b;font-size:12px}
+.rp-modal h4{margin:0 0 10px;font-size:13px;font-weight:800}
+.rp-modal .rp-close{float:right;background:#F1F5F9;border:none;border-radius:8px;padding:6px 10px;font-weight:800;font-size:11px;cursor:pointer}
+.rp-modal .rp-hint{font-size:10.5px;color:#94a3b8;margin:2px 0 6px}
+.rp-modal .rp-sub{font-size:9.5px;color:#94a3b8;font-weight:700}
+.rp-modal .rp-supblock{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin-bottom:10px}
+.rp-modal .rp-supblock h5{margin:0 0 6px;font-size:11.5px;font-weight:800;color:#B45309;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rp-modal .rp-supblock pre{white-space:pre-wrap;font:11.5px/1.5 system-ui;margin:0 0 8px;color:#334155;background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:8px}
+.rp-modal .rp-rateio{font-size:10.5px;color:#64748b;margin:0 0 8px;line-height:1.5}
+.rp-modal .rp-prazo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.rp-modal input[type=text]{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:700;color:#334155}
+.rp-modal .rp-boletos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.rp-modal .rp-chip{background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:6px 9px;font-size:10.5px;font-weight:800;color:#92400E}
+.rp-modal .rp-copy,.rp-modal .rp-save{font-size:10.5px;font-weight:800;border:none;border-radius:999px;padding:6px 11px;cursor:pointer;margin-right:4px}
+.rp-modal .rp-copy{background:#0f172a;color:#fff}
+.rp-modal .rp-save{background:#16A34A;color:#fff}
+.rp-modal .rp-save[disabled]{opacity:.5;cursor:default}
+</style>
+
+<div class="rp-modal-bg" id="rp-sup-bg">
+  <div class="rp-modal">
+    <button type="button" class="rp-close" data-rp-close="rp-sup-bg">Fechar ✕</button>
+    <h4>🏭 Cadastro de Fornecedores</h4>
+    <p class="rp-hint">Opcional — preencha só quem você compra direto. O prazo é o padrão daquele fornecedor; dá pra mudar na hora de gerar cada pedido (até 120 dias).</p>
+    <div id="rp-suplist"></div>
+  </div>
+</div>
+<div class="rp-modal-bg" id="rp-gen-bg">
+  <div class="rp-modal">
+    <button type="button" class="rp-close" data-rp-close="rp-gen-bg">Fechar ✕</button>
+    <h4>📋 Pedido de Compra — separado por fornecedor</h4>
+    <div id="rp-genbody"></div>
+  </div>
+</div>
+
+<script id="repo5-script">
+(function () {
+  'use strict';
+  // Fase de testes: só as lojas desta lista enxergam a aba 5. Para liberar a todos, esvaziar a lista (e trocar a regra em visivel()).
+  var BETA_SLUGS = ['teste'];
+
+  var S = {
+    loading: false, loaded: false, error: '',
+    stores: [], readOnly: {}, active: 'rede',
+    rows: [], sold: {}, noSalesData: false,
+    suppliers: {},      // nk(nome) -> {id, name, days:[...]}
+    orders: [],
+    days: 30, mode: 'completar',
+    deselected: {},     // rowId -> true (tudo vem marcado)
+    limit: 300, busy: {}, genTexts: {}, genData: {}
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function nk(s) { return (typeof normLabelKey === 'function') ? normLabelKey(s) : String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function toast(m) { if (typeof showToast === 'function') showToast(m); }
+  function numLoose(v) { var n = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return isNaN(n) ? NaN : n; }
+  function money(n) { return (Number(n) || 0).toFixed(2).replace('.', ','); }
+  function fmt(n) { return (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ','); }
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parseDays(str) {
+    var seen = {}, out = [];
+    String(str || '').split(/[\/ ,;]+/).forEach(function (t) {
+      var n = parseInt(t, 10);
+      if (!isNaN(n) && n > 0 && n <= 120 && !seen[n]) { seen[n] = 1; out.push(n); }
+    });
+    return out;
+  }
+  function storeName(id) { var s = S.stores.filter(function (x) { return x.id === id; })[0]; return s ? s.label : ''; }
+  function isReadOnly(id) { return !!S.readOnly[id]; }
+  function rowById(id) { return S.rows[+id]; }
+  function activeIds() { return S.active === 'rede' ? S.stores.map(function (s) { return s.id; }) : [S.active]; }
+  function ownerOk() { return !!(currentUser && currentStoreOwnerId && currentUser.id === currentStoreOwnerId); }
+
+  // ---------- visibilidade ----------
+  function visivel() {
+    try {
+      if (BETA_SLUGS.indexOf(storeSlug) < 0) return false;
+      return typeof getModuleAllowed === 'function' && getModuleAllowed('replenishment') && !!currentUser;
+    } catch (e) { return false; }
+  }
+  function updateVisibility() {
+    var el = $('mgr-sec-5'); if (!el) return;
+    el.classList.toggle('hidden', !visivel());
+  }
+
+  // ---------- carregar dados ----------
+  async function loadAll() {
+    if (S.loading) return;
+    S.loading = true; S.error = '';
+    showStatus('⏳ Carregando suas lojas, produtos e vendas…');
+    try {
+      if (!sb || !currentUser || !currentStoreOwnerId) throw new Error('Entre como dono da loja para usar a reposição.');
+      var isTesteCur = /^teste/.test(storeSlug);
+      var rs = await sb.from('stores').select('id,slug,name').eq('owner_id', currentStoreOwnerId).order('created_at');
+      if (rs.error) throw rs.error;
+      var stores = (rs.data || []).filter(function (s) { return isTesteCur || !/^teste/.test(s.slug); });
+      if (!stores.length) throw new Error('Nenhuma loja encontrada.');
+      S.stores = stores.map(function (s) {
+        return { id: s.id, slug: s.slug, label: String(s.name || s.slug).replace(/\s+/g, ' ').replace(/\s*\(.*?\)\s*$/, '').trim() };
+      });
+      S.readOnly = {};
+      // Na Loja Teste, as lojas reais aparecem só para consulta: mínimos e custos delas não são gravados.
+      if (isTesteCur) S.stores.forEach(function (s) { if (s.id !== currentStoreId) S.readOnly[s.id] = true; });
+      if (S.active !== 'rede' && !S.stores.some(function (s) { return s.id === S.active; })) S.active = 'rede';
+      if (S.stores.length < 2) S.active = S.stores[0].id;
+      else if (!S.rows.length) S.active = 'rede';
+
+      var ids = S.stores.map(function (s) { return s.id; });
+      var pr = await fetchAllRows(function () {
+        return sb.from('products').select('id,store_id,name,brand,internal_code,barcode,stock_qty,min_stock,parent_product_id,conversion_factor,is_service').in('store_id', ids).order('id');
+      });
+      if (pr.error) throw pr.error;
+      var cr = await fetchAllRows(function () {
+        return sb.from('product_costs').select('product_id,store_id,cost_price,tax_pct,card_fee_pct,supplier').in('store_id', ids).order('product_id');
+      });
+      if (cr.error) throw cr.error;
+      var sr = await sb.from('suppliers').select('id,name,name_key,payment_days').eq('owner_id', currentUser.id);
+      S.suppliers = {};
+      (sr.data || []).forEach(function (r) { S.suppliers[r.name_key] = { id: r.id, name: r.name, days: (r.payment_days || []).slice() }; });
+      buildRows(pr.data || [], cr.data || []);
+      await loadSold();
+      await loadOrders();
+      S.loaded = true;
+      autoFillAll();
+      fillFilters();
+      $('rp-status').style.display = 'none';
+      $('rp-main').style.display = '';
+      initPeriodInputs();
+      render();
+    } catch (e) {
+      S.error = (e && e.message) ? e.message : 'erro desconhecido';
+      showStatus('⚠️ Não consegui carregar: ' + S.error + ' ', true);
+    } finally { S.loading = false; }
+  }
+
+  function showStatus(msg, withRetry) {
+    var el = $('rp-status'); if (!el) return;
+    el.style.display = ''; $('rp-main').style.display = 'none';
+    el.textContent = msg;
+    if (withRetry) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'rp-btn rp-btn-ghost rp-btn-sm'; b.textContent = '🔄 Tentar de novo';
+      b.onclick = function () { loadAll(); };
+      el.appendChild(b);
+    }
+  }
+
+  function buildRows(prods, costs) {
+    var costMap = {};   // store -> pid -> {cost,supplier,tax,fee}
+    costs.forEach(function (c) {
+      (costMap[c.store_id] = costMap[c.store_id] || {})[c.product_id] = {
+        cost: parseFloat(c.cost_price) || 0, tax: c.tax_pct != null ? parseFloat(c.tax_pct) : 0,
+        fee: c.card_fee_pct != null ? parseFloat(c.card_fee_pct) : 0, supplier: String(c.supplier || '').trim()
+      };
+    });
+    var supDisp = {};
+    function canonSup(name) { var k = nk(name); if (!k) return ''; if (!supDisp[k]) supDisp[k] = (S.suppliers[k] && S.suppliers[k].name) || name; return supDisp[k]; }
+
+    var byStore = {}, kidsOf = {};
+    prods.forEach(function (p) {
+      (byStore[p.store_id] = byStore[p.store_id] || []).push(p);
+      if (p.parent_product_id != null) {
+        var f = parseFloat(p.conversion_factor);
+        var k = p.store_id + ':' + p.parent_product_id;
+        (kidsOf[k] = kidsOf[k] || []).push({ pid: p.id, factor: f > 0 ? f : 0 });
+      }
+    });
+    var keyMap = {}, rows = [];
+    S.stores.forEach(function (s) {
+      var list = (byStore[s.id] || []).filter(function (p) { return p.parent_product_id == null && !p.is_service; });
+      list.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'); });
+      list.forEach(function (p) {
+        var keys = [];
+        var ic = String(p.internal_code || '').trim().toLowerCase(); if (ic) keys.push('i:' + ic);
+        var bc = String(p.barcode || '').replace(/\D/g, ''); if (bc) keys.push('b:' + bc);
+        var nm = nk(p.name); if (nm) keys.push('n:' + nm);
+        var row = null;
+        for (var i = 0; i < keys.length; i++) {
+          var r = keyMap[keys[i]];
+          if (r && !r.st[s.id]) { row = r; break; }
+        }
+        if (!row) {
+          row = { id: rows.length, name: p.name || '', brand: String(p.brand || '').trim(), ean: bc, plu: ic, st: {}, pedir: {}, cost: 0, supplier: '' };
+          rows.push(row);
+        }
+        var cm = (costMap[s.id] || {})[p.id] || null;
+        row.st[s.id] = {
+          pid: p.id, stock: p.stock_qty != null ? (parseFloat(p.stock_qty) || 0) : 0, min: p.min_stock != null ? (parseFloat(p.min_stock) || null) : null,
+          kids: (kidsOf[s.id + ':' + p.id] || []).filter(function (k) { return k.factor > 0; }), cost: cm
+        };
+        if (cm && cm.cost > 0 && !(row.cost > 0)) row.cost = cm.cost;
+        if (cm && cm.supplier && !row.supplier) row.supplier = canonSup(cm.supplier);
+        if (!row.brand && p.brand) row.brand = String(p.brand).trim();
+        keys.forEach(function (k) { if (!keyMap[k]) keyMap[k] = row; });
+      });
+    });
+    S.rows = rows;
+    S.deselected = {};
+  }
+
+  function rangeIso() {
+    var a = $('rp-dstart').value, b = $('rp-dend').value;
+    if (!a || !b) return null;
+    if (a > b) { var t = a; a = b; b = t; }
+    var p = a.split('-').map(Number), q = b.split('-').map(Number);
+    var ini = new Date(p[0], p[1] - 1, p[2], 0, 0, 0, 0);
+    var fim = new Date(q[0], q[1] - 1, q[2] + 1, 0, 0, 0, 0);
+    return { ini: ini.toISOString(), fim: fim.toISOString() };
+  }
+
+  async function loadSold() {
+    var rg = (S.loaded || $('rp-dstart').value) ? rangeIso() : null;
+    if (!rg) { // primeira carga: 30 dias até hoje
+      var end = new Date(), start = new Date(); start.setDate(end.getDate() - 29);
+      var el1 = $('rp-dstart'), el2 = $('rp-dend');
+      el1.value = ymd(start); el2.value = ymd(end);
+      rg = rangeIso();
+    }
+    var ids = S.stores.map(function (s) { return s.id; });
+    var res = await fetchAllRows(function () {
+      return sb.rpc('reposicao_vendido', { p_stores: ids, p_ini: rg.ini, p_fim: rg.fim }).order('store_id').order('product_id');
+    });
+    if (res.error) throw res.error;
+    S.sold = {};
+    var any = false;
+    (res.data || []).forEach(function (r) {
+      var q = Number(r.qty) || 0; if (q <= 0) return;
+      (S.sold[r.store_id] = S.sold[r.store_id] || {})[r.product_id] = q; any = true;
+    });
+    S.noSalesData = !any;
+  }
+
+  async function loadOrders() {
+    S.orders = [];
+    try {
+      var since = new Date(); since.setDate(since.getDate() - 150);
+      var r = await sb.from('purchase_orders').select('id,supplier_name,payment_days,total,created_at').eq('owner_id', currentUser.id).gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(500);
+      if (!r.error) S.orders = r.data || [];
+    } catch (e) { /* previsão é opcional */ }
+  }
+
+  // ---------- período / modos ----------
+  function initPeriodInputs() {
+    var d = $('rp-dstart').value, e = $('rp-dend').value;
+    if (!d || !e) { var end = new Date(), start = new Date(); start.setDate(end.getDate() - 29); $('rp-dstart').value = ymd(start); $('rp-dend').value = ymd(end); }
+    syncSeg();
+  }
+  function periodDays() {
+    var a = $('rp-dstart').value, b = $('rp-dend').value; if (!a || !b) return 30;
+    var p = a.split('-').map(Number), q = b.split('-').map(Number);
+    return Math.max(1, Math.round((new Date(q[0], q[1] - 1, q[2]) - new Date(p[0], p[1] - 1, p[2])) / 86400000) + 1);
+  }
+  function syncSeg() {
+    var n = periodDays();
+    Array.prototype.forEach.call(document.querySelectorAll('#rp-seg button'), function (b) { b.classList.toggle('on', +b.getAttribute('data-d') === n); });
+  }
+  var periodTimer = null;
+  function onPeriodChanged() {
+    syncSeg();
+    clearTimeout(periodTimer);
+    periodTimer = setTimeout(async function () {
+      try { await loadSold(); autoFillAll(); render(); }
+      catch (e) { toast('⚠️ Não consegui buscar as vendas: ' + ((e && e.message) || 'erro')); }
+    }, 350);
+  }
+  function setDays(d) {
+    var end = $('rp-dend').value ? new Date($('rp-dend').value + 'T12:00:00') : new Date();
+    var start = new Date(end); start.setDate(start.getDate() - (d - 1));
+    $('rp-dend').value = ymd(end); $('rp-dstart').value = ymd(start);
+    onPeriodChanged();
+  }
+  function reforco() { var n = numLoose($('rp-reforco').value); return isNaN(n) ? 0 : Math.max(0, n); }
+
+  // ---------- cálculo ----------
+  function soldOf(s, pid) { return (S.sold[s] && S.sold[s][pid]) || 0; }
+  function eqInfo(row, s) {
+    var d = row.st[s]; if (!d) return null;
+    var raw = soldOf(s, d.pid);
+    if (!d.kids.length) return { raw: raw, base: raw, detail: null };
+    var tot = raw, kidTxt = [];
+    d.kids.forEach(function (k) {
+      var ks = soldOf(s, k.pid);
+      if (ks > 0) { tot += ks / k.factor; kidTxt.push(fmt(ks) + ' do granel ÷ ' + fmt(k.factor)); }
+    });
+    var eq = Math.ceil(tot - 1e-9);
+    return { raw: raw, base: eq, equiv: eq, detail: kidTxt.length ? (fmt(raw) + ' un. + ' + kidTxt.join(' + ') + ' = ' + tot.toFixed(2).replace('.', ',') + ' → considera ' + eq + ' pacote(s)') : null };
+  }
+  function comReforco(base) { return Math.ceil(base * (1 + reforco() / 100) - 1e-9); }
+  function autoQty(row, s) {
+    var d = row.st[s]; if (!d) return 0;
+    var e = eqInfo(row, s);
+    var com = comReforco(e.base);
+    if (S.mode === 'vendido') return com;
+    var alvo = Math.max(com, d.min || 0);
+    return Math.max(0, Math.ceil(alvo - (d.stock || 0) - 1e-9));
+  }
+  function autoFillAll() {
+    S.rows.forEach(function (row) { S.stores.forEach(function (s) { row.pedir[s.id] = autoQty(row, s.id); }); });
+  }
+  function totalQty(row) { return activeIds().reduce(function (a, s) { return a + (row.st[s] ? (row.pedir[s] || 0) : 0); }, 0); }
+  function belowMin(row) { return activeIds().some(function (s) { var d = row.st[s]; return d && d.min != null && d.stock < d.min; }); }
+  function rowCost(row) { return row.cost > 0 ? row.cost : 0; }
+  function supOfRow(row) { return row.supplier || 'Sem fornecedor'; }
+
+  // ---------- filtros ----------
+  function fillFilters() {
+    var sups = {}, brands = {};
+    S.rows.forEach(function (r) { sups[supOfRow(r)] = 1; if (r.brand) brands[r.brand] = 1; });
+    var sort = function (o) { return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); };
+    var cs = $('rp-fsup').value, cb = $('rp-fbrand').value;
+    $('rp-fsup').innerHTML = '<option value="">🏭 Todos Fornecedores</option>' + sort(sups).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('rp-fbrand').innerHTML = '<option value="">🏷️ Todas Marcas</option>' + sort(brands).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    if (cs) $('rp-fsup').value = cs; if (cb) $('rp-fbrand').value = cb;
+  }
+  function filtered() {
+    var sup = $('rp-fsup').value, brand = $('rp-fbrand').value, q = nk($('rp-fsearch').value);
+    var below = $('rp-fbelow').checked, withQ = $('rp-fwith').checked, ids = activeIds();
+    return S.rows.filter(function (r) {
+      if (!ids.some(function (s) { return !!r.st[s]; })) return false;
+      if (sup && supOfRow(r) !== sup) return false;
+      if (brand && r.brand !== brand) return false;
+      if (q && !(nk(r.name).indexOf(q) >= 0 || r.ean.indexOf(q.replace(/\D/g, '') || '\u0000') >= 0 || nk(r.plu).indexOf(q) >= 0)) return false;
+      if (below && !belowMin(r)) return false;
+      if (withQ && totalQty(r) < 1) return false;
+      return true;
+    });
+  }
+  function included() { return S.rows.filter(function (r) { return !S.deselected[r.id] && totalQty(r) >= 1 && activeIds().some(function (s) { return !!r.st[s]; }); }); }
+
+  // ---------- render ----------
+  function renderTabs() {
+    var h = '';
+    if (S.stores.length > 1) h += '<button type="button" class="rp-tab ' + (S.active === 'rede' ? 'active' : '') + '" data-store="rede">📊 Visão Rede (' + S.stores.length + ' Filiais)</button>';
+    h += S.stores.map(function (s) { return '<button type="button" class="rp-tab ' + (S.active === s.id ? 'active' : '') + '" data-store="' + esc(s.id) + '">' + esc(s.label) + (isReadOnly(s.id) ? ' 🧪' : '') + '</button>'; }).join('');
+    $('rp-tabs').innerHTML = h;
+    var note = S.stores.length > 1 ? 'As abas vêm das suas lojas (' + S.stores.map(function (s) { return esc(s.label); }).join(' + ') + '). Criou uma filial nova? Ela aparece aqui sozinha.' : 'Quando você tiver mais de uma loja, aparece aqui a aba "Visão Rede" com todas juntas.';
+    if (Object.keys(S.readOnly).length) note += ' <b>🧪 Teste:</b> nas lojas marcadas com 🧪, mínimo e custo só mudam na tela (não são gravados).';
+    $('rp-tabs-note').innerHTML = note;
+  }
+
+  function subHtml(row, tot) {
+    return rowCost(row) > 0 ? '<b>R$ ' + money(tot * rowCost(row)) + '</b>' : (tot > 0 ? '<span class="rp-nocost">⚠️ sem custo</span>' : '—');
+  }
+
+  function render() {
+    if (!S.loaded) return;
+    renderTabs();
+    var rede = S.active === 'rede', ids = activeIds();
+    $('rp-thead').innerHTML = '<tr><th rowspan="2"><input class="rp-ck" type="checkbox" id="rp-ckall" title="Marcar/desmarcar todos"></th><th rowspan="2">Produto / Fornecedor</th>' +
+      ids.map(function (s) { return '<th colspan="4" class="rp-grp">' + esc(storeName(s)) + '</th>'; }).join('') +
+      (rede ? '<th rowspan="2">Total rede</th>' : '') + '<th rowspan="2">Subtotal custo</th></tr>' +
+      '<tr>' + ids.map(function () { return '<th class="rp-sh">Estoque</th><th class="rp-sh">Vendido</th><th class="rp-sh">Mín</th><th class="rp-sh">Pedir</th>'; }).join('') + '</tr>';
+    var list = filtered(), shown = list.slice(0, S.limit);
+    $('rp-rows').innerHTML = shown.map(function (row) {
+      var tot = totalQty(row);
+      var present = ids.filter(function (s) { return !!row.st[s]; });
+      var cells = ids.map(function (s) {
+        var d = row.st[s];
+        if (!d) return '<td colspan="4" class="rp-na">— não cadastrado nesta loja</td>';
+        var e = eqInfo(row, s);
+        var vtxt = e.detail ? fmt(e.raw) + '<span class="rp-badge" title="' + esc(e.detail) + '">📦 equiv. ' + e.equiv + '</span>' : fmt(e.raw);
+        return '<td class="rp-est"><b>' + fmt(d.stock) + '</b></td>' +
+          '<td class="rp-vend">' + vtxt + '</td>' +
+          '<td class="rp-in"><input class="rp-m ' + (d.min == null ? 'rp-empty' : '') + '" type="text" inputmode="decimal" data-col="min:' + esc(s) + '" data-r="' + row.id + '" data-s="' + esc(s) + '" value="' + (d.min == null ? '' : fmt(d.min)) + '" placeholder="—" onfocus="this.select()"></td>' +
+          '<td class="rp-in"><input class="rp-q" type="text" inputmode="numeric" data-col="pedir:' + esc(s) + '" data-r="' + row.id + '" data-s="' + esc(s) + '" value="' + (row.pedir[s] || 0) + '" onfocus="this.select()"></td>';
+      }).join('');
+      var hasKid = present.some(function (s) { return row.st[s].kids.length; });
+      var only = (rede && present.length < S.stores.length) ? '<span class="rp-tagonly">só em ' + present.map(function (s) { return esc(storeName(s)); }).join(' + ') + '</span>' : '';
+      var costHtml = rowCost(row) > 0 ? 'Custo R$ ' + money(row.cost)
+        : '<span class="rp-nocost">⚠️ sem custo</span> <input class="rp-cst" type="text" inputmode="numeric" data-r="' + row.id + '" placeholder="custo R$ ex: 89,90" onfocus="this.select()">';
+      return '<tr id="rp-row-' + row.id + '" class="' + (tot === 0 ? 'rp-zero' : '') + '">' +
+        '<td><input class="rp-ck" type="checkbox" data-sel="' + row.id + '" ' + (S.deselected[row.id] ? '' : 'checked') + '></td>' +
+        '<td><div class="rp-nm">' + esc(row.name) + '<span class="rp-tagzero" id="rp-tz-' + row.id + '" style="' + (tot === 0 ? '' : 'display:none') + '">fora do pedido</span></div>' + (only ? '<div style="margin:1px 0 2px">' + only + '</div>' : '') +
+        '<div class="rp-sub">' + esc(supOfRow(row)) + (row.brand ? ' · ' + esc(row.brand) : '') + ' · ' + costHtml + (hasKid ? ' · ⓘ pai/filho' : '') + '</div></td>' +
+        cells + (rede ? '<td><span class="rp-tot" id="rp-tot-' + row.id + '">' + tot + '</span></td>' : '') +
+        '<td id="rp-sub-' + row.id + '">' + subHtml(row, tot) + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + (3 + ids.length * 4 + (rede ? 1 : 0)) + '" style="text-align:center;color:#94a3b8;padding:18px">Nenhum produto neste filtro.</td></tr>';
+    var more = $('rp-more');
+    if (list.length > shown.length) {
+      more.style.display = '';
+      more.innerHTML = '<span class="rp-hint">Mostrando ' + shown.length + ' de ' + list.length + ' produtos. </span><button type="button" class="rp-btn rp-btn-ghost rp-btn-sm" id="rp-showmore">Mostrar mais 300</button>';
+    } else more.style.display = 'none';
+    var ck = $('rp-ckall'); if (ck) ck.checked = list.length > 0 && list.every(function (r) { return !S.deselected[r.id]; });
+    var ns = $('rp-nosales');
+    if (S.noSalesData) { ns.style.display = ''; ns.textContent = 'ℹ️ Ainda não há vendas concluídas no caixa neste período — a coluna "Vendido" vai enchendo conforme as vendas do PDV forem concluídas. Enquanto isso, o Auto usa o Estoque e o Mín.'; }
+    else ns.style.display = 'none';
+    updateTotals();
+  }
+
+  function refreshRow(row) {
+    var tot = totalQty(row), tr = $('rp-row-' + row.id); if (!tr) return;
+    tr.classList.toggle('rp-zero', tot === 0);
+    var tz = $('rp-tz-' + row.id); if (tz) tz.style.display = tot === 0 ? '' : 'none';
+    var tb = $('rp-tot-' + row.id); if (tb) tb.textContent = tot;
+    var sb2 = $('rp-sub-' + row.id); if (sb2) sb2.innerHTML = subHtml(row, tot);
+  }
+
+  function renderAutoHelp() {
+    var el = $('rp-autohelp'); if (!el) return;
+    var ids = activeIds(), row = null, sid = null;
+    for (var i = 0; i < S.rows.length && !row; i++) { for (var j = 0; j < ids.length; j++) { var r = S.rows[i], d = r.st[ids[j]]; if (d && eqInfo(r, ids[j]).base > 0) { row = r; sid = ids[j]; break; } } }
+    if (!row) { for (var k = 0; k < S.rows.length && !row; k++) { if (ids.some(function (s) { return S.rows[k].st[s]; })) { row = S.rows[k]; sid = ids.filter(function (s) { return S.rows[k].st[s]; })[0]; } } }
+    var head = S.mode === 'vendido'
+      ? '🔁 <b>Repor apenas o que vendeu:</b> pede o mesmo tanto que saiu no período, sem olhar o que sobrou.'
+      : '🧮 <b>Completar estoque descontando estoque na loja:</b> calcula quanto você precisa ter e desconta o que já tem. Se sobrou bastante, pede pouco ou nada.';
+    if (!row) { el.innerHTML = head; return; }
+    var d = row.st[sid], e = eqInfo(row, sid), r2 = reforco(), com = comReforco(e.base);
+    var ex = ' Exemplo (' + esc(row.name) + ', ' + esc(storeName(sid)) + '): vendeu <b>' + fmt(e.base) + '</b>' + (r2 ? ' + reforçar estoque em ' + fmt(r2) + '% = <b>' + com + '</b>' : '') + ' · tem <b>' + fmt(d.stock) + '</b> no estoque';
+    el.innerHTML = head + ex + ' → pede <b>' + autoQty(row, sid) + '</b>' + (S.mode === 'completar' && d.min ? ' (mínimo ' + fmt(d.min) + ' incluído)' : '') + '.';
+  }
+
+  function groupBySup(list) { var g = {}; list.forEach(function (r) { (g[supOfRow(r)] = g[supOfRow(r)] || []).push(r); }); return g; }
+  function supDays(name) { var s = S.suppliers[nk(name)]; return s ? s.days : []; }
+  function monthKey(dt) { return dt.getFullYear() * 100 + dt.getMonth(); }
+  function monthLabel(dt) { return dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
+
+  function updateTotals() {
+    var inc = included();
+    $('rp-sumqty').textContent = inc.reduce(function (a, r) { return a + totalQty(r); }, 0);
+    $('rp-sumcusto').textContent = money(inc.reduce(function (a, r) { return a + totalQty(r) * rowCost(r); }, 0));
+    $('rp-selcount').textContent = inc.length;
+    var sem = inc.filter(function (r) { return !(rowCost(r) > 0); }).length, w = $('rp-costwarn');
+    w.style.display = sem ? '' : 'none';
+    w.textContent = '⚠️ ' + sem + ' item(ns) sem custo — o total e a previsão de boletos ficam menores que o real. Cadastre o custo na própria linha.';
+    renderDraft(inc); renderMonth(); renderAutoHelp();
+  }
+  function renderDraft(inc) {
+    var el = $('rp-draft');
+    if (!inc.length) { el.style.display = 'none'; return; }
+    var g = groupBySup(inc), months = {}, sem = [], today = new Date();
+    Object.keys(g).forEach(function (sup) {
+      var total = g[sup].reduce(function (a, r) { return a + totalQty(r) * rowCost(r); }, 0), days = supDays(sup);
+      if (!days.length) { sem.push(sup + ' R$ ' + money(total)); return; }
+      days.forEach(function (d) {
+        var dt = new Date(today); dt.setDate(dt.getDate() + d);
+        var k = monthKey(dt); months[k] = months[k] || { label: monthLabel(dt), v: 0 }; months[k].v += total / days.length;
+      });
+    });
+    var parts = Object.keys(months).sort().map(function (k) { return months[k].label + ': R$ ' + money(months[k].v); });
+    var txt = parts.length ? '📅 Se fechar agora (previsão): ' + parts.join(' · ') : '';
+    if (sem.length) txt += (txt ? ' · ' : '📅 ') + 'sem prazo cadastrado: ' + sem.join(', ');
+    el.textContent = txt; el.style.display = '';
+  }
+  function renderMonth() {
+    var box = $('rp-month');
+    if (!S.orders.length) { box.innerHTML = ''; return; }
+    var m = {};
+    S.orders.forEach(function (o) {
+      var days = o.payment_days || []; if (!days.length) return;
+      var parc = (Number(o.total) || 0) / days.length;
+      days.forEach(function (d) {
+        var dt = new Date(o.created_at); dt.setDate(dt.getDate() + d);
+        var k = monthKey(dt); m[k] = m[k] || { label: monthLabel(dt), v: 0 }; m[k].v += parc;
+      });
+    });
+    var keys = Object.keys(m).sort(); if (!keys.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="rp-monthbox">📅 Previsão de boletos dos pedidos já confirmados: ' + keys.map(function (k) { return '<b>' + esc(m[k].label) + ':</b> R$ ' + money(m[k].v); }).join(' &nbsp;|&nbsp; ') + ' <span class="rp-estimate" style="margin-left:6px">previsão, não é contas a pagar</span></div>';
+  }
+
+  // ---------- edição na lista ----------
+  function onQtyInput(el) {
+    var row = rowById(el.getAttribute('data-r')), s = el.getAttribute('data-s'); if (!row) return;
+    var n = numLoose(el.value);
+    row.pedir[s] = isNaN(n) ? 0 : Math.max(0, Math.round(n));
+    refreshRow(row); updateTotals();
+  }
+  function commitMin(el) {
+    var row = rowById(el.getAttribute('data-r')), s = el.getAttribute('data-s'); if (!row || !row.st[s]) return false;
+    var d = row.st[s], raw = el.value.trim(), n = raw === '' ? null : numLoose(raw);
+    var val = (n == null || isNaN(n)) ? null : Math.max(0, n);
+    if (val === d.min) return false;
+    var old = d.min;
+    d.min = val; row.pedir[s] = autoQty(row, s);
+    var label = row.name + '" (' + storeName(s) + ')';
+    if (isReadOnly(s)) { toast('🧪 Teste: mínimo de "' + label + ' ajustado só na tela (não gravado).'); return true; }
+    saveMin(row, s, d, old, label);
+    return true;
+  }
+  async function saveMin(row, s, d, old, label) {
+    try {
+      var r = await sb.from('products').update({ min_stock: d.min }).eq('id', d.pid);
+      if (r.error) throw r.error;
+      if (s === currentStoreId && Array.isArray(products)) { var p = products.filter(function (x) { return x.id === d.pid; })[0]; if (p) p.minStock = d.min; }
+      toast(d.min == null ? '✅ Mínimo removido de "' + label + '.' : '✅ Mínimo de "' + label + ' salvo no produto: ' + fmt(d.min));
+    } catch (e) {
+      d.min = old; row.pedir[s] = autoQty(row, s); render();
+      toast('⚠️ Não consegui salvar o mínimo: ' + ((e && e.message) || 'erro') + '. Voltei ao valor anterior.');
+    }
+  }
+  async function setCost(row, val) {
+    var n = (typeof parsePriceBR === 'function') ? parsePriceBR(val) : numLoose(val);
+    if (isNaN(n) || n <= 0) { toast('Digite um custo maior que zero.'); return; }
+    var old = row.cost;
+    row.cost = n;
+    var ids = Object.keys(row.st), fails = 0, skipped = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var s = ids[i], d = row.st[s];
+      if (isReadOnly(s)) { skipped++; continue; }
+      var cur = d.cost || { tax: 0, fee: 0, supplier: '' };
+      try {
+        var r = await sb.from('product_costs').upsert({ product_id: d.pid, store_id: s, cost_price: n, tax_pct: cur.tax || 0, card_fee_pct: cur.fee || 0, supplier: cur.supplier || '', updated_at: new Date().toISOString() }, { onConflict: 'product_id' });
+        if (r.error) throw r.error;
+        d.cost = { cost: n, tax: cur.tax || 0, fee: cur.fee || 0, supplier: cur.supplier || '' };
+        if (s === currentStoreId && typeof productCostsMap !== 'undefined') productCostsMap[String(d.pid)] = { costPrice: n, taxPct: cur.tax || 0, cardFeePct: cur.fee || 0, supplier: cur.supplier || '' };
+      } catch (e) { fails++; }
+    }
+    if (fails && fails === ids.length - skipped) { row.cost = old; toast('⚠️ Não consegui salvar o custo. Tente de novo.'); }
+    else toast(skipped && !(ids.length - skipped) ? '🧪 Teste: custo de "' + row.name + '" ajustado só na tela (não gravado).' : '✅ Custo de "' + row.name + '" salvo no produto: R$ ' + money(n) + (fails ? ' (⚠️ falhou em ' + fails + ' loja(s))' : ''));
+    render();
+  }
+
+  function navKey(e) {
+    var el = e.target; if (!(el instanceof HTMLInputElement) || !el.getAttribute('data-col')) return;
+    var dir = 0;
+    if (e.key === 'ArrowDown') dir = 1; else if (e.key === 'ArrowUp') dir = -1;
+    else if (e.key === 'Enter') dir = e.shiftKey ? -1 : 1; else return;
+    e.preventDefault();
+    var col = el.getAttribute('data-col'), id = el.getAttribute('data-r');
+    var all = Array.prototype.slice.call(document.querySelectorAll('#rp-rows input[data-col="' + col + '"]')).map(function (i) { return i.getAttribute('data-r'); });
+    var targetId = all[all.indexOf(id) + dir];
+    var changed = (col.indexOf('min:') === 0) ? commitMin(el) : false;
+    if (changed) render();
+    if (targetId == null) return;
+    var t = document.querySelector('#rp-rows input[data-col="' + col + '"][data-r="' + targetId + '"]');
+    if (t) { t.focus(); t.select(); }
+  }
+
+  // ---------- fornecedores ----------
+  function openSuppliers() {
+    var names = {};
+    S.rows.forEach(function (r) { if (r.supplier) names[nk(r.supplier)] = r.supplier; });
+    Object.keys(S.suppliers).forEach(function (k) { names[k] = S.suppliers[k].name; });
+    var list = Object.keys(names).sort().map(function (k) { return { key: k, name: names[k] }; });
+    $('rp-suplist').innerHTML = list.length ? list.map(function (s) {
+      var days = (S.suppliers[s.key] || {}).days || [];
+      return '<div class="rp-supblock"><h5>' + esc(s.name) + (days.length ? '' : ' <span class="rp-sub">(sem prazo cadastrado — no pedido, só o nome identifica)</span>') + '</h5>' +
+        '<div class="rp-prazo"><span class="rp-sub">Prazo padrão (dias, separados por /):</span>' +
+        '<input type="text" data-supkey="' + esc(s.key) + '" data-supname="' + esc(s.name) + '" value="' + days.join('/') + '" placeholder="ex: 28/35/42"></div></div>';
+    }).join('') : '<p class="rp-hint">Nenhum fornecedor encontrado ainda. Eles aparecem aqui conforme você cadastra o custo dos produtos com o nome do fornecedor.</p>';
+    if (!ownerOk()) $('rp-suplist').insertAdjacentHTML('afterbegin', '<p class="rp-hint" style="color:#B45309">Para salvar prazos, entre com o login do dono da loja.</p>');
+    $('rp-sup-bg').classList.add('show');
+  }
+  async function saveSupplierDays(inp) {
+    var key = inp.getAttribute('data-supkey'), name = inp.getAttribute('data-supname'), days = parseDays(inp.value);
+    inp.value = days.join('/');
+    if (!ownerOk()) { toast('⚠️ Só o dono da loja salva o prazo dos fornecedores.'); return; }
+    try {
+      var cur = S.suppliers[key];
+      if (!days.length) {
+        if (cur && cur.id) { var d = await sb.from('suppliers').delete().eq('id', cur.id); if (d.error) throw d.error; }
+        delete S.suppliers[key]; toast('Prazo de "' + name + '" removido.');
+      } else {
+        var r = await sb.from('suppliers').upsert({ owner_id: currentUser.id, name: name, name_key: key, payment_days: days }, { onConflict: 'owner_id,name_key' }).select('id').maybeSingle();
+        if (r.error) throw r.error;
+        S.suppliers[key] = { id: r.data && r.data.id, name: name, days: days };
+        toast('✅ Prazo padrão de "' + name + '" salvo: ' + days.join('/') + ' dias.');
+      }
+      updateTotals();
+    } catch (e) { toast('⚠️ Não consegui salvar o prazo: ' + ((e && e.message) || 'erro')); }
+  }
+
+  // ---------- gerar pedido ----------
+  function openGen() {
+    var inc = included();
+    if (!inc.length) { toast('⚠️ Nenhum produto com 1 ou mais unidades em "Pedir".'); return; }
+    var g = groupBySup(inc), rede = S.active === 'rede', today = new Date();
+    S.genTexts = {}; S.genData = {};
+    var html = Object.keys(g).sort().map(function (sup, idx) {
+      var list = g[sup], id = 'rpg' + idx;
+      var total = list.reduce(function (a, r) { return a + totalQty(r) * rowCost(r); }, 0);
+      var text = 'Pedido para *' + sup + '*:\n' + list.map(function (r) { return '- ' + r.name + ' — ' + totalQty(r) + ' un.'; }).join('\n') + '\nTotal estimado: R$ ' + money(total);
+      S.genTexts[id] = text;
+      S.genData[id] = { sup: sup, total: total, items: list.map(function (r) {
+        var by = {}; activeIds().forEach(function (s) { if (r.st[s]) by[storeName(s)] = r.pedir[s] || 0; });
+        return { name: r.name, ean: r.ean, qty: totalQty(r), cost: rowCost(r), by_store: by };
+      }) };
+      var rateio = rede ? '<div class="rp-rateio"><b>Rateio entre filiais (uso interno, não vai no texto):</b><br>' + list.map(function (r) {
+        return esc(r.name) + ': ' + activeIds().filter(function (s) { return r.st[s]; }).map(function (s) { return esc(storeName(s)) + ' ' + (r.pedir[s] || 0); }).join(' · ');
+      }).join('<br>') + '</div>' : '';
+      var days = supDays(sup);
+      return '<div class="rp-supblock" id="' + id + '"><h5>🏭 ' + esc(sup) + ' <span class="rp-estimate">previsão, não é boleto real</span></h5>' +
+        '<pre>' + esc(text) + '</pre>' + rateio +
+        '<div class="rp-prazo"><span class="rp-sub">Prazo (dias):</span><input type="text" id="' + id + '_prazo" data-gen="' + id + '" value="' + days.join('/') + '" placeholder="ex: 21/28/35" style="width:120px">' +
+        (days.length ? '' : '<span class="rp-sub" style="color:#B45309">(fornecedor sem prazo cadastrado — digite pra ver a previsão)</span>') + '</div>' +
+        '<div class="rp-boletos" id="' + id + '_boletos"></div>' +
+        '<button type="button" class="rp-copy" data-copy="' + id + '">📋 Copiar texto pro WhatsApp</button>' +
+        '<button type="button" class="rp-save" data-save="' + id + '">✅ Confirmar e salvar pedido</button></div>';
+    }).join('');
+    $('rp-genbody').innerHTML = html;
+    Object.keys(S.genData).forEach(function (id) { renderBoletos(id); });
+    $('rp-gen-bg').classList.add('show');
+  }
+  function renderBoletos(id) {
+    var days = parseDays($(id + '_prazo').value), box = $(id + '_boletos'), total = S.genData[id].total;
+    if (!days.length) { box.innerHTML = '<span class="rp-sub">Informe o prazo pra ver a previsão de vencimento.</span>'; return; }
+    var parc = total / days.length, today = new Date();
+    box.innerHTML = days.map(function (d, i) {
+      var dt = new Date(today); dt.setDate(dt.getDate() + d);
+      return '<span class="rp-chip">' + (i + 1) + 'ª (' + d + 'd) ' + dt.toLocaleDateString('pt-BR') + ': R$ ' + money(parc) + '</span>';
+    }).join('');
+  }
+  async function savePedido(id, btn) {
+    if (S.busy[id]) return;
+    var data = S.genData[id], days = parseDays($(id + '_prazo').value);
+    if (!days.length) { toast('⚠️ Informe o prazo antes de confirmar.'); return; }
+    if (!ownerOk()) { toast('⚠️ Só o dono da loja salva pedidos. Entre com o login do dono.'); return; }
+    S.busy[id] = true; btn.disabled = true;
+    try {
+      var r = await sb.from('purchase_orders').insert({ owner_id: currentUser.id, supplier_name: data.sup, payment_days: days, total: Math.round(data.total * 100) / 100, items: data.items }).select('id,created_at').maybeSingle();
+      if (r.error) throw r.error;
+      S.orders.unshift({ id: r.data && r.data.id, supplier_name: data.sup, payment_days: days, total: data.total, created_at: (r.data && r.data.created_at) || new Date().toISOString() });
+      toast('✅ Pedido de ' + data.sup + ' salvo! Entra na previsão de boletos do mês.');
+      var blk = $(id); if (blk) blk.remove();
+      if (!document.querySelector('#rp-genbody .rp-supblock')) $('rp-gen-bg').classList.remove('show');
+      renderMonth();
+    } catch (e) {
+      btn.disabled = false;
+      toast('⚠️ Não consegui salvar o pedido: ' + ((e && e.message) || 'erro'));
+    } finally { S.busy[id] = false; }
+  }
+  function copyText(id) {
+    var t = S.genTexts[id];
+    var fail = function () { toast('Não consegui copiar sozinho — selecione o texto e copie.'); };
+    try { navigator.clipboard.writeText(t).then(function () { toast('✅ Texto copiado! É só colar no WhatsApp do fornecedor.'); }).catch(fail); } catch (e) { fail(); }
+  }
+
+  // ---------- eventos ----------
+  function bind() {
+    var root = $('rp-root'); if (!root || root.getAttribute('data-bound')) return;
+    root.setAttribute('data-bound', '1');
+    root.addEventListener('click', function (e) {
+      var t = e.target;
+      var tab = t.closest && t.closest('[data-store]'); if (tab && tab.classList.contains('rp-tab')) { S.active = tab.getAttribute('data-store'); S.limit = 300; render(); return; }
+      var seg = t.closest && t.closest('#rp-seg button'); if (seg) { setDays(+seg.getAttribute('data-d')); return; }
+      var am = t.closest && t.closest('#rp-autoseg button');
+      if (am) {
+        S.mode = am.getAttribute('data-m');
+        Array.prototype.forEach.call(document.querySelectorAll('#rp-autoseg button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === S.mode); });
+        autoFillAll(); render();
+        toast(S.mode === 'vendido' ? '🔁 Pedir = o que vendeu no período (+ reforço), sem olhar o estoque.' : '🧮 Pedir = o que precisa ter, menos o que já tem no estoque.');
+        return;
+      }
+      if (t.id === 'rp-auto') { autoFillAll(); render(); toast('✨ Pedir preenchido: vendido no período + reforço, menos o estoque (respeitando o mínimo).'); return; }
+      if (t.id === 'rp-reload') { S.loaded = false; loadAll(); return; }
+      if (t.id === 'rp-supbtn') { openSuppliers(); return; }
+      if (t.id === 'rp-gen') { openGen(); return; }
+      if (t.id === 'rp-showmore') { S.limit += 300; render(); return; }
+      if (t.id === 'rp-ckall') { filtered().forEach(function (r) { if (t.checked) delete S.deselected[r.id]; else S.deselected[r.id] = true; }); render(); return; }
+      if (t.getAttribute && t.getAttribute('data-sel') != null && t.type === 'checkbox') {
+        var id = t.getAttribute('data-sel'); if (t.checked) delete S.deselected[id]; else S.deselected[id] = true;
+        updateTotals(); var l = filtered(), ck = $('rp-ckall'); if (ck) ck.checked = l.every(function (r) { return !S.deselected[r.id]; });
+      }
+    });
+    root.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.classList.contains('rp-q')) { onQtyInput(t); return; }
+      if (t.classList.contains('rp-cst') && typeof formatPriceInput === 'function') { formatPriceInput(t); return; }
+      if (t.id === 'rp-fsearch') { S.limit = 300; render(); }
+    });
+    root.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.classList.contains('rp-m')) { if (commitMin(t)) render(); return; }
+      if (t.classList.contains('rp-cst')) { setCost(rowById(t.getAttribute('data-r')), t.value); return; }
+      if (t.getAttribute('data-rp') === 'period') { onPeriodChanged(); return; }
+      if (t.id === 'rp-reforco') { autoFillAll(); render(); return; }
+      if (t.id === 'rp-fsup' || t.id === 'rp-fbrand' || t.id === 'rp-fbelow' || t.id === 'rp-fwith') { S.limit = 300; render(); }
+    });
+    root.addEventListener('keydown', navKey);
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var close = t.closest && t.closest('[data-rp-close]'); if (close) { $(close.getAttribute('data-rp-close')).classList.remove('show'); if (close.getAttribute('data-rp-close') === 'rp-sup-bg') updateTotals(); return; }
+      if (t.classList && t.classList.contains('rp-modal-bg')) { t.classList.remove('show'); return; }
+      var cp = t.closest && t.closest('[data-copy]'); if (cp) { copyText(cp.getAttribute('data-copy')); return; }
+      var sv = t.closest && t.closest('[data-save]'); if (sv) { savePedido(sv.getAttribute('data-save'), sv); }
+    });
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (t.getAttribute && t.getAttribute('data-gen')) renderBoletos(t.getAttribute('data-gen'));
+    });
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (t.getAttribute && t.getAttribute('data-supkey')) saveSupplierDays(t);
+    });
+  }
+
+  function onOpen() { bind(); if (!S.loaded && !S.loading) loadAll(); }
+
+  // ---------- ligação com o painel ----------
+  var _upd = window.updateModuleButtonsVisibility;
+  if (typeof _upd === 'function') window.updateModuleButtonsVisibility = function () { var r = _upd.apply(this, arguments); updateVisibility(); return r; };
+  var _rms = window.renderManagerSectionState;
+  if (typeof _rms === 'function') window.renderManagerSectionState = function (n) {
+    var r = _rms.apply(this, arguments);
+    if (+n === 5 && managerSectionState[5] && visivel()) onOpen();
+    return r;
+  };
+  updateVisibility();
+  window.REPO5 = { reload: function () { S.loaded = false; return loadAll(); }, _state: S, _vis: updateVisibility };
 })();
 </script>
 </body>
