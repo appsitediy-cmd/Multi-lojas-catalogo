@@ -216,6 +216,20 @@
   </div>
 
   <!-- MODAL INSTRUÇÃO INSTALAR NO IPHONE / NAVEGADOR -->
+  <div id="pwa-invite" class="hidden fixed left-2 right-2 bottom-20 sm:left-auto sm:right-4 sm:w-96 z-[64]">
+    <div class="bg-white border-2 border-[#FCD40F] rounded-3xl p-3 shadow-2xl">
+      <div class="flex items-center gap-3 mb-2">
+        <img id="pwa-invite-logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-11 h-11 rounded-full object-contain bg-white border border-slate-200 shrink-0">
+        <div class="min-w-0">
+          <div id="pwa-invite-title" class="font-black text-sm text-slate-900">Instale o app</div>
+          <div class="text-[11px] text-slate-600 leading-snug">Peça mais rápido, sem digitar de novo, e veja as promoções primeiro.</div>
+        </div>
+      </div>
+      <button type="button" onclick="acceptPwaInvite()" class="w-full bg-brand-primary text-white font-black py-2.5 rounded-xl text-xs shadow">📲 Instalar agora</button>
+      <button type="button" onclick="dismissPwaInvite()" class="w-full text-slate-500 font-bold py-1.5 text-[11px]">Agora não</button>
+    </div>
+  </div>
+
   <div id="pwa-help-modal" onclick="closePwaHelpModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[65] flex items-center justify-center p-4 hidden">
     <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-center">
       <div class="flex items-center justify-between">
@@ -2511,6 +2525,23 @@
         document.getElementById('pwa-help-modal').classList.remove('hidden');
       }
     }
+
+    function maybeShowPwaInvite() {
+      try {
+        if (isStandaloneMode()) return;
+        if (sessionStorage.getItem('pwa_invite_' + storeSlug)) return;
+        let n = 0; try { n = parseInt(localStorage.getItem('pwa_invite_n_' + storeSlug) || '0', 10) || 0; } catch (e) {}
+        if (n >= 3) return;
+        const box = document.getElementById('pwa-invite'); if (!box) return;
+        sessionStorage.setItem('pwa_invite_' + storeSlug, '1');
+        try { localStorage.setItem('pwa_invite_n_' + storeSlug, String(n + 1)); } catch (e) {}
+        const lg = document.getElementById('pwa-invite-logo'); if (lg) lg.src = (storeConfig && storeConfig.logo) || getDefaultStoreLogo();
+        const tt = document.getElementById('pwa-invite-title'); if (tt) tt.textContent = 'Instale o app ' + ((storeConfig && storeConfig.name) || '');
+        setTimeout(() => { if (!isStandaloneMode()) box.classList.remove('hidden'); }, 600);
+      } catch (e) {}
+    }
+    function dismissPwaInvite() { const b = document.getElementById('pwa-invite'); if (b) b.classList.add('hidden'); }
+    function acceptPwaInvite() { dismissPwaInvite(); triggerPwaInstall(); }
 
     function closePwaHelpModal() {
       document.getElementById('pwa-help-modal').classList.add('hidden');
@@ -4982,6 +5013,7 @@
     }
 
     function addToCart(productId) {
+      try { maybeShowPwaInvite(); } catch(e) {}
       try { const _ap = products.find(x => String(x.id) === String(productId)); if (_ap) trackAnalyticsEvent('cart_add', _ap.name); } catch(e) {}
       cart[productId] = (cart[productId] || 0) + 1;
       updateCartBadge();
