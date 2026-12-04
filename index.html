@@ -222,6 +222,7 @@
         <button onclick="closePwaHelpModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600">Para colocar o ícone redondo da loja na tela do seu celular:</p>
+      <div id="pwa-help-dyn" class="hidden text-left space-y-2"></div>
       <div id="pwa-help-inapp" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 text-left text-xs text-amber-900 space-y-1.5">
         <p class="font-extrabold">⚠️ Você abriu dentro do WhatsApp/Instagram!</p>
         <p>Para instalar igual aplicativo, primeiro abra no navegador:</p>
@@ -2413,6 +2414,77 @@
       try { sessionStorage.setItem('pwa_dismissed_' + storeSlug, '1'); } catch (e) {}
     }
 
+    function pwaEnv() {
+      const ua = navigator.userAgent || '';
+      const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      const android = /Android/i.test(ua);
+      const inApp = isInAppBrowser();
+      let br = 'outro';
+      if (/SamsungBrowser/i.test(ua)) br = 'samsung';
+      else if (/FxiOS|Firefox/i.test(ua)) br = 'firefox';
+      else if (/EdgiOS|EdgA|Edg\//i.test(ua)) br = 'edge';
+      else if (/CriOS|Chrome/i.test(ua)) br = 'chrome';
+      else if (/Safari/i.test(ua)) br = 'safari';
+      return { ios, android, inApp, br, desktop: !ios && !android };
+    }
+    function pwaStep(n, t) {
+      return '<div class="flex gap-2 items-start bg-white/70 border border-slate-200 rounded-xl p-2 text-xs text-slate-700"><span class="shrink-0 w-5 h-5 rounded-full bg-brand-primary text-white font-black text-[11px] flex items-center justify-center">' + n + '</span><span>' + t + '</span></div>';
+    }
+    function pwaIc(t) { return '<span class="inline-block border border-slate-400 rounded px-1 font-black bg-white">' + t + '</span>'; }
+    function pwaWarn(t) { return '<div class="bg-amber-50 border border-amber-300 rounded-xl p-2 text-xs font-bold text-amber-900">' + t + '</div>'; }
+    function pwaCopyBtn(label) { return '<button type="button" onclick="copyPwaLink(this)" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold py-2 rounded-xl text-xs border border-slate-200">🔗 ' + label + '</button>'; }
+    function buildPwaHelp() {
+      const e = pwaEnv(); let h = '';
+      if (e.inApp) {
+        h += pwaWarn('⚠️ Você abriu dentro do WhatsApp/Instagram. Ali o app não instala. Primeiro abra no navegador:');
+        if (e.ios) { h += pwaStep(1, 'Toque no ícone da <b>bússola</b> (Safari) no canto de baixo, ou em ' + pwaIc('⋯') + ' → <b>Abrir no Safari</b>.'); h += pwaStep(2, 'No Safari, toque em <b>Compartilhar</b> ' + pwaIc('⬆︎') + ' → <b>Adicionar à Tela de Início</b>.'); }
+        else { h += pwaStep(1, 'Toque nos ' + pwaIc('⋮') + ' (3 pontinhos) no topo e escolha <b>Abrir no Chrome</b>.'); h += pwaStep(2, 'No Chrome, toque em <b>📲 Instalar</b> de novo.'); }
+        return h + pwaCopyBtn('Copiar link');
+      }
+      if (e.ios) {
+        if (e.br === 'safari') {
+          h += pwaStep(1, 'Toque no botão <b>Compartilhar</b> ' + pwaIc('⬆︎') + ' (quadradinho com seta, na barra de baixo do Safari).');
+          h += pwaStep(2, 'Role a lista e toque em <b>Adicionar à Tela de Início</b> ' + pwaIc('＋') + '.');
+          h += pwaStep(3, 'Toque em <b>Adicionar</b> (canto de cima, à direita).');
+        } else {
+          h += pwaStep(1, 'Toque no <b>Compartilhar</b> ' + pwaIc('⬆︎') + ' (ao lado do endereço) ou no menu ' + pwaIc('⋯') + '.');
+          h += pwaStep(2, 'Toque em <b>Adicionar à Tela de Início</b> ' + pwaIc('＋') + '.');
+          h += pwaStep(3, 'Toque em <b>Adicionar</b>.');
+          h += pwaWarn('Não achou essa opção? Seu iPhone pode ser mais antigo. Abra este link no <b>Safari</b> e siga os mesmos passos.');
+          h += pwaCopyBtn('Copiar link para abrir no Safari');
+        }
+        return h;
+      }
+      if (e.android) {
+        if (e.br === 'samsung') {
+          h += pwaStep(1, 'Toque no menu ' + pwaIc('☰') + ' (3 tracinhos, embaixo à direita).');
+          h += pwaStep(2, 'Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar</b>.');
+          h += pwaStep(3, 'Confirme em <b>Adicionar</b>.');
+        } else if (e.br === 'firefox') {
+          h += pwaStep(1, 'Toque nos ' + pwaIc('⋮') + ' (3 pontinhos) do Firefox.');
+          h += pwaStep(2, 'Toque em <b>Instalar</b> (ou <b>Adicionar à tela inicial</b>).');
+          h += pwaWarn('Dica: no Firefox às vezes vira só um atalho. Para ficar igual aplicativo, abra no <b>Chrome</b>.');
+          h += pwaCopyBtn('Copiar link para abrir no Chrome');
+        } else {
+          h += pwaStep(1, 'Toque nos ' + pwaIc('⋮') + ' (3 pontinhos) no canto superior do navegador.');
+          h += pwaStep(2, 'Escolha <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.');
+          h += pwaStep(3, 'Confirme em <b>Instalar</b>.');
+        }
+        return h;
+      }
+      if (e.br === 'firefox') return pwaWarn('O Firefox do computador não instala aplicativos. Abra este link no <b>Chrome</b> ou no <b>Edge</b> para instalar.') + pwaCopyBtn('Copiar link');
+      if (e.br === 'safari') return pwaStep(1, 'No menu <b>Arquivo</b> do Safari, escolha <b>Adicionar ao Dock</b>.') + pwaStep(2, 'Confirme em <b>Adicionar</b>.');
+      return pwaStep(1, 'Procure o ícone de instalar ' + pwaIc('⊕') + ' no final da barra de endereço, ou abra o menu ' + pwaIc('⋮') + ' → <b>Instalar</b>.');
+    }
+    async function copyPwaLink(btn) {
+      const url = location.href.split('#')[0];
+      let ok = false;
+      try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {
+        try { const ta = document.createElement('textarea'); ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {}
+      }
+      if (btn) { const old = btn.textContent; btn.textContent = ok ? '✅ Link copiado!' : '⚠️ Copie o endereço lá em cima'; setTimeout(() => { btn.textContent = old; }, 2000); }
+    }
+
     async function triggerPwaInstall() {
       if (deferredInstallPrompt && !isInAppBrowser()) {
         deferredInstallPrompt.prompt();
@@ -2423,9 +2495,13 @@
           showToast("📲 Instalando app... Em segundos o ícone aparece no seu celular!");
         }
       } else {
+        const dyn = document.getElementById('pwa-help-dyn');
         const inAppBox = document.getElementById('pwa-help-inapp');
         const browserBox = document.getElementById('pwa-help-browser');
-        if (inAppBox && browserBox) {
+        if (dyn) {
+          try { dyn.innerHTML = buildPwaHelp(); dyn.classList.remove('hidden'); if (inAppBox) inAppBox.classList.add('hidden'); if (browserBox) browserBox.classList.add('hidden'); }
+          catch (err) { dyn.classList.add('hidden'); if (browserBox) browserBox.classList.remove('hidden'); }
+        } else if (inAppBox && browserBox) {
           const inApp = isInAppBrowser();
           inAppBox.classList.toggle('hidden', !inApp);
           browserBox.classList.toggle('hidden', inApp);
