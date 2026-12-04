@@ -11364,6 +11364,8 @@
 #bk2-modal .bk-btn.pri{background:var(--bk-ac);border-color:var(--bk-ac);color:#fff}
 #bk2-modal .bk-btn.pri:disabled{opacity:.4;cursor:not-allowed}
 #bk2-modal .bk-btn.sm{padding:5px 9px;font-size:11px;border-radius:9px}
+#bk2-modal .bk-btn.bk-adj{background:#FCD40F;border-color:#e0b800;color:#422006;font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#bk2-modal .bk-btn.bk-adj:hover{background:#fbbf24;border-color:#d97706}
 #bk2-modal .bk-btn[aria-pressed="true"]{background:var(--bk-duv);border-color:var(--bk-duv);color:#fff}
 #bk2-modal .bk-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--bk-acs);color:var(--bk-ac);font-weight:700;font-size:11px}
 #bk2-modal .bk-check{display:flex;flex-wrap:wrap;gap:6px}
@@ -11384,6 +11386,27 @@
 #bk2-modal .bk-map2 label.on span{color:var(--bk-ac)}
 #bk2-modal .bk-map2 select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 @media (max-width:600px){#bk2-modal .bk-map2 label{grid-template-columns:1fr;gap:3px}}
+#bk2-modal .bk-tbw{overflow:auto;border:1px solid var(--bk-ln);border-radius:12px;background:var(--bk-s);max-width:100%;-webkit-overflow-scrolling:touch}
+#bk2-modal table.bk-tb{border-collapse:separate;border-spacing:0;font-size:11.5px;min-width:100%}
+#bk2-modal .bk-tb th{padding:7px 6px;background:var(--bk-s2);border-bottom:2px solid var(--bk-ln);vertical-align:bottom;min-width:128px;max-width:170px;text-align:left}
+#bk2-modal .bk-tb th.on{background:var(--bk-acs);border-bottom-color:var(--bk-ac)}
+#bk2-modal .bk-tb th small{display:block;font-size:9.5px;font-weight:700;color:var(--bk-mu);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bk2-modal .bk-tb th select{width:100%;font-size:11.5px;font-weight:800;padding:5px 4px;border-radius:8px}
+#bk2-modal .bk-tb td{padding:6px 8px;border-bottom:1px solid var(--bk-ln);color:var(--bk-fg);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#bk2-modal .bk-tb td.off{color:#9AA9AF;background:#F7F9FA}
+#bk2-modal .bk-tb td.on{background:rgba(227,245,248,.45)}
+#bk2-modal .bk-ajh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#bk2-modal .bk-ajb{display:inline-flex;gap:6px}
+#bk2-modal .bk-live{margin-top:12px}
+#bk2-modal .bk-live-t{font-size:12px;font-weight:800;color:var(--bk-fg);margin-bottom:6px}
+#bk2-modal .bk-live-t small{font-weight:600;color:var(--bk-mu)}
+#bk2-modal .bk-cn{display:inline-block;color:#fff;border-radius:6px;font:800 10px Inter,sans-serif;padding:1px 6px;margin-right:6px;letter-spacing:0;text-transform:none;vertical-align:middle}
+#bk2-modal .bk-pv-n .bk-cn{font-size:10px;margin-right:8px}
+#bk2-modal .bk-pvn .bk-pv-g{gap:8px 12px}
+#bk2-modal .bk-pv-g>div.hl{background:#FEF9C3;box-shadow:0 0 0 3px #FDE047;border-radius:8px}
+#bk2-modal .bk-got{margin:10px 0 2px;font-size:12px;color:var(--bk-fg);line-height:1.7}
+#bk2-modal .bk-got .chip{display:inline-block;background:var(--bk-acs);color:var(--bk-ac);border-radius:999px;padding:1px 9px;font-weight:800;font-size:11px;margin:0 2px}
+#bk2-modal .bk-got .no{color:#B45309;font-weight:800}
 #bk2-modal .bk-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #bk2-modal .bk-col{border:1px solid var(--bk-ln);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:5px;background:var(--bk-s2);min-width:0}
 #bk2-modal .bk-col.on{border-color:var(--bk-ac2);background:var(--bk-acs)}
@@ -11523,8 +11546,8 @@
     if(/^(procodproduto|ean|gtin|barcode|codbarras|codigobarras|codigodebarras|codean|codigoean)$/.test(k))return "barcode";
     if(/^(procodncm|ncm|codncm|classificacaofiscal)$/.test(k))return "ncm";
     if(/^(prodescproduto|descproduto|descricao|descricaoproduto|produto|nome|nomeproduto|item|desc)$/.test(k))return "name";
-    if(/^(provprod|vprod|preco|precovenda|precodevenda|valor|valorvenda|vlrvenda|venda|pvenda)$/.test(k))return "price";
-    if(/^(custo|precocusto|precodecusto|vlrcusto|valorcusto|custounit|custounitario|provcompra|vcompra|vcustoprod|provcusto|precocompra)$/.test(k))return "cost";
+    if(/^(provprod|vprod|preco|precovenda|precodevenda|valor|valorvenda|vlrvenda|venda|pvenda|valorfinal|precofinal|valordevenda)$/.test(k))return "price";
+    if(/^(custo|precocusto|precodecusto|vlrcusto|valorcusto|custounit|custounitario|provcompra|vcompra|vcustoprod|provcusto|precocompra|valorcompra|vlrcompra|valordecompra)$/.test(k))return "cost";
     if(/^(qsaldo|saldo|estoque|estoqueatual|qtd|quantidade|qtde)$/.test(k))return "qty";
     if(/^(estoquemin|estoqueminimo|qtdmin|minimo)$/.test(k))return "min";
     if(/^(un|und|unid|unidade|medida|prodescmedida|unmedida)$/.test(k))return "unit";
@@ -11550,15 +11573,53 @@
     if(!used.has("qty")&&share(x=>/^-?\d{1,6}$/.test(x))>=.6)return "qty";
     return "";
   }
-  function autoMap(t){
+  // [colunas-simples-v2] entende as colunas pelo conteúdo: ignora números de identificação, acha estoque, categoria, subcategoria e marca
+  function colStats(data,i){
+    const v=data.map(r=>String(r[i]??"").trim()).filter(x=>x!=="").slice(0,3000), n=v.length, nd=new Set(v.map(x=>x.toLowerCase())).size;
+    const share=f=>n?v.filter(f).length/n:0;
+    const ints=v.filter(x=>/^-?\d{1,7}$/.test(x)).map(Number);
+    return {i,n,nd,share,isInt:share(x=>/^-?\d{1,7}$/.test(x))>=.9, isNum:share(x=>/^-?\d{1,7}([.,]\d{1,4})?$/.test(x))>=.9,
+      isText:share(x=>/[a-z]{2}/i.test(x))>=.8&&share(x=>/^-?\d+([.,]\d+)?$/.test(x))<.2, avgLen:n?v.reduce((a,b)=>a+b.length,0)/n:0,
+      sequential:ints.length>5&&(Math.max(...ints)-Math.min(...ints))<=ints.length*1.2, anyNeg:ints.some(x=>x<=0)};
+  }
+  function guessColumns(data,ncol,map,used){
+    const S=[]; for(let i=0;i<ncol;i++){ if(!map[i])S.push(colStats(data,i)); }
+    S.forEach(s=>{ if(!s.n)return; const share=s.share;
+      if(!used.has("barcode")&&share(x=>/^\d{12,14}$/.test(x.replace(/\s/g,"")))>=.6){map[s.i]="barcode";used.add("barcode");s.done=1;return;}
+      if(!used.has("ncm")&&share(x=>/^(?!00)\d{8}$/.test(x.replace(/\./g,"")))>=.6){map[s.i]="ncm";used.add("ncm");s.done=1;return;}
+      if(!used.has("unit")&&share(x=>!!UNITS[noAcc(x).toUpperCase().replace(/[^A-Z0-9]/g,"")]&&!/^\d+$/.test(x))>=.6){map[s.i]="unit";used.add("unit");s.done=1;return;}
+      if(!used.has("expiry")&&share(x=>/^\d{2}\/\d{2}\/\d{4}$/.test(x))>=.6){map[s.i]="expiry";used.add("expiry");s.done=1;return;}
+      if(!used.has("plu")&&share(x=>/^0\d{3,9}$/.test(x))>=.6){map[s.i]="plu";used.add("plu");s.done=1;return;} });
+    // dinheiro: duas colunas com decimais → a menor média é o custo, a maior é o preço de venda
+    const money=S.filter(s=>!s.done&&s.n&&s.share(x=>/^-?\d{1,6}([.,]\d{1,2})$/.test(x))>=.6);
+    if(money.length){ const avg=s=>{const xs=data.map(r=>num(r[s.i])).filter(x=>x!=null);return xs.reduce((a,b)=>a+b,0)/(xs.length||1);}; money.sort((a,b)=>avg(a)-avg(b));
+      if(money.length===1){ if(!used.has("price")){map[money[0].i]="price";used.add("price");money[0].done=1;} }
+      else { if(!used.has("cost")){map[money[0].i]="cost";used.add("cost");money[0].done=1;} if(!used.has("price")){const L=money[money.length-1];map[L.i]="price";used.add("price");L.done=1;} } }
+    // texto: o nome é a coluna de texto com mais variedade e mais comprida; as de poucos valores repetidos são categoria, subcategoria e marca (na ordem)
+    const texts=S.filter(s=>!s.done&&s.isText);
+    if(!used.has("name")&&texts.length){ const sc=s=>(s.nd/s.n)*2+s.avgLen/60; const best=texts.slice().sort((a,b)=>sc(b)-sc(a))[0]; if(best.nd/best.n>=.5){map[best.i]="name";used.add("name");best.done=1;} }
+    const lastMapped=Math.max(-1,...map.map((m,i)=>m?i:-1));
+    const low=S.filter(s=>!s.done&&s.isText&&s.nd<=Math.max(3,s.n*.6)&&(s.nd>=2||s.i<lastMapped)).sort((a,b)=>a.i-b.i);
+    ["cat","sub","brand"].forEach(role=>{ if(used.has(role))return; const s=low.find(x=>!x.done); if(s){map[s.i]=role;used.add(role);s.done=1;} });
+    // números inteiros: identificação do produto, identificação de categoria (ignorar) ou estoque
+    const ints=S.filter(s=>!s.done&&s.isInt&&s.n);
+    const idLike=ints.filter(s=>s.nd/s.n>=.9&&!s.sequential);
+    const taken=new Set(); const nextIsText=s=>{ const nx=S.find(x=>x.i===s.i+1); return nx&&(nx.isText||map[nx.i]==="cat"||map[nx.i]==="sub"||map[nx.i]==="brand"); };
+    if(!used.has("plu")&&idLike.length){ map[idLike[0].i]="plu";used.add("plu");idLike[0].done=1; }
+    if(!used.has("qty")){ const cand=ints.filter(s=>!s.done&&!(s.nd<=3&&nextIsText(s))&&!(s.nd/s.n>=.9&&!s.anyNeg&&s.n>8)); const ui=map.indexOf("unit");
+      let q=cand.find(s=>ui>=0&&s.i===ui+1)||cand.find(s=>s.anyNeg)||cand[cand.length-1]; if(q){map[q.i]="qty";used.add("qty");q.done=1;} }
+    return map;
+  }
+  function autoMap(t,forceHeader){
     const first=t[0]||[], ncol=Math.max(0,...t.map(r=>r.length));
-    const roles=first.map(headerRole), header=roles.filter(Boolean).length>=2;
+    const roles=first.map(headerRole), looksData=first.some(c=>/^\d{12,14}$/.test(String(c).replace(/\s/g,""))||/^-?\d+[.,]\d{1,2}$/.test(String(c).trim()));
+    const header=forceHeader===true?true:forceHeader===false?false:(roles.filter(Boolean).length>=2&&!looksData);
     const map=new Array(ncol).fill(""), used=new Set();
     if(header) roles.forEach((r,i)=>{ if(r&&!used.has(r)){map[i]=r;used.add(r);} });
-    const data=header?t.slice(1):t, money=[];
-    if(!header) for(let i=0;i<ncol;i++){ if(map[i])continue; const g=guessByContent(data.map(r=>r[i]??""),used); if(g==="money")money.push(i); else if(g){map[i]=g;used.add(g);} }
-    if(money.length){ const avg=i=>{const xs=data.map(r=>num(r[i])).filter(x=>x!=null);return xs.reduce((a,b)=>a+b,0)/(xs.length||1);}; money.sort((a,b)=>avg(a)-avg(b));
-      if(money.length===1){ if(!used.has("price")){map[money[0]]="price";used.add("price");} } else { map[money[0]]="cost"; map[money[money.length-1]]="price"; } }
+    const data=header?t.slice(1):t;
+    // coluna "Código" com códigos de barras de verdade é código de barras; a de números soltos continua sendo código interno
+    if(header){ const pi=map.indexOf("plu"); if(pi>=0&&!used.has("barcode")){ const s=colStats(data,pi); if(s.n&&s.share(x=>/^\d{12,14}$/.test(x.replace(/\s/g,"")))>=.6){map[pi]="barcode";used.delete("plu");used.add("barcode");} } }
+    guessColumns(data,ncol,map,used);
     return {header,map};
   }
   function blank(line){ return {line,name:"",price:null,cost:null,qty:null,barcode:"",plu:"",ncm:"",unit:"UN",catRaw:"",subRaw:"",brand:"",supplier:"",cfop:"",csosn:"",expiry:"",min:null,cat:"",sub:"Geral",include:true,decision:null}; }
@@ -11604,7 +11665,7 @@
       <small class="bk-hint">${sup?"Fornecedor só você vê. A marca eu procurei no nome do produto (ex.: GOLDEN GATO… → Golden). O que não achei fica \"Sem Marca\": dá para trocar no produto ou em massa lá embaixo.":"A marca aparece para o cliente na vitrine."}${B.brandAuto?" · <i>escolhi pelo que vi na planilha, mude se estiver errado</i>":""}</small></div>`; }
   function loadTable(t,label){ t=(t||[]).map(r=>(r||[]).map(cellStr)).filter(r=>r.some(c=>c!==""));
     B.table=t; B.fileName=label||""; B.catMap={}; B.catSeen=null; B.det={free:t.length>0&&t.every(r=>r.length===1)};
-    if(!B.det.free){ const a=autoMap(t); B.det.header=a.header; B.map=a.map; } else { B.det.header=false; B.map=[]; }
+    B.hist=[]; B.hl=null; if(!B.det.free){ const a=autoMap(t); B.det.header=a.header; B.map=a.map; } else { B.det.header=false; B.map=[]; }
     B.limit=40; B.msg=""; B.adv=false; B.pv=0; B.brandIsSup=null; buildRows();
     // [colunas-simples-v1] arquivo entendido sozinho: pula direto para a conferência
     if(label&&!B.det.free&&B.map.includes("name")&&B.rows.length){ go(2); return; }
@@ -11785,25 +11846,38 @@
   const PV_ORDER=["price","cost","barcode","qty","unit","cat","sub","brand","supplier","plu","ncm","cfop","csosn","expiry","min"];
   const roleName=k=>({name:"Nome do produto",price:"Preço de venda",cost:"Preço de custo",barcode:"Código de barras",plu:"Código interno",ncm:"NCM",qty:"Estoque",unit:"Unidade",cat:"Categoria",sub:"Subcategoria",brand:"Marca",supplier:"Fornecedor",cfop:"CFOP",csosn:"CSOSN",expiry:"Validade",min:"Estoque mínimo"})[k]||k;
   function pvVal(k,v){ if(v===""||v==null)return ""; if(k==="price"||k==="cost"){ const n=num(String(v)); return n!=null?brl(n):String(v); } if(k==="barcode"){ const d=digits(v); return d.length>=8&&d.length<=14?d:"— (não é código de barras)"; } return String(v); }
-  function vEntendi(data){ const n=data.length; if(!n)return "";
+  const PAL=["#2563eb","#db2777","#059669","#d97706","#7c3aed","#0891b2","#dc2626","#4d7c0f","#9333ea","#0f766e"];
+  const palC=n=>PAL[(n-1)%PAL.length];
+  function pvCard(data,pos){ const n=data.length; if(!n)return "";
     const R=B.rows.length?B.rows:null, nn=R?R.length:n, idx=Math.min(Math.max(B.pv||0,0),nn-1), col=k=>B.map.indexOf(k);
-    const F={cat:"catRaw",sub:"subRaw"}, val=k=>{ if(col(k)<0)return ""; if(R){ const r=R[idx], v=r[F[k]||k]; if(k==="price"||k==="cost")return v!=null?brl(v):""; if(k==="barcode")return v||"—"; if(k==="qty")return v!=null?String(v).replace(".",","):""; return v==null?"":String(v); } return pvVal(k,data[idx][col(k)]); };
-    const tem=PV_ORDER.filter(k=>col(k)>=0), falta=["price","cost","barcode","qty","cat"].filter(k=>col(k)<0);
-    const nome=val("name");
-    return `<section class="bk-panel"><div class="bk-label">✅ Entendi sua planilha</div>
+    const F={cat:"catRaw",sub:"subRaw"}, val=k=>{ if(col(k)<0)return ""; if(R){ const r=R[idx], v=r[F[k]||k]; if(k==="price"||k==="cost")return v!=null?brl(v):""; if(k==="brand"&&B.brandIsSup)return r.brandSheet||"—"; if(k==="barcode")return v||"—"; if(k==="qty")return v!=null?String(v).replace(".",","):""; return v==null?"":String(v); } return pvVal(k,data[idx][col(k)]); };
+    const tem=pos?B.map.map((k,i)=>(k&&k!=="name"&&pos[i])?{k,i}:null).filter(Boolean):PV_ORDER.filter(k=>col(k)>=0).map(k=>({k,i:col(k)}));
+    const nome=val("name"), tag=i=>pos&&pos[i]?`<span class="bk-cn" style="background:${palC(pos[i])}">Coluna ${pos[i]}</span>`:"", ni=col("name");
+    return `<div class="bk-pv${pos?" bk-pvn":""}"><div class="bk-pv-n">${tag(ni)}${esc(nome||"(sem nome)")}</div>
+        <div class="bk-pv-g">${tem.map(({k,i})=>`<div class="${B.hl===k?'hl':''}"${pos?` style="border-left:4px solid ${palC(pos[i])};padding-left:7px"`:""}><small>${tag(i)}${k==="brand"&&B.brandIsSup?"Fornecedor (coluna Marca)":roleName(k)}</small><b>${esc(val(k)||"—")}</b></div>`).join("")}</div>
+        <div class="bk-pv-nav"><button type="button" class="bk-btn sm" data-bk="pvPrev" ${idx<=0?"disabled":""} aria-label="Produto anterior">◀</button><span>Produto ${idx+1} de ${nn}</span><button type="button" class="bk-btn sm" data-bk="pvNext" ${idx>=nn-1?"disabled":""} aria-label="Próximo produto">▶</button></div></div>`; }
+  function vEntendi(data){ const n=data.length; if(!n)return "";
+    const col=k=>B.map.indexOf(k), falta=["price","cost","barcode","qty","cat"].filter(k=>col(k)<0);
+    return `<section class="bk-panel"><div class="bk-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div class="bk-label">✅ Entendi sua planilha</div><button type="button" class="bk-btn sm bk-adj" data-bk="adv">🔧 Algo errado? Ajustar</button></div>
       <p class="bk-hint">Assim vai ficar o produto. Se estiver certo, clique em <strong>Conferir produtos</strong>.</p>
       ${col("name")<0?`<div class="bk-miss">Não achei o nome dos produtos. Clique em <strong>Ajustar</strong> e diga qual coluna é o nome.</div>`:""}
-      <div class="bk-pv"><div class="bk-pv-n">${esc(nome||"(sem nome)")}</div>
-        <div class="bk-pv-g">${tem.map(k=>`<div><small>${roleName(k)}</small><b>${esc(val(k)||"—")}</b></div>`).join("")}</div>
-        <div class="bk-pv-nav"><button type="button" class="bk-btn sm" data-bk="pvPrev" ${idx<=0?"disabled":""} aria-label="Produto anterior">◀</button><span>Produto ${idx+1} de ${nn}</span><button type="button" class="bk-btn sm" data-bk="pvNext" ${idx>=nn-1?"disabled":""} aria-label="Próximo produto">▶</button></div></div>
-      ${falta.length?`<p class="bk-falta">Não veio na planilha: <strong>${falta.map(roleName).join(", ")}</strong>. Tudo bem: dá para completar na próxima tela.</p>`:""}
-      <div class="bk-row"><button type="button" class="bk-btn sm" data-bk="adv">🔧 Algo errado? Ajustar</button></div></section>`; }
-  function vMapa(data){ const head=i=>B.det.header?String(B.table[0][i]||""):"", ex=i=>{ const v=data.map(r=>r[i]??"").find(x=>x!==""); return v==null?"":String(v); };
-    const opts=k=>{ const c=B.map.indexOf(k); return `<option value="">— não tem —</option>`+B.table[0].map((_,i)=>{ const e=ex(i); return `<option value="${i}" ${c===i?"selected":""}>Coluna ${colLetter(i)}${head(i)?": "+esc(head(i)):""}${e?" (ex: "+esc(e.slice(0,22))+")":""}</option>`; }).join(""); };
-    return `<section class="bk-panel"><div class="bk-label">🔧 Ajustar</div><p class="bk-hint">Para cada informação, escolha de qual coluna da planilha ela vem.</p>
-      <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-hdr" ${B.det.header?"checked":""}> A primeira linha tem os nomes das colunas</label>
-      <div class="bk-map2">${["name"].concat(PV_ORDER).map(k=>`<label class="${B.map.indexOf(k)>=0?"on":""}"><span>${roleName(k)}${k==="name"?" *":""}</span><select data-bkrole="${k}">${opts(k)}</select></label>`).join("")}</div>
-      <div class="bk-row"><button type="button" class="bk-btn sm pri" data-bk="adv">✓ Pronto, ver como ficou</button></div></section>`; }
+      ${pvCard(data)}
+      ${falta.length?`<p class="bk-falta">Não veio na planilha: <strong>${falta.map(roleName).join(", ")}</strong>. Tudo bem: dá para completar na próxima tela.</p>`:""}</section>`; }
+  function vMapa(data){ const ncol=B.table[0].length, head=i=>B.det.header?String(B.table[0][i]||""):"";
+    const sample=data.slice(0,5), roleOf=i=>B.map[i]||"";
+    const opts=i=>ROLES.map(([k,l])=>`<option value="${k}" ${roleOf(i)===k?"selected":""}>${k===""?"— Ignorar esta coluna —":esc(roleName(k))}</option>`).join("");
+    const th=[], all=[...Array(ncol).keys()];
+    const cols=all.filter(i=>roleOf(i)||data.some(r=>String(r[i]??"").trim()!=="")), vazias=all.length-cols.length, pos={}; cols.forEach((i,j)=>pos[i]=j+1);
+    cols.forEach(i=>th.push(`<th class="${roleOf(i)?"on":""}" style="border-top:4px solid ${palC(pos[i])}"><small><span class="bk-cn" style="background:${palC(pos[i])}">${pos[i]}</span>${head(i)?`na planilha: ${esc(head(i))}`:`coluna ${pos[i]}`}</small><select data-bkmap="${i}" aria-label="O que é a coluna ${pos[i]}">${opts(i)}</select></th>`));
+    const rows=sample.map(r=>`<tr>${cols.map(i=>`<td class="${roleOf(i)?"on":"off"}" title="${esc(String(r[i]??""))}">${esc(String(r[i]??"")).slice(0,40)||"&nbsp;"}</td>`).join("")}</tr>`).join("");
+    const got=PV_ORDER.concat(["name"]).filter(k=>B.map.indexOf(k)>=0), need=["name","price","cost","barcode","qty","cat"].filter(k=>B.map.indexOf(k)<0);
+    return `<section class="bk-panel"><div class="bk-ajh"><div class="bk-label" style="margin:0">🔧 Ajustar colunas</div><span class="bk-ajb"><button type="button" class="bk-btn sm" data-bk="undoMap" ${(B.hist||[]).length?"":"disabled"}>↩ Desfazer</button><button type="button" class="bk-btn sm pri" data-bk="adv">✓ Confirmar colunas</button></span></div>
+      <p class="bk-hint">Esta é a sua planilha. <strong>Em cima de cada coluna, escolha o que ela é.</strong> Cada coluna tem um número e uma cor. <strong>O mesmo número e a mesma cor aparecem no produto lá embaixo.</strong> Colunas que você não precisa ficam em "Ignorar".</p>
+      <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-hdr" ${B.det.header?"checked":""}> A primeira linha tem os nomes das colunas (não é um produto)</label>
+      ${vazias?`<p class="bk-hint">🙈 ${vazias} coluna${vazias>1?"s":""} vazia${vazias>1?"s":""} escondida${vazias>1?"s":""}.</p>`:""}<div class="bk-tbw"><table class="bk-tb"><thead><tr>${th.join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="bk-live"><div class="bk-live-t">👀 Assim o produto está ficando <small>(muda na hora que você escolhe)</small></div>${pvCard(data,pos)}</div>
+      <div class="bk-got">${B.map.indexOf("name")<0?`<div class="no">⚠️ Falta dizer qual coluna é o <b>Nome do produto</b>.</div>`:(need.filter(k=>k!=="name").length?`<div>Não veio na planilha: ${need.filter(k=>k!=="name").map(k=>esc(roleName(k))).join(", ")}. Tudo bem: dá para completar na próxima tela.</div>`:"")}</div>
+      </section>`; }
   function vEnviar(){
     let cols="";
     if(B.table&&!B.det.free){ const data=B.det.header?B.table.slice(1):B.table;
@@ -11813,14 +11887,15 @@
       <textarea id="bk-txt" placeholder="Cole aqui do Excel (Ctrl+V), do WhatsApp, da lista do fornecedor ou de outro sistema.">${esc(B.text)}</textarea>
       <div class="bk-row"><label class="bk-btn"><input type="file" id="bk-file" accept=".xlsx,.xls,.csv,.txt" hidden>📎 Enviar arquivo (Excel ou CSV)</label>${B.fileName?`<span class="bk-hint">📄 <strong>${esc(B.fileName)}</strong> · ${B.rows.length} produtos</span>`:""}</div></section>${cols}`;
   }
-  function vCatPanel(){ const keys={}; B.rows.forEach(r=>{ if(r.catKey){ keys[r.catKey]=keys[r.catKey]||{n:0,raw:r.catRaw||r.subRaw}; keys[r.catKey].n++; } });
+  function catNova(v){ const cat=titleCase(v.cat||v.sub||""), sub=(v.cat&&v.sub)?titleCase(v.sub):"Geral"; return cat+"|||"+sub; }
+  function vCatPanel(){ const keys={}; B.rows.forEach(r=>{ if(r.catKey){ keys[r.catKey]=keys[r.catKey]||{n:0,cat:r.catRaw,sub:r.subRaw}; keys[r.catKey].n++; } });
     const list=Object.entries(keys); if(!list.length)return "";
     // só pede as que o app não conseguiu encaixar sozinho; as encaixadas ficam guardadas em "ver"
     B.catSeen=B.catSeen||{}; list.forEach(([k])=>{ if(!(k in B.catSeen))B.catSeen[k]=!!B.catMap[k]; });
-    const card=([k,v])=>{ const i=list.findIndex(x=>x[0]===k); const sel=B.catMap[k]||""; const nova=titleCase(v.raw)+"|||Geral";
+    const card=([k,v])=>{ const i=list.findIndex(x=>x[0]===k); const sel=B.catMap[k]||""; const nova=catNova(v);
         return `<div class="bk-col ${sel?"on":""}"><div class="h"><span>${esc(k)}</span><small>${v.n} produto${v.n>1?"s":""}</small></div><select id="bk-cm-${i}" data-bkcat="${esc(k)}">${pairOptions(sel,(!storePairs().some(p=>p.v===nova)&&sel!==nova)?`<option value="${esc(nova)}">➕ Criar categoria "${esc(titleCase(v.raw))}"</option>`:"")}</select>${vNewCat("cm:"+k)}</div>`; };
     const pend=list.filter(([k])=>!B.catSeen[k]), ok=list.filter(([k])=>B.catSeen[k]);
-    return `<div class="bk-bulk">${pend.length?`<h4>🏷️ ${pend.length} categoria${pend.length>1?"s":""} da planilha para encaixar</h4><p class="bk-hint">Escolha onde cada uma entra na sua loja (ou crie uma nova).</p><div class="bk-cols">${pend.map(card).join("")}</div>`:""}
+    return `<div class="bk-bulk">${pend.length?`<div class="bk-row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap"><div><h4 style="margin:0">🏷️ ${pend.length} categoria${pend.length>1?"s":""} da planilha para encaixar</h4><p class="bk-hint" style="margin:2px 0 0">Escolha onde cada uma entra na sua loja (ou crie uma nova).</p></div>${pend.length>1?`<button type="button" class="bk-btn sm" data-bk="catAll">⚡ Criar todas como estão na planilha</button>`:""}</div><div class="bk-cols">${pend.map(card).join("")}</div>`:""}
       ${ok.length?`<details${pend.length?"":" open"}><summary class="bk-hint" style="cursor:pointer">✅ ${ok.length} categoria${ok.length>1?"s":""} já encaixada${ok.length>1?"s":""} sozinha${ok.length>1?"s":""} · ver ou mudar</summary><div class="bk-cols" style="margin-top:8px">${ok.map(card).join("")}</div></details>`:""}</div>`; }
   function vBulk(){ const sp=B.rows.filter(r=>willCreate(r)&&!(r.price>0)&&r.cost>0).length, sc=B.rows.filter(r=>willCreate(r)&&!r.cat&&!r.catKey).length; const tk=B.bulk.twk||"brand", tl=pickList(tk);
     return `<div class="bk-bulk"><h4>⚡ Completar de uma vez</h4>
@@ -11915,8 +11990,12 @@
     else if(a==="categoria"){ if(!B.bulk.pair){ B.msg="Escolha a categoria primeiro."; keep(render); return; } const sp=splitPair(B.bulk.pair); let n=0; B.rows.forEach(r=>{ if(willCreate(r)&&!r.cat){ r.cat=sp.cat; r.sub=sp.sub; n++; } }); B.msg=`✅ Categoria colocada em ${n} produto(s).`; keep(render); }
     else if(a==="vitAll"||a==="vitNone"){ B.rows.forEach(r=>{ if(willCreate(r))r.vitrine=(a==="vitAll"); }); keep(render); }
     else if(a==="ncOk"){ applyNewCat(); keep(render); }
+    else if(a==="catAll"){ const keys={}; B.rows.forEach(r=>{ if(r.catKey){ keys[r.catKey]=keys[r.catKey]||{cat:r.catRaw,sub:r.subRaw}; } });
+      let n=0; Object.entries(keys).forEach(([k,v])=>{ if(B.catMap[k])return; const nv=catNova(v); if(!storePairs().some(o=>o.v===nv))B.extraPairs.push(nv); B.catMap[k]=nv; B.catSeen[k]=true; n++; });
+      B.msg=`✅ ${n} categoria${n>1?"s":""} criada${n>1?"s":""} como na planilha.`; buildRows(); keep(render); }
     else if(a==="ncX"){ B.newCat=null; keep(render); }
-    else if(a==="adv"){ B.adv=!B.adv; keep(render); }
+    else if(a==="adv"){ B.adv=!B.adv; B.hl=null; keep(render); }
+    else if(a==="undoMap"){ const s=(B.hist||[]).pop(); if(s){ B.map=s.map; B.det.header=s.header; B.hl=null; buildRows(); } keep(render); }
     else if(a==="famOpen"){ const r=B.rows[+t.dataset.i]; if(r)r.famOpen=true; keep(render); }
     else if(a==="bmode"){ B.brandIsSup=t.dataset.v==="sup"; B.brandAuto=false; applyBrandMode(B.rows); keep(render); }
     else if(a==="kidOff"){ const r=B.rows[+t.dataset.i]; if(r){ r.parentRef=null; r.factor=null; r.parentAuto=false; r.famOpen=false; } keep(render); }
@@ -11949,10 +12028,10 @@
   document.addEventListener("change",ev=>{ const t=ev.target; if(!t.closest||!t.closest("#bk2-modal"))return;
     if(t.id==="bk-twk"){ B.bulk.twk=t.value; keep(render); return; }
     if(t.dataset.bkrole!==undefined){ const k=t.dataset.bkrole, c=t.value===""?-1:+t.value; B.map=B.map.map(m=>m===k?"":m); if(c>=0)B.map[c]=k; buildRows(); keep(render); return; }
-    if(t.dataset.bkmap!==undefined){ const i=+t.dataset.bkmap, v=t.value; if(v)B.map=B.map.map((m,j)=>j!==i&&m===v?"":m); B.map[i]=v; buildRows(); keep(render); return; }
+    if(t.dataset.bkmap!==undefined){ const i=+t.dataset.bkmap, v=t.value; (B.hist=B.hist||[]).push({map:B.map.slice(),header:B.det.header}); B.hl=v||B.map[i]; if(v)B.map=B.map.map((m,j)=>j!==i&&m===v?"":m); B.map[i]=v; buildRows(); keep(render); return; }
     if(t.value==="__new__"){ B.newCat=t.dataset.bkcat!==undefined?"cm:"+t.dataset.bkcat:(t.dataset.bkb?"bulk":"row:"+t.dataset.i); t.value=""; keep(render); setTimeout(()=>{const c=document.getElementById("bk-nc-cat"); if(c)c.focus();},30); return; }
     if(t.dataset.bkcat!==undefined){ B.catMap[t.dataset.bkcat]=t.value; buildRows(); keep(render); return; }
-    if(t.id==="bk-hdr"){ B.det.header=t.checked; if(t.checked){ B.map=autoMap(B.table).map; } buildRows(); keep(render); return; }
+    if(t.id==="bk-hdr"){ (B.hist=B.hist||[]).push({map:B.map.slice(),header:B.det.header}); B.hl=null; const a=autoMap(B.table,t.checked); B.det.header=a.header; B.map=a.map; buildRows(); keep(render); return; }
     if(t.dataset.bkfield){ const r=B.rows[+t.dataset.i], k=t.dataset.bkfield, v=t.value;
       if(v==="__pk__"){ B.pickNew=k+":"+t.dataset.i; keep(render); setTimeout(()=>{ const c=document.getElementById("bk-pk-in"); if(c)c.focus(); },30); return; }
       if(k==="supplier"){ r.supplier=supOf(v); return; }
@@ -11988,6 +12067,12 @@ body.gv2 #manager-view{max-width:1200px}
 body.gv2 #mgr-sec-1,body.gv2 #mgr-sec-2,body.gv2 #mgr-sec-3,body.gv2 #mgr-sec-4{background:#fff!important;border:1px solid #E2E8F0!important;box-shadow:0 1px 2px rgba(15,23,42,.05);border-radius:16px!important}
 body.gv2 #mgr-sec-1>button>span:first-child,body.gv2 #mgr-sec-2>button>span:first-child,body.gv2 #mgr-sec-3>button>span:first-child,body.gv2 #manager-product-count{color:#0F172A!important;letter-spacing:.04em}
 body.gv2 #mgr-sec-arrow-1,body.gv2 #mgr-sec-arrow-2,body.gv2 #mgr-sec-arrow-3,body.gv2 #mgr-sec-arrow-4{color:#64748B!important}
+/* bordas mais fortes nas seções 1 a 5 (cada uma na sua cor) */
+body.gv2 #mgr-sec-1{border:2px solid #475569!important;border-left-width:6px!important}
+body.gv2 #mgr-sec-2{border:2px solid #2C5F7C!important;border-left-width:6px!important}
+body.gv2 #mgr-sec-3{border:2px solid #2F6B5E!important;border-left-width:6px!important}
+body.gv2 #mgr-sec-4{border:2px solid #6B3F52!important;border-left-width:6px!important}
+body.gv2 #mgr-sec-5{border:2px solid #B45309!important;border-left-width:6px!important}
 body.gv2 #mgr-sec-1>button:hover,body.gv2 #mgr-sec-2>button:hover,body.gv2 #mgr-sec-3>button:hover,body.gv2 #mgr-sec-4>div:first-child:hover{background:#F8FAFC!important}
 /* caixinhas internas coloridas (promoção, retirar na loja, atacado, link, foto rápida): fundo neutro, só o título mantém a cor */
 body.gv2 #manager-view .bg-\[\#FDF2F8\],body.gv2 #manager-view .bg-emerald-50\/80,body.gv2 #manager-view .bg-amber-50\/85,body.gv2 #manager-view .bg-\[\#E8F8FA\]{background:#F8FAFC!important;border-color:#E2E8F0!important}
@@ -13212,7 +13297,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     const body = $('mgr-sec-body-1');
     if (!body || body.dataset.s1v2) return;
     body.dataset.s1v2 = '1';
-    const t = document.querySelector('#mgr-sec-1 > button > span:first-child'); if (t) t.textContent = '1. Minha loja';
+    const t = document.querySelector('#mgr-sec-1 > button > span:first-child > span:last-child'); if (t) t.textContent = 'Minha loja';
     const velhoGrid = $('config-whatsapp').closest('.grid');
     const cores = $('saas-palette-preset-select').closest('.sm\\:col-span-2');
     const logo = $('config-store-logo').closest('.mb-3');
