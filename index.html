@@ -11790,10 +11790,39 @@
   function findSimilar(r){ const n=normName(r.name), w=weightOf(r.name), ns=numsOf(r.name); let best=null,sc=0;
     products.forEach(p=>{ const pw=weightOf(p.name); if(w&&pw&&w!==pw)return; const pn=numsOf(p.name); if(ns&&pn&&ns!==pn)return; const s=dice(n,normName(p.name)); if(s>sc){sc=s;best=p;} });
     return sc>=0.8?best:null; }
-  function classify(){ const sB=new Map(), sN=new Map();
+  // [rascunho-v1] salva o progresso da importação neste aparelho para sobreviver ao F5
+  const DRAFT_KEY=()=>"bk2_draft_"+(typeof storeSlug!=="undefined"?storeSlug:"loja"), DRAFT_DAYS=7; let _dt=null;
+  function draftSave(){ clearTimeout(_dt); if(B.step>=4||(!B.table&&!B.text))return;
+    _dt=setTimeout(()=>{ try{
+      const st={step:Math.min(B.step,3),text:B.text,fileName:B.fileName,table:B.table,map:B.map,catMap:B.catMap,det:B.det,filter:B.filter,opts:B.opts,extraPairs:B.extraPairs,bulk:B.bulk,brandIsSup:B.brandIsSup,brandAuto:B.brandAuto,adv:B.adv,pv:B.pv};
+      let rows=null; try{ rows=JSON.parse(JSON.stringify(B.rows,(k,v)=>(k==="match"||k==="cand")?undefined:v)); }catch(e){}
+      localStorage.setItem(DRAFT_KEY(),JSON.stringify({v:1,at:Date.now(),n:B.rows.length,st,rows}));
+    }catch(e){ try{ localStorage.removeItem(DRAFT_KEY()); }catch(_){} } },1200); }
+  function draftRead(){ try{ const d=JSON.parse(localStorage.getItem(DRAFT_KEY())||"null"); if(!d||d.v!==1||!d.st||!d.n)return null; if(Date.now()-d.at>DRAFT_DAYS*864e5){ localStorage.removeItem(DRAFT_KEY()); return null; } return d; }catch(e){ return null; } }
+  function draftClear(){ clearTimeout(_dt); B.draft=null; try{ localStorage.removeItem(DRAFT_KEY()); }catch(e){} }
+  function draftRestore(){ const d=B.draft; if(!d)return; Object.assign(B,d.st); B.draft=null; B.busy=false; B.err=""; B.msg=""; B.hist=[]; B.hl=null; B.lote=null;
+    if(d.rows&&d.rows.length)B.rows=d.rows; else buildRows(); classify(); }
+  const LOTE_KEY=()=>"bk2_lote_"+(typeof storeSlug!=="undefined"?storeSlug:"loja"), LOTE_DAYS=7;
+  function loteRead(){ try{ const d=JSON.parse(localStorage.getItem(LOTE_KEY())||"null"); if(!d||!Array.isArray(d.ids)||!d.ids.length)return null; if(Date.now()-d.at>LOTE_DAYS*864e5){ localStorage.removeItem(LOTE_KEY()); return null; }
+      const have=new Set((typeof products!=="undefined"?products:[]).map(p=>p.id)); const ids=d.ids.filter(id=>have.has(id)); if(!ids.length){ localStorage.removeItem(LOTE_KEY()); return null; } return {at:d.at,ids,file:d.file||""}; }catch(e){ return null; } }
+  function vLote(){ if(B.lote||B.rows.length)return ""; const d=loteRead(); if(!d)return "";
+    if(B.undoAsk) return `<section class="bk-panel" style="border:2px solid #FCA5A5;background:#FEF2F2"><div class="bk-label">↩ Desfazer a última importação</div>
+      <p class="bk-hint">Isso vai <strong>apagar ${d.ids.length} produto${d.ids.length===1?"":"s"}</strong> que entraram naquela importação. <strong>Não dá para voltar atrás.</strong> Se algum já foi vendido ou editado, apague só os que quiser pela lista de produtos.</p>
+      <div class="bk-row"><button type="button" class="bk-btn" style="background:#DC2626;border-color:#DC2626;color:#fff" data-bk="loteGo" ${B.busy?"disabled":""}>Sim, apagar ${d.ids.length}</button><button type="button" class="bk-btn sm" data-bk="loteNo">Não, manter</button></div></section>`;
+    return `<section class="bk-panel"><div class="bk-label">🕘 Última importação</div>
+      <p class="bk-hint"><strong>${d.ids.length}</strong> produto${d.ids.length===1?"":"s"}${d.file?` de <strong>${esc(d.file)}</strong>`:""} · ${draftAgo(d.at)}. Desistiu? Dá para apagar todos de uma vez.</p>
+      <div class="bk-row"><button type="button" class="bk-btn sm" data-bk="loteAsk">↩ Desfazer a última importação</button></div></section>`; }
+  function draftAgo(at){ const m=Math.max(1,Math.round((Date.now()-at)/60000)); return m<60?`há ${m} min`:(m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dia(s)`); }
+  function vDraft(){ const d=B.draft; if(!d)return "";
+    return `<section class="bk-panel" style="border:2px solid #FCD40F;background:#FFFBEB"><div class="bk-label">📄 Você tinha uma importação sem terminar</div>
+      <p class="bk-hint"><strong>${d.n}</strong> produto${d.n===1?"":"s"}${d.st.fileName?` de <strong>${esc(d.st.fileName)}</strong>`:""} · salvo ${draftAgo(d.at)} · estava na etapa ${d.st.step} de 3.</p>
+      <div class="bk-row"><button type="button" class="bk-btn pri" data-bk="draftGo">▶ Continuar de onde parou</button><button type="button" class="bk-btn sm" data-bk="draftNo">Começar do zero</button></div></section>`; }
+  function classify(){ const sB=new Map(), sN=new Map(), sP=new Set();
+    B.rows.forEach(r=>{ if(r.pluMoved){ r.plu=r.pluOrig; r.pluMoved=false; } });
     B.rows.forEach(r=>{ r.status=null; r.match=null; r.cand=null; r.repOf=null; const b=r.barcode, n=normName(r.name);
       if(r.include){ let prev=null; if(b&&sB.has(b))prev=sB.get(b); else if(sN.has(n)){const s=sN.get(n); if(!(b&&s.b&&s.b!==b))prev=s;}
-        if(prev){r.status="rep";r.repOf=prev.line;return;} const rec={b,line:r.line}; if(b)sB.set(b,rec); sN.set(n,rec); }
+        if(prev){r.status="rep";r.repOf=prev.line;return;} const rec={b,line:r.line}; if(b)sB.set(b,rec); sN.set(n,rec);
+        if(r.plu){ const pk=String(r.plu).trim().toLowerCase(); if(sP.has(pk)){ r.pluOrig=r.plu; r.plu=""; r.pluMoved=true; } else sP.add(pk); } }
       const ex=findExact(r); if(ex){r.status="exi";r.match=ex.p;r.why=ex.why;return;}
       const sim=findSimilar(r); if(sim){r.status="duv";r.cand=sim;return;}
       r.status="novo"; }); }
@@ -11908,7 +11937,7 @@
     const childIds=new Set(products.filter(p=>ids.includes(p.id)&&p.parentProductId).map(p=>p.id));
     ids.sort((a,b)=>(childIds.has(b)?1:0)-(childIds.has(a)?1:0));
     try{ filterProducts(); renderManagerProducts(); }catch(_){}
-    B.busy=false; B.lote={ids,linked,erro:erro?(erro.message||"erro"):null}; B.step=4; render();
+    B.busy=false; B.lote={ids,linked,erro:erro?(erro.message||"erro"):null}; B.step=4; draftClear(); try{ localStorage.setItem(LOTE_KEY(),JSON.stringify({at:Date.now(),ids:ids.slice(),file:B.fileName||""})); }catch(e){} render();
   }
   async function desfazer(){
     if(!B.lote||!B.lote.ids.length||B.busy)return; B.busy=true; render();
@@ -11916,7 +11945,7 @@
     for(let i=0;i<ids.length;i+=100){ const { error } = await sb.from('products').delete().in('id',ids.slice(i,i+100)); if(error){ ok=false; break; } }
     if(ok){ const set=new Set(ids); for(let i=products.length-1;i>=0;i--) if(set.has(products[i].id)) products.splice(i,1); ids.forEach(id=>delete productCostsMap[String(id)]); }
     try{ filterProducts(); renderManagerProducts(); }catch(_){}
-    B.busy=false; B.lote={desfeito:ok,n:ids.length,ids:ok?[]:ids,erro:ok?null:"Não consegui desfazer. Tente de novo."}; render();
+    B.busy=false; if(ok){ try{ localStorage.removeItem(LOTE_KEY()); }catch(e){} } B.lote={desfeito:ok,n:ids.length,ids:ok?[]:ids,erro:ok?null:"Não consegui desfazer. Tente de novo."}; render();
   }
 
   // ---------- tela ----------
@@ -11928,6 +11957,7 @@
     if(B.step===2){ body.innerHTML=steps+vConferir(); const c=counts(); foot.innerHTML=`<button class="bk-btn" data-bk="go1">← Voltar</button><span class="bk-info"><strong>${c.criar}</strong> para cadastrar${c.incompletos?` · ${c.incompletos} sem preço/categoria`:""}</span><button class="bk-btn pri" data-bk="go3">Continuar →</button>`; }
     if(B.step===3){ body.innerHTML=steps+vConfirmar(); const c=counts(); foot.innerHTML=`<button class="bk-btn" data-bk="go2" ${B.busy?"disabled":""}>← Voltar</button><button class="bk-btn pri" data-bk="confirmar" ${c.criar&&!B.busy?"":"disabled"}>${B.busy?"Gravando…":`Cadastrar ${c.criar} produto${c.criar===1?"":"s"}`}</button>`; }
     if(B.step===4){ body.innerHTML=steps+vPronto(); foot.innerHTML=`<button class="bk-btn" onclick="closeBulkModal()">Fechar e ver no gestor</button><button class="bk-btn pri" data-bk="novo">Novo cadastro</button>`; }
+    try{ draftSave(); }catch(e){}
   }
   function checklist(){ const has=new Set(B.det.free?["name","price"]:B.map.filter(Boolean)); return `<div class="bk-check">${KEY.map(([k,l,req])=>`<span class="bk-ck ${has.has(k)?"yes":"no"} ${req?"req":""}">${has.has(k)?"✔":"✖"} ${l}</span>`).join("")}</div>`; }
   function pairOptions(sel,extra){ const ps=storePairs(); let h=`<option value="">Escolher…</option>`+ps.map(p=>`<option value="${esc(p.v)}" ${p.v===sel?"selected":""}>${esc(p.label)}</option>`).join(""); if(sel&&!ps.some(p=>p.v===sel)){ const sp=splitPair(sel); h+=`<option value="${esc(sel)}" selected>➕ ${esc(sp.cat)} › ${esc(sp.sub)} (nova)</option>`; } if(extra)h+=extra; h+=`<option value="__new__">➕ Nova categoria…</option>`; return h; }
@@ -11991,7 +12021,7 @@
     if(B.table&&!B.det.free){ const data=B.det.header?B.table.slice(1):B.table;
       cols=B.adv?vMapa(data):vEntendi(data); }
     else if(B.table&&B.det.free){ cols=`<section class="bk-panel"><div class="bk-label">O que é cada coluna?</div><p class="bk-hint">Lista simples: li <strong>cada linha como nome + preço de venda no final</strong>. Os outros dados você completa na próxima etapa.</p>${checklist()}</section>`; }
-    return `<section class="bk-panel"><div class="bk-label">Cole a lista ou envie o arquivo</div>
+    return vDraft()+vLote()+`<section class="bk-panel"><div class="bk-label">Cole a lista ou envie o arquivo</div>
       <textarea id="bk-txt" placeholder="Cole aqui do Excel (Ctrl+V), do WhatsApp, da lista do fornecedor ou de outro sistema.">${esc(B.text)}</textarea>
       <div class="bk-row"><label class="bk-btn"><input type="file" id="bk-file" accept=".xlsx,.xls,.csv,.txt" hidden>📎 Enviar arquivo (Excel ou CSV)</label>${B.fileName?`<span class="bk-hint">📄 <strong>${esc(B.fileName)}</strong> · ${B.rows.length} produtos</span>`:""}</div></section>${cols}`;
   }
@@ -12056,7 +12086,7 @@
     return `<div class="bk-row" style="gap:12px;padding:6px 10px;border-radius:10px;background:${on?"var(--bk-news)":"var(--bk-s2)"};border:1px solid var(--bk-ln)">
       <label class="bk-inc" style="color:var(--bk-fg);font-size:13px"><input type="checkbox" id="bk-vit-${i}" data-bkvit="${i}" ${on?"checked":""} ${r.price>0?"":"disabled"}> 🛍️ Mostrar na vitrine</label>
       <span class="bk-hint">🖥️ Sempre no PDV</span>${!on&&why&&r.vitrine==null?`<span class="bk-hint">· desmarcado: ${why}</span>`:""}${!(r.price>0)?`<span class="bk-hint">· coloque o preço para poder mostrar</span>`:""}</div>`; }
-  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.eanRemovido)fl.push("sem código de barras (era repetido)");
+  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.pluMoved)fl.push(`código interno "${esc(r.pluOrig)}" já é de outro produto desta planilha: ficou sem código interno`); if(r.eanRemovido)fl.push("sem código de barras (era repetido)");
     return `${m.req.length?`<div class="bk-miss">Falta: ${m.req.join(" e ")}</div>`:""}${fl.length?`<div class="bk-flags">${fl.map(t=>`<span class="bk-flag">${t}</span>`).join("")}</div>`:""}`; }
   function vItem(r,i){ const meta=(r.status==="novo"||(r.status==="duv"&&r.decision==="new"))?"":[r.barcode&&`EAN ${r.barcode}`,r.qty!=null&&`Qtd ${qtd(r.qty)}`,r.cost!=null&&`Custo ${brl(r.cost)}`,r.price!=null&&`Venda ${brl(r.price)}`,`linha ${r.line}`].filter(Boolean).join(" · ");
     const inc=(r.status==="novo"||r.status==="duv")?`<label class="bk-inc"><input type="checkbox" data-bkinc="${i}" ${r.include?"checked":""}>cadastrar</label>`:""; let pill="",body="";
@@ -12091,12 +12121,16 @@
     if(t.dataset.bkdec){ const [i,d]=t.dataset.bkdec.split(":"); const r=B.rows[+i]; r.decision=r.decision===d?null:d; keep(render); return; }
     const a=t.dataset.bk;
     if(a==="go1")go(1); else if(a==="go2")go(2); else if(a==="go3")go(3); else if(a==="confirmar")confirmar(); else if(a==="desfazer")desfazer();
-    else if(a==="novo"){ Object.assign(B,{step:1,text:"",fileName:"",table:null,map:[],catMap:{},det:{},rows:[],lote:null,msg:"",err:""}); render(); }
+    else if(a==="novo"){ draftClear(); Object.assign(B,{step:1,text:"",fileName:"",table:null,map:[],catMap:{},det:{},rows:[],lote:null,msg:"",err:""}); render(); }
     else if(a==="mais"){ B.limit+=40; keep(render); }
     else if(a==="semean"){ const r=B.rows[+t.dataset.i]; r.barcode=""; r.eanRemovido=true; classify(); keep(render); }
     else if(a==="margem"){ const m=Number(B.bulk.margem)||0; let n=0; B.rows.forEach(r=>{ if(willCreate(r)&&!(r.price>0)&&r.cost>0){ const p=r.cost*(1+m/100); r.price=+(B.bulk.arred?r90(p):p).toFixed(2); r.priceAuto=true; n++; } }); B.msg=`✅ Preço calculado em ${n} produto(s) com margem de ${m}%.`; keep(render); }
     else if(a==="categoria"){ if(!B.bulk.pair){ B.msg="Escolha a categoria primeiro."; keep(render); return; } const sp=splitPair(B.bulk.pair); let n=0; B.rows.forEach(r=>{ if(willCreate(r)&&!r.cat){ r.cat=sp.cat; r.sub=sp.sub; n++; } }); B.msg=`✅ Categoria colocada em ${n} produto(s).`; keep(render); }
     else if(a==="vitAll"||a==="vitNone"){ B.rows.forEach(r=>{ if(willCreate(r))r.vitrine=(a==="vitAll"); }); keep(render); }
+    else if(a==="loteAsk"){ B.undoAsk=true; keep(render); } else if(a==="loteNo"){ B.undoAsk=false; keep(render); }
+    else if(a==="loteGo"){ const d=loteRead(); B.undoAsk=false; if(d){ B.lote={ids:d.ids,linked:0,erro:null}; B.step=4; desfazer(); } else keep(render); }
+    else if(a==="draftGo"){ draftRestore(); render(); }
+    else if(a==="draftNo"){ draftClear(); keep(render); }
     else if(a==="ncOk"){ applyNewCat(); keep(render); }
     else if(a==="catAll"){ const keys={}; B.rows.forEach(r=>{ if(r.catKey){ keys[r.catKey]=keys[r.catKey]||{cat:r.catRaw,sub:r.subRaw}; } });
       let n=0; Object.entries(keys).forEach(([k,v])=>{ if(B.catMap[k])return; const nv=catNova(v); if(!storePairs().some(o=>o.v===nv))B.extraPairs.push(nv); B.catMap[k]=nv; B.catSeen[k]=true; n++; });
@@ -12162,7 +12196,7 @@
       t.value=""; } });
 
   // substitui a tela antiga pela nova
-  window.openBulkModal=function(){ if(B.step===4&&!B.lote)B.step=1; render(); $("bk2-modal").classList.remove("hidden"); };
+  window.openBulkModal=function(){ if(B.step===4&&!B.lote)B.step=1; if(!B.table&&!B.rows.length){ B.draft=draftRead(); } render(); $("bk2-modal").classList.remove("hidden"); };
   window.closeBulkModal=function(){ $("bk2-modal").classList.add("hidden"); const old=$("bulk-modal"); if(old)old.classList.add("hidden"); };
   window.__bk2={B,loadTable,loadText:t=>{B.text=t;loadTable(tableFromText(t),"");},render};
 })();
