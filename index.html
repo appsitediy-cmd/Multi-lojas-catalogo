@@ -776,6 +776,10 @@
           <span id="mgr-sec-arrow-3" class="text-[10px] font-extrabold text-[#2F6B5E] bg-[#2F6B5E]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-3" class="hidden px-4 pb-4 pt-2 border-t border-[#2EB4C7]/25">
+        <div id="bulk-top" class="flex items-center justify-start gap-2 mb-2 flex-wrap">
+          <button type="button" onclick="openBulkModal()" class="bg-slate-800 text-white font-bold py-2 px-3 rounded-2xl text-xs shadow transition flex items-center justify-center gap-1.5"><span>📥</span> Cadastrar vários</button>
+          <span class="text-[12px] font-semibold text-slate-600">⬅ Tem uma planilha? Cadastre vários de uma vez.</span>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           <div class="sm:col-span-2">
             <div class="flex items-center justify-between mb-1">
@@ -12236,7 +12240,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
   // textos curtos nos dois botões (só na versão nova)
   const T={add:["Cadastrar Produto na Nuvem","Salvar produto"],bulk:["📥 Colar Lista em Massa (Vários Produtos)","📥 Cadastrar vários"]};
   function textos(on){ const a=document.querySelector('#manager-view button[onclick="addProduct()"]'), b=document.querySelector('#manager-view button[onclick="openBulkModal()"]');
-    if(a)a.textContent=on?T.add[1]:T.add[0]; if(b)b.innerHTML=on?'<span>📥</span> Cadastrar vários':'<span>📥</span> Colar Lista em Massa (Vários Produtos)'; }
+    if(a)a.textContent=on?T.add[1]:T.add[0]; document.querySelectorAll('#manager-view button[onclick="openBulkModal()"]').forEach(function(x){ x.innerHTML=on?'<span>📥</span> Cadastrar vários':'<span>📥</span> Colar Lista em Massa (Vários Produtos)'; }); }
   function temaSobrio(on){ const sel=document.getElementById('gestor-sober-theme-select'); const box=sel&&sel.closest('.bg-slate-50'); if(box)box.style.display=on?'none':''; if(on){ const mv=document.getElementById('manager-view'); if(mv)mv.style.backgroundColor='#F8FAFC'; } }
   window.__setGestorVisual=function(on){ document.body.classList.toggle('gv2',!!on); textos(!!on); temaSobrio(!!on);
   };
@@ -12768,6 +12772,12 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
         <label class="dup-chk"><input type="checkbox" data-dupvar="new" checked> 🧩 cópia no mesmo card (variação)</label>`;
       add.insertAdjacentElement('afterend', w);
       w.insertBefore(add, w.firstChild); add.style.marginTop = '0';
+      // "Cadastrar vários" fica ao lado (no computador): Salvar produto | Salvar e duplicar | Cadastrar vários
+      const bulk = w.nextElementSibling;
+      if (bulk && bulk.matches('button[onclick="openBulkModal()"]')) {
+        bulk.classList.remove('mt-2', 'w-full'); bulk.style.setProperty('margin', '0', 'important');
+        w.insertBefore(bulk, w.querySelector('.dup-chk'));
+      }
     }
     const sv = [...document.querySelectorAll('button[onclick="saveEditedProduct()"]')].pop();
     if (sv && !$('dup-edit-btn')) {
