@@ -1134,7 +1134,7 @@
           <div id="new-pickup-wrap" class="hidden pt-1.5 border-t border-emerald-200 flex items-center justify-between gap-2 flex-wrap">
             <label class="text-[11px] font-bold text-emerald-800">Preço retirando na loja (R$)</label>
             <input type="text" inputmode="numeric" id="new-pickup-price" oninput="formatPriceInput(this)" placeholder="Ex: 89,90" class="w-36 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-black text-emerald-800 focus:outline-none focus:border-emerald-600">
-          </div>
+          <div class="basis-full w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5" data-dt="pickup"><div><label class="block text-[10px] font-bold text-emerald-800/80 mb-0.5">Início (Data e Hora)</label><input type="datetime-local" id="new-pickup-start" class="w-full bg-white border border-emerald-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"></div><div><label class="block text-[10px] font-bold text-emerald-800/80 mb-0.5">Término (Data e Hora)</label><input type="datetime-local" id="new-pickup-end" class="w-full bg-white border border-emerald-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"></div><p class="sm:col-span-2 text-[10px] font-semibold text-emerald-700 -mt-0.5">Deixe em branco para valer sempre. Fora dessas datas, o cliente vê o preço normal.</p></div></div>
         </div>
         <div class="mb-3 bg-amber-50/85 p-2.5 rounded-xl border border-amber-300 space-y-2">
           <label class="flex items-center gap-2 cursor-pointer select-none">
@@ -1152,7 +1152,7 @@
                 <input type="text" inputmode="numeric" id="new-wholesale-price" oninput="formatPriceInput(this); updateWholesalePreview('new-wholesale-qty', 'new-wholesale-price', 'new-wholesale-preview')" placeholder="Ex: 9,99" class="w-full bg-white border border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-black text-amber-900 focus:outline-none focus:border-amber-600">
               </div>
             </div>
-            <p id="new-wholesale-preview" class="text-[10px] font-bold text-amber-800 hidden"></p>
+            <p id="new-wholesale-preview" class="text-[10px] font-bold text-amber-800 hidden"></p><div class="basis-full w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5" data-dt="wholesale"><div><label class="block text-[10px] font-bold text-amber-800/80 mb-0.5">Início (Data e Hora)</label><input type="datetime-local" id="new-wholesale-start" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500"></div><div><label class="block text-[10px] font-bold text-amber-800/80 mb-0.5">Término (Data e Hora)</label><input type="datetime-local" id="new-wholesale-end" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500"></div><p class="sm:col-span-2 text-[10px] font-semibold text-amber-700 -mt-0.5">Deixe em branco para valer sempre. Fora dessas datas, o cliente vê o preço normal.</p></div>
             <div class="pt-2 border-t border-amber-200 space-y-2">
               <label class="flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" id="new-mix-enabled" onchange="toggleWholesaleMixPicker('new')" class="w-4 h-4 accent-emerald-600 rounded">
@@ -1402,7 +1402,7 @@
   <div id="edit-product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="bg-slate-800 text-white p-3.5 sm:px-4 flex items-center justify-between gap-2">
-        <h3 class="font-black text-sm flex items-center gap-2 truncate"><span>📂</span> Editar Produto Completo</h3>
+        <h3 class="font-black text-sm flex items-center gap-2 truncate min-w-0"><span>📂</span> <span class="shrink-0">Editar Produto Completo</span><span id="edit-store-chip" class="bg-white/20 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold truncate" title="Loja que está sendo editada"></span></h3>
         <div class="flex items-center gap-2 shrink-0">
           <div class="gnav" title="Teclado do PC: setas ← e → (fora das caixas de digitar)"><button type="button" id="gnav-prev" onclick="gNavGo(-1)" title="Produto anterior">◀</button><span id="gnav-txt">—</span><button type="button" id="gnav-next" onclick="gNavGo(1)" title="Próximo produto">▶</button></div>
           <button type="button" onclick="saveEditedProduct()" class="bg-brand-primary hover:opacity-90 active:scale-95 text-white font-extrabold px-3 py-1.5 rounded-xl text-xs shadow-sm transition">💾 Salvar</button>
@@ -1771,7 +1771,7 @@
           <div id="edit-pickup-wrap" class="hidden pt-1.5 border-t border-emerald-200 flex items-center justify-between gap-2 flex-wrap">
             <label class="text-[11px] font-bold text-emerald-800">Preço retirando na loja (R$)</label>
             <input type="text" inputmode="numeric" id="edit-product-pickup-price" oninput="formatPriceInput(this)" placeholder="Ex: 89,90" class="w-36 bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-xs font-black text-emerald-800 focus:outline-none focus:border-emerald-600">
-          </div>
+          <div class="basis-full w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5" data-dt="pickup"><div><label class="block text-[10px] font-bold text-emerald-800/80 mb-0.5">Início (Data e Hora)</label><input type="datetime-local" id="edit-pickup-start" class="w-full bg-white border border-emerald-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"></div><div><label class="block text-[10px] font-bold text-emerald-800/80 mb-0.5">Término (Data e Hora)</label><input type="datetime-local" id="edit-pickup-end" class="w-full bg-white border border-emerald-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"></div><p class="sm:col-span-2 text-[10px] font-semibold text-emerald-700 -mt-0.5">Deixe em branco para valer sempre. Fora dessas datas, o cliente vê o preço normal.</p></div></div>
         </div>
         <div class="bg-amber-50/85 p-2.5 rounded-xl border border-amber-300 space-y-2">
           <label class="flex items-center gap-2 cursor-pointer select-none">
@@ -1789,7 +1789,7 @@
                 <input type="text" inputmode="numeric" id="edit-wholesale-price" oninput="formatPriceInput(this); updateWholesalePreview('edit-wholesale-qty', 'edit-wholesale-price', 'edit-wholesale-preview')" placeholder="Ex: 9,99" class="w-full bg-white border border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-black text-amber-900 focus:outline-none focus:border-amber-600">
               </div>
             </div>
-            <p id="edit-wholesale-preview" class="text-[10px] font-bold text-amber-800 hidden"></p>
+            <p id="edit-wholesale-preview" class="text-[10px] font-bold text-amber-800 hidden"></p><div class="basis-full w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5" data-dt="wholesale"><div><label class="block text-[10px] font-bold text-amber-800/80 mb-0.5">Início (Data e Hora)</label><input type="datetime-local" id="edit-wholesale-start" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500"></div><div><label class="block text-[10px] font-bold text-amber-800/80 mb-0.5">Término (Data e Hora)</label><input type="datetime-local" id="edit-wholesale-end" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-[11px] text-slate-700 focus:outline-none focus:border-amber-500"></div><p class="sm:col-span-2 text-[10px] font-semibold text-amber-700 -mt-0.5">Deixe em branco para valer sempre. Fora dessas datas, o cliente vê o preço normal.</p></div>
             <div class="pt-2 border-t border-amber-200 space-y-2">
               <label class="flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" id="edit-mix-enabled" onchange="toggleWholesaleMixPicker('edit')" class="w-4 h-4 accent-emerald-600 rounded">
@@ -2752,6 +2752,7 @@
         price: parseFloat(p.price) || 0,
         promoPrice: p.promo_price != null ? (parseFloat(p.promo_price) || null) : null,
         pickupPrice: p.pickup_price != null ? (parseFloat(p.pickup_price) || null) : null,
+        pickupStart: p.pickup_start || '', pickupEnd: p.pickup_end || '', wholesaleStart: p.wholesale_start || '', wholesaleEnd: p.wholesale_end || '',
         barcode: p.barcode || '',
         ncm: p.ncm || '',
         stockQty: p.stock_qty != null ? (parseFloat(p.stock_qty) || 0) : null,
@@ -4317,8 +4318,25 @@
       if (wrap) wrap.classList.toggle('hidden', !(chk && chk.checked));
     }
 
+    function offerInWindow(s, e) {
+      const n = Date.now();
+      if (s) { const t = Date.parse(s); if (!isNaN(t) && n < t) return false; }
+      if (e) { const t = Date.parse(e); if (!isNaN(t) && n > t) return false; }
+      return true;
+    }
+    function offerDateIso(id) {
+      const v = (document.getElementById(id) || {}).value;
+      if (!v) return null;
+      const d = new Date(v);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    function offerBadRange(a, b) {
+      const s = offerDateIso(a), e = offerDateIso(b);
+      return !!(s && e && Date.parse(e) <= Date.parse(s));
+    }
+
     function hasValidPickupPrice(p) {
-      return !!(p && p.pickupPrice && p.pickupPrice > 0 && p.pickupPrice < p.price);
+      return !!(p && p.pickupPrice && p.pickupPrice > 0 && p.pickupPrice < p.price && offerInWindow(p.pickupStart, p.pickupEnd));
     }
 
     function getFlashItemForProduct(p) {
@@ -4432,7 +4450,7 @@
     }
 
     function hasValidWholesale(p) {
-      return !!(p && p.wholesaleQty && p.wholesaleQty >= 2 && p.wholesalePrice && p.wholesalePrice > 0);
+      return !!(p && p.wholesaleQty && p.wholesaleQty >= 2 && p.wholesalePrice && p.wholesalePrice > 0 && offerInWindow(p.wholesaleStart, p.wholesaleEnd));
     }
 
     function getCartItemPrice(p, mode) {
@@ -6593,6 +6611,7 @@
       if (document.getElementById('edit-wholesale-enabled')) document.getElementById('edit-wholesale-enabled').checked = false;
       if (document.getElementById('edit-wholesale-qty')) document.getElementById('edit-wholesale-qty').value = '';
       if (document.getElementById('edit-wholesale-price')) document.getElementById('edit-wholesale-price').value = '';
+      ['edit-wholesale-start', 'edit-wholesale-end'].forEach(function (i) { const el = document.getElementById(i); if (el) el.value = ''; });
       if (document.getElementById('edit-mix-enabled')) document.getElementById('edit-mix-enabled').checked = false;
       toggleWholesaleInput('edit-wholesale-enabled', 'edit-wholesale-wrap');
       toggleWholesaleMixPicker('edit');
@@ -6772,6 +6791,10 @@
           variant_group: newVariantGroupKey || null,
           wholesale_qty: wholesaleQty,
           wholesale_price: wholesalePrice,
+          pickup_start: pickupPrice ? offerDateIso('new-pickup-start') : null,
+          pickup_end: pickupPrice ? offerDateIso('new-pickup-end') : null,
+          wholesale_start: wholesalePrice ? offerDateIso('new-wholesale-start') : null,
+          wholesale_end: wholesalePrice ? offerDateIso('new-wholesale-end') : null,
           ...st2.db
         })
         .select('*')
@@ -6791,6 +6814,7 @@
         price: parseFloat(data.price) || 0,
         promoPrice: data.promo_price != null ? (parseFloat(data.promo_price) || null) : null,
         pickupPrice: data.pickup_price != null ? (parseFloat(data.pickup_price) || null) : null,
+        pickupStart: data.pickup_start || '', pickupEnd: data.pickup_end || '', wholesaleStart: data.wholesale_start || '', wholesaleEnd: data.wholesale_end || '',
         barcode: data.barcode || '',
         ncm: data.ncm || '',
         stockQty: data.stock_qty != null ? (parseFloat(data.stock_qty) || 0) : null,
@@ -6867,6 +6891,7 @@
       document.getElementById('new-promo-price').value = "";
       if (document.getElementById('new-pickup-enabled')) document.getElementById('new-pickup-enabled').checked = false;
       if (document.getElementById('new-pickup-price')) document.getElementById('new-pickup-price').value = "";
+      ['new-pickup-start', 'new-pickup-end', 'new-wholesale-start', 'new-wholesale-end'].forEach(function (i) { const el = document.getElementById(i); if (el) el.value = ''; });
       togglePickupInput('new-pickup-enabled', 'new-pickup-wrap');
       if (document.getElementById('new-wholesale-enabled')) document.getElementById('new-wholesale-enabled').checked = false;
       if (document.getElementById('new-wholesale-qty')) document.getElementById('new-wholesale-qty').value = "";
@@ -7502,12 +7527,15 @@
       if (document.getElementById('edit-product-pickup-price')) document.getElementById('edit-product-pickup-price').value = hasPick ? formatPriceBR(p.pickupPrice) : '';
       togglePickupInput('edit-pickup-enabled', 'edit-pickup-wrap');
 
-      const hasWh = hasValidWholesale(p);
+      const hasWh = !!(p.wholesaleQty && p.wholesaleQty >= 2 && p.wholesalePrice && p.wholesalePrice > 0);
       if (document.getElementById('edit-wholesale-enabled')) document.getElementById('edit-wholesale-enabled').checked = hasWh;
       if (document.getElementById('edit-wholesale-qty')) document.getElementById('edit-wholesale-qty').value = hasWh ? p.wholesaleQty : '';
       if (document.getElementById('edit-wholesale-price')) document.getElementById('edit-wholesale-price').value = hasWh ? formatPriceBR(p.wholesalePrice) : '';
       toggleWholesaleInput('edit-wholesale-enabled', 'edit-wholesale-wrap');
       updateWholesalePreview('edit-wholesale-qty', 'edit-wholesale-price', 'edit-wholesale-preview');
+      [['pickup-start', p.pickupStart], ['pickup-end', p.pickupEnd], ['wholesale-start', p.wholesaleStart], ['wholesale-end', p.wholesaleEnd]].forEach(function (x) {
+        const el = document.getElementById('edit-' + x[0]); if (el) el.value = toLocalDateTimeInput(x[1]);
+      });
       if (document.getElementById('edit-product-barcode')) document.getElementById('edit-product-barcode').value = p.barcode || '';
       if (document.getElementById('edit-product-ncm')) document.getElementById('edit-product-ncm').value = p.ncm || '';
       if (document.getElementById('edit-product-stock')) document.getElementById('edit-product-stock').value = (p.stockQty !== null && p.stockQty !== undefined) ? p.stockQty : '';
@@ -8117,6 +8145,10 @@
       const editStockRaw = document.getElementById('edit-product-stock')?.value;
       const editStock = editStockRaw !== '' && editStockRaw != null ? (parseFloat(editStockRaw) || 0) : null;
 
+      if (offerBadRange('edit-pickup-start', 'edit-pickup-end') || offerBadRange('edit-wholesale-start', 'edit-wholesale-end')) {
+        showToast("⚠️ A data de término precisa ser depois da data de início.");
+        return;
+      }
       if (!editName) {
         showToast("⚠️ O Nome do Produto não pode ficar vazio!");
         return;
@@ -8158,7 +8190,11 @@
         promo_end: document.getElementById('edit-promo-end').value ? new Date(document.getElementById('edit-promo-end').value).toISOString() : null,
         promo_show_end: !!document.getElementById('edit-promo-show-end')?.checked,
         wholesale_qty: editWholesaleQty,
-        wholesale_price: editWholesalePrice
+        wholesale_price: editWholesalePrice,
+        pickup_start: editPickupVal ? offerDateIso('edit-pickup-start') : null,
+        pickup_end: editPickupVal ? offerDateIso('edit-pickup-end') : null,
+        wholesale_start: editWholesalePrice ? offerDateIso('edit-wholesale-start') : null,
+        wholesale_end: editWholesalePrice ? offerDateIso('edit-wholesale-end') : null
       };
       const st2Edit = readStage2Fields('edit', id);
       if (st2Edit.error) { showToast(st2Edit.error); return; }
@@ -8221,6 +8257,7 @@
         price: updated.price,
         promoPrice: updated.promo_price,
         pickupPrice: updated.pickup_price,
+        pickupStart: updated.pickup_start || '', pickupEnd: updated.pickup_end || '', wholesaleStart: updated.wholesale_start || '', wholesaleEnd: updated.wholesale_end || '',
         barcode: updated.barcode || '',
         ncm: updated.ncm || '',
         stockQty: updated.stock_qty,
@@ -8282,6 +8319,10 @@
           pickup_price: updatedRow.pickup_price,
           wholesale_qty: updatedRow.wholesale_qty,
           wholesale_price: updatedRow.wholesale_price,
+          pickup_start: updatedRow.pickup_start,
+          pickup_end: updatedRow.pickup_end,
+          wholesale_start: updatedRow.wholesale_start,
+          wholesale_end: updatedRow.wholesale_end,
           wholesale_group: updatedRow.wholesale_group,
           category: updatedRow.category,
           subcategory: updatedRow.subcategory,
@@ -8292,7 +8333,7 @@
           unit_type: updatedRow.unit_type
         };
         const filOwnsPrice = window.__filOwnsPrice === true;
-        if (filOwnsPrice) ['price', 'promo_price', 'pickup_price', 'wholesale_qty', 'wholesale_price'].forEach(k => delete syncPatch[k]);
+        if (filOwnsPrice) ['price', 'promo_price', 'pickup_price', 'wholesale_qty', 'wholesale_price', 'pickup_start', 'pickup_end', 'wholesale_start', 'wholesale_end'].forEach(k => delete syncPatch[k]);
         const matchIds = matched.map(m => m.id);
         await sb.from('products').update(syncPatch).in('id', matchIds);
 
@@ -8379,6 +8420,10 @@
             pickup_price: sp.pickup_price,
             wholesale_qty: sp.wholesale_qty,
             wholesale_price: sp.wholesale_price,
+            pickup_start: sp.pickup_start,
+            pickup_end: sp.pickup_end,
+            wholesale_start: sp.wholesale_start,
+            wholesale_end: sp.wholesale_end,
             wholesale_group: sp.wholesale_group,
             category: sp.category,
             subcategory: sp.subcategory,
@@ -11459,6 +11504,9 @@
 #bk2-modal .bk-top{background:#1E293B;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 #bk2-modal .bk-top h3{margin:0;font-size:15px;font-weight:900}
 #bk2-modal .bk-top p{margin:2px 0 0;font-size:11px;color:#CBD5E1}
+#bk2-modal .bk-store{flex:1;display:flex;justify-content:center;align-self:center;min-width:0}
+#bk2-modal .bk-store span{background:rgba(255,255,255,.16);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#bk2-modal .bk-top{flex-wrap:wrap}#bk2-modal .bk-top>div:first-child{flex:1;min-width:0}#bk2-modal .bk-store{order:3;flex-basis:100%}}
 #bk2-modal .bk-x{width:32px;height:32px;border-radius:50%;background:#334155;color:#fff;border:0;font-weight:800;cursor:pointer;flex:none}
 #bk2-modal .bk-body{overflow-y:auto;flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
 #bk2-modal .bk-foot{background:var(--bk-s);border-top:1px solid var(--bk-ln);padding:10px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -11565,6 +11613,20 @@
 #bk2-modal .bk-fam{border:1px dashed var(--bk-ln);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px;background:var(--bk-s2)}
 #bk2-modal .bk-fam.on{border-style:solid;border-color:var(--bk-ac2);background:var(--bk-acs)}.bk-kid{border-top:1px dashed var(--bk-ln);padding-top:6px;display:flex;flex-direction:column;gap:6px}.bk-item.flash{outline:3px solid var(--bk-ac2);outline-offset:2px}
 #bk2-modal .bk-fam small{color:var(--bk-mu)}
+#bk2-modal .bk-fp{border-top:1px dashed var(--bk-ln);padding-top:8px;display:flex;flex-direction:column;gap:8px}
+#bk2-modal .bk-fp-h{font-weight:800;font-size:12px}
+#bk2-modal .bk-fp-r{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px 8px;align-items:end;background:var(--bk-s);border:1px solid var(--bk-ln);border-radius:10px;padding:8px}
+#bk2-modal .bk-fp-r.kid{border-color:var(--bk-ac2);background:var(--bk-acs)}
+#bk2-modal .bk-fp-n{grid-column:1/-1;font-size:11px;font-weight:800;line-height:1.25;word-break:break-word}
+#bk2-modal .bk-fp-g{display:flex;flex-direction:column;gap:2px;min-width:0}
+#bk2-modal .bk-fp-g span{font-size:10px;font-weight:700;color:var(--bk-mu)}
+#bk2-modal .bk-fp-g b{font-size:12px;font-weight:800;color:var(--bk-new);padding:6px 0;line-height:1.2}
+#bk2-modal .bk-fp-g b.neg{color:var(--bk-rep)}
+#bk2-modal .bk-fp-g b.off{color:var(--bk-mu);font-weight:700}
+#bk2-modal .bk-fp-sub{grid-column:1/-1;font-size:11px;color:var(--bk-mu);line-height:1.35}
+#bk2-modal .bk-fp-sub b{color:var(--bk-fg)}
+#bk2-modal .bk-fp-sub .bk-linkbtn{border:0;background:none;color:var(--bk-ac);font-weight:800;font-size:11px;cursor:pointer;padding:0 0 0 4px;text-decoration:underline}
+#bk2-modal .bk-fp-warn{color:var(--bk-rep);font-weight:700}
 #bk2-modal .bk-cand{background:var(--bk-duvs);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:6px}
 #bk2-modal .bk-bulk{display:flex;flex-direction:column;gap:7px;border:1px solid var(--bk-ln);border-radius:14px;padding:11px;background:var(--bk-s2)}
 #bk2-modal .bk-bulk h4{margin:0;font-size:13px;font-weight:800}
@@ -11585,7 +11647,7 @@
 </style>
 <div id="bk2-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 hidden">
   <div class="bk-box">
-    <div class="bk-top"><div><h3>📥 Cadastrar produtos em massa</h3><p>Para produtos que a loja ainda não tem. Os que já existem ficam de fora, sem mexer em nada.</p></div><button class="bk-x" onclick="closeBulkModal()" aria-label="Fechar">✕</button></div>
+    <div class="bk-top"><div><h3>📥 Cadastrar produtos em massa</h3><p>Para produtos que a loja ainda não tem. Os que já existem ficam de fora, sem mexer em nada.</p></div><div class="bk-store"><span id="bk-store-chip"></span></div><button class="bk-x" onclick="closeBulkModal()" aria-label="Fechar">✕</button></div>
     <div class="bk-body" id="bk2-body"></div>
     <div class="bk-foot" id="bk2-foot"></div>
   </div>
@@ -12080,8 +12142,41 @@
     let list=[...bat,...ex].filter(o=>o.s>=0.45||o.v===val).sort((a,b)=>b.s-a.s).slice(0,12);
     if(val&&!list.some(o=>o.v===val)){ const po=parentOf(r); list.unshift({v:val,t:po?po.name:"(pai)"}); }
     return `<option value="">— Sem pai (produto independente) —</option>`+list.map(o=>`<option value="${esc(o.v)}" ${o.v===val?"selected":""}>${esc(o.t)}</option>`).join(""); }
+  const FPU={KG:"kg",G:"g",L:"litro",ML:"ml",M:"metro"};
+  const fpShort=s=>{ s=String(s||""); return s.length>46?s.slice(0,44)+"…":s; };
+  function fpGain(cost,price){ if(!(price>0))return {t:"—",c:"off"}; if(!(cost>0))return {t:"informe o custo",c:"off"}; const g=price-cost, pc=g/cost*100; return {t:(g<0?"-":"")+brl(Math.abs(g))+" · "+Math.round(pc)+"%"+(g<=0?" ⚠️":""),c:g<=0?"neg":""}; }
+  function vFamPanel(P,i,kids){
+    const pg=fpGain(P.cost,P.price);
+    const rowP=`<div class="bk-fp-r"><div class="bk-fp-n">📦 PAI · ${esc(fpShort(P.name))}</div>
+      <label class="bk-f"><span>Custo</span><input type="text" id="bk-fpc-${i}" data-bkfield="cost" data-i="${i}" data-fp="c" value="${esc(br2(P.cost))}" placeholder="0,00" inputmode="decimal"></label>
+      <label class="bk-f"><span>Venda</span><input type="text" id="bk-fpp-${i}" data-bkfield="price" data-i="${i}" data-fp="p" value="${esc(br2(P.price>0?P.price:null))}" placeholder="0,00" inputmode="decimal"></label>
+      <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${pg.c}" id="bk-fpg-${i}">${pg.t}</b></div></div>`;
+    const rowsK=kids.map(k=>{ const j=B.rows.indexOf(k), un=isGranel(k)?FPU[k.unit]:"unidade", kg=fpGain(k.cost,k.price), auto=!!k.costAuto&&!k.costManual;
+      const okf=k.factor>0;
+      const ref=(okf&&P.price>0)?(()=>{ const eq=P.price/k.factor; const d=k.price>0?Math.round((k.price/eq-1)*100):null; return `Pelo preço do pai, 1 ${un} sairia <b>${brl(eq)}</b>.${d==null?"":(d>=0?` O seu filho está <b>${d}% acima</b>.`:` <span class="bk-fp-warn">O seu filho está ${Math.abs(d)}% ABAIXO do pai.</span>`)}`; })():"";
+      const sub=!okf?`<span class="bk-fp-warn">Falta dizer quantos ${isGranel(k)?"kg":"unidades"} o pacote pai tem (no card do filho, mais abaixo).</span>`
+        : (auto?`Custo <b>automático</b>: ${brl(P.cost)} ÷ ${qtd(k.factor)}. Se você digitar outro, ele para de se ajustar.`
+        : (k.costManual?`Custo digitado por você.<button type="button" class="bk-linkbtn" data-bk="fpAuto" data-i="${j}">↺ voltar ao automático</button>`:`Sem custo do pai para calcular.`));
+      return `<div class="bk-fp-r kid"><div class="bk-fp-n">🔗 FILHO · ${esc(fpShort(k.name))} <span class="bk-tag">por ${un}</span></div>
+        <label class="bk-f"><span>Custo${auto?" (auto)":""}</span><input type="text" id="bk-fpc-${j}" data-bkfield="cost" data-i="${j}" data-fp="c" ${auto?`data-fpauto="1" data-fpf="${k.factor}" data-fppai="bk-fpc-${i}"`:""} value="${esc(br2(k.cost))}" placeholder="0,00" inputmode="decimal"></label>
+        <label class="bk-f"><span>Venda</span><input type="text" id="bk-fpp-${j}" data-bkfield="price" data-i="${j}" data-fp="p" value="${esc(br2(k.price>0?k.price:null))}" placeholder="0,00" inputmode="decimal"></label>
+        <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${kg.c}" id="bk-fpg-${j}">${kg.t}</b></div>
+        <div class="bk-fp-sub">${sub}${ref?"<br>"+ref:""}</div></div>`; }).join("");
+    return `<div class="bk-fp"><div class="bk-fp-h">💰 Preços da família <small>(é o mesmo produto de lá embaixo: mexeu aqui, mexeu lá)</small></div>${rowP}${rowsK}</div>`; }
+  function famRecalc(r,k){
+    if(k==="cost"&&r.parentRef){ if(r.cost==null){ r.costManual=false; } else { r.costManual=true; r.costAuto=false; } }
+    if(k==="cost"||k==="cq"||k==="pqn"||k==="parent"){
+      const lines=new Set([r.line]); if(r.parentRef&&r.parentRef.line!=null)lines.add(r.parentRef.line);
+      B.rows.forEach(C=>{ if(C.parentRef&&C.parentRef.line!=null&&lines.has(C.parentRef.line)&&!C.costManual&&C.factor>0&&(C.cost==null||C.costAuto)){
+        const P=B.rows.find(y=>y.line===C.parentRef.line); if(P&&P.cost>0){ C.cost=r2(P.cost/C.factor); C.costAuto=true; } } });
+    } }
+  document.addEventListener("input",ev=>{ const t=ev.target; if(!t||!t.dataset||!t.dataset.fp||!t.closest("#bk2-modal"))return;
+    const panel=t.closest(".bk-fp"); if(!panel)return;
+    if(t.dataset.fp==="c"){ panel.querySelectorAll("input[data-fpauto]").forEach(kin=>{ if(kin.dataset.fppai===t.id){ const f=+kin.dataset.fpf, c=num(t.value); kin.value=(c>0&&f>0)?br2(r2(c/f)):""; } }); }
+    panel.querySelectorAll(".bk-fp-r").forEach(row=>{ const c=row.querySelector('input[data-fp="c"]'), p=row.querySelector('input[data-fp="p"]'), g=row.querySelector(".bk-fp-g b"); if(!c||!p||!g)return;
+      const x=fpGain(num(c.value),num(p.value)); g.textContent=x.t; g.className=x.c; }); });
   function vFamily(r,i){ const kids=kidsOf(r), po=parentOf(r);
-    if(kids.length&&!r.parentRef) return `<div class="bk-fam"><b>📦 Este é o PAI (pacote inteiro)</b><small>Quando vender o filho no caixa, o estoque sai deste pacote.</small>${kids.map(k=>{ const j=B.rows.indexOf(k); return `<div class="bk-kid"><div>Filho (fracionado): <b>${esc(k.name)}</b></div><div class="bk-row" style="gap:6px"><button type="button" class="bk-btn sm" data-bk="kidEdit" data-i="${j}">✏️ Editar filho</button><button type="button" class="bk-btn sm" data-bk="kidOff" data-i="${j}">✂️ Não é filho (produto à parte)</button><button type="button" class="bk-btn sm" data-bk="kidNo" data-i="${j}">🚫 Não cadastrar</button></div></div>`; }).join("")}</div>`;
+    if(kids.length&&!r.parentRef) return `<div class="bk-fam"><b>📦 Este é o PAI (pacote inteiro)</b><small>Quando vender o filho no caixa, o estoque sai deste pacote.</small>${kids.map(k=>{ const j=B.rows.indexOf(k); return `<div class="bk-kid"><div>Filho (fracionado): <b>${esc(k.name)}</b></div><div class="bk-row" style="gap:6px"><button type="button" class="bk-btn sm" data-bk="kidEdit" data-i="${j}">✏️ Editar filho</button><button type="button" class="bk-btn sm" data-bk="kidOff" data-i="${j}">✂️ Não é filho (produto à parte)</button><button type="button" class="bk-btn sm" data-bk="kidNo" data-i="${j}">🚫 Não cadastrar</button></div></div>`; }).join("")}${vFamPanel(r,i,kids)}</div>`;
     const has=!!r.parentRef;
     if(!has&&!r.famOpen) return `<button type="button" class="bk-btn sm" data-bk="famOpen" data-i="${i}" style="align-self:flex-start">🔗 É filho (fracionado) de um pacote, caixa ou fardo?</button>`;
     return `<div class="bk-fam ${has?"on":""}"><div class="bk-row" style="gap:6px"><b>🔗 Este é FILHO (fracionado)</b>${has&&r.parentAuto?`<span class="bk-tag">achei sozinho</span>`:""}</div>
@@ -12150,6 +12245,7 @@
     else if(a==="bmode"){ B.brandIsSup=t.dataset.v==="sup"; B.brandAuto=false; applyBrandMode(B.rows); keep(render); }
     else if(a==="kidOff"){ const r=B.rows[+t.dataset.i]; if(r){ r.parentRef=null; r.factor=null; r.parentAuto=false; r.famOpen=false; } keep(render); }
     else if(a==="kidNo"){ const r=B.rows[+t.dataset.i]; if(r){ r.include=false; } keep(render); }
+    else if(a==="fpAuto"){ const r=B.rows[+t.dataset.i]; if(r){ r.costManual=false; r.cost=null; r.costAuto=false; famRecalc(r,"parent"); } keep(render); }
     else if(a==="kidEdit"){ const j=+t.dataset.i; if(!B.rows[j])return;
       const inList=()=>B.rows.map((r,i)=>({r,i})).filter(({r})=>B.filter==="todos"||r.status===B.filter||(B.filter==="falta"&&willCreate(r)&&missing(r).req.length)||(B.filter==="pf"&&willCreate(r)&&(r.parentRef||kidsOf(r).length)));
       let pos=inList().findIndex(x=>x.i===j); if(pos<0){ B.filter="todos"; pos=inList().findIndex(x=>x.i===j); }
@@ -12192,6 +12288,7 @@
         else if(false){}
         else { const E=products.find(p=>String(p.id)===id); r.parentRef={id:E?E.id:id,name:E?E.name:""}; const pq=E?packQtyOf(E.name):null, w=E?weightOf(E.name):null; r.factor=pq&&pq>(r.pq||1)?r2(pq/(r.pq||1)):(E&&isGranel(r)&&packSize(E.name,r.unit)?r2(packSize(E.name,r.unit)):null); } } } else if(k==="pair"){ const sp=splitPair(v); r.cat=sp.cat; r.sub=sp.cat?sp.sub:"Geral"; }
       if(k==="parent"){ r.cq=null; r.pqn=null; setQtys(r); }
+      try{ famRecalc(r,k); }catch(_){}
       if(k==="barcode")classify(); B.msg=""; keep(render); return; }
     if(t.dataset.bkb){ B.bulk[t.dataset.bkb]=t.type==="checkbox"?t.checked:t.value; return; }
     if(t.dataset.bkinc!==undefined){ B.rows[+t.dataset.bkinc].include=t.checked; classify(); keep(render); return; }
@@ -15013,7 +15110,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       try { picker.value = 'frac'; if (typeof toggleProdAdvSection === 'function') toggleProdAdvSection(p, 'frac'); } catch (e) {}
       if (frac) frac.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
-    s2.appendChild(lk);
+    left.insertBefore(lk, left.firstChild);
 
     // ---- bloco 3: preço e lucro ----
     var s3 = section(3, 'Preço e lucro', '🔒 custo, markup e margem: só você vê');
@@ -15184,5 +15281,15 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 })();
 </script>
 
-</body>
+<script id="bk-store-chip-js">
+(function(){var o=window.openBulkModal; if(typeof o!=='function')return;
+ window.openBulkModal=function(){var r=o.apply(this,arguments);
+  try{var h=document.getElementById('header-store-name'),c=document.getElementById('bk-store-chip');
+   if(c)c.textContent='\uD83C\uDFEA '+((h&&h.textContent)||'').trim();}catch(e){} return r;};})();
+</script><script id="store-chip-js">
+(function(){var o=window.openEditProduct; if(typeof o!=='function')return;
+ window.openEditProduct=function(){var r=o.apply(this,arguments);
+  try{var h=document.getElementById('header-store-name'),c=document.getElementById('edit-store-chip');
+   if(c)c.textContent='\uD83C\uDFEA '+((h&&h.textContent)||'').trim();}catch(e){} return r;};})();
+</script></body>
 </html>
