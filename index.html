@@ -11615,6 +11615,8 @@
 #bk2-modal .bk-fam small{color:var(--bk-mu)}
 #bk2-modal .bk-fp{border-top:1px dashed var(--bk-ln);padding-top:8px;display:flex;flex-direction:column;gap:8px}
 #bk2-modal .bk-fp-h{font-weight:800;font-size:12px}
+#bk2-modal .bk-fp-q{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;border-top:1px dashed var(--bk-ln);padding-top:6px}
+#bk2-modal .bk-fp-q small{font-weight:600;color:var(--bk-mu)}
 #bk2-modal .bk-fp-r{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px 8px;align-items:end;background:var(--bk-s);border:1px solid var(--bk-ln);border-radius:10px;padding:8px}
 #bk2-modal .bk-fp-r.kid{border-color:var(--bk-ac2);background:var(--bk-acs)}
 #bk2-modal .bk-fp-n{grid-column:1/-1;font-size:11px;font-weight:800;line-height:1.25;word-break:break-word}
@@ -12154,13 +12156,14 @@
     const rowsK=kids.map(k=>{ const j=B.rows.indexOf(k), un=isGranel(k)?FPU[k.unit]:"unidade", kg=fpGain(k.cost,k.price), auto=!!k.costAuto&&!k.costManual;
       const okf=k.factor>0;
       const ref=(okf&&P.price>0)?(()=>{ const eq=P.price/k.factor; const d=k.price>0?Math.round((k.price/eq-1)*100):null; return `Pelo preço do pai, 1 ${un} sairia <b>${brl(eq)}</b>.${d==null?"":(d>=0?` O seu filho está <b>${d}% acima</b>.`:` <span class="bk-fp-warn">O seu filho está ${Math.abs(d)}% ABAIXO do pai.</span>`)}`; })():"";
-      const sub=!okf?`<span class="bk-fp-warn">Falta dizer quantos ${isGranel(k)?"kg":"unidades"} o pacote pai tem (no card do filho, mais abaixo).</span>`
+      const sub=!okf?`<span class="bk-fp-warn">Falta dizer quantos ${isGranel(k)?"kg":"unidades"} o pacote pai tem: preencha o campo acima.</span>`
         : (auto?`Custo <b>automático</b>: ${brl(P.cost)} ÷ ${qtd(k.factor)}. Se você digitar outro, ele para de se ajustar.`
-        : (k.costManual?`Custo digitado por você.<button type="button" class="bk-linkbtn" data-bk="fpAuto" data-i="${j}">↺ voltar ao automático</button>`:`Sem custo do pai para calcular.`));
+        : (k.costManual?`Custo digitado por você.<button type="button" class="bk-linkbtn" data-bk="fpAuto" data-i="${j}">↺ voltar ao automático</button>`:(k.cost>0?`Custo veio da planilha.<button type="button" class="bk-linkbtn" data-bk="fpAuto" data-i="${j}">↺ calcular pelo custo do pai</button>`:`Sem custo do pai para calcular.`)));
       return `<div class="bk-fp-r kid"><div class="bk-fp-n">🔗 FILHO · ${esc(fpShort(k.name))} <span class="bk-tag">por ${un}</span></div>
         <label class="bk-f"><span>Custo${auto?" (auto)":""}</span><input type="text" id="bk-fpc-${j}" data-bkfield="cost" data-i="${j}" data-fp="c" ${auto?`data-fpauto="1" data-fpf="${k.factor}" data-fppai="bk-fpc-${i}"`:""} value="${esc(br2(k.cost))}" placeholder="0,00" inputmode="decimal"></label>
         <label class="bk-f"><span>Venda</span><input type="text" id="bk-fpp-${j}" data-bkfield="price" data-i="${j}" data-fp="p" value="${esc(br2(k.price>0?k.price:null))}" placeholder="0,00" inputmode="decimal"></label>
         <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${kg.c}" id="bk-fpg-${j}">${kg.t}</b></div>
+        <div class="bk-fp-q"><label class="bk-f req ${k.pqn>0?"":"miss"}"><span>O pacote pai tem ${unitWord(k)}?${(k.pqn>0&&k.parentAuto)?` <small>(li no nome, confira)</small>`:""}</span><input type="text" id="bk-fpq-${j}" data-bkfield="pqn" data-i="${j}" value="${k.pqn>0?qtd(k.pqn):""}" placeholder="ex: ${isGranel(k)?"15":"10"}" inputmode="decimal"></label>${isGranel(k)?"":`<label class="bk-f req ${k.cq>0?"":"miss"}"><span>Este filho tem quantas unidades?</span><input type="text" id="bk-fpcq-${j}" data-bkfield="cq" data-i="${j}" value="${k.cq>0?qtd(k.cq):""}" placeholder="ex: 1" inputmode="decimal"></label>`}</div>
         <div class="bk-fp-sub">${sub}${ref?"<br>"+ref:""}</div></div>`; }).join("");
     return `<div class="bk-fp"><div class="bk-fp-h">💰 Preços da família <small>(é o mesmo produto de lá embaixo: mexeu aqui, mexeu lá)</small></div>${rowP}${rowsK}</div>`; }
   function famRecalc(r,k){
