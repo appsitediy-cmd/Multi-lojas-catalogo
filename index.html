@@ -14848,9 +14848,8 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 <script id="bal-script">
 (function () {
   'use strict';
-  // Fase de testes: só as lojas desta lista enxergam a configuração da balança.
-  var BETA_SLUGS = ['teste'];
-  var S = { cfg: null, loaded: false, loading: false, busy: false, found: null };
+  // Configuração da balança liberada para todas as lojas.
+  var S = { cfg: null, loaded: false, loading: false, busy: false, found: null, storeId: null };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -14859,17 +14858,19 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   function kgf(n) { return (Number(n) || 0).toFixed(3).replace('.', ',') + ' kg'; }
   function numBR(s) { var t = String(s == null ? '' : s).trim(); if (!t) return NaN; if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isNaN(n) ? NaN : n; }
   function visivel() {
-    try { return BETA_SLUGS.indexOf(storeSlug) >= 0 && !!currentUser && !!currentStoreId; } catch (e) { return false; }
+    try { return !!currentUser && !!currentStoreId; } catch (e) { return false; }
   }
-  function ownerOk() { try { return !!(currentUser && currentStoreOwnerId && currentUser.id === currentStoreOwnerId); } catch (e) { return false; } }
+  function ownerOk() { try { return !!(currentUser && ((currentStoreOwnerId && currentUser.id === currentStoreOwnerId) || (typeof isSuperAdminUser === 'function' && isSuperAdminUser()))); } catch (e) { return false; } }
   function dv(s12) { var t = 0; for (var i = 0; i < 12; i++) t += (+s12[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10; }
   function validEan13(s) { return /^\d{13}$/.test(s) && dv(s.slice(0, 12)) === +s[12]; }
 
   function decode(code, cfg) {
-    var body = code.slice(1, 1 + cfg.codeLen), val = parseInt(code.slice(1 + cfg.codeLen, 1 + cfg.codeLen + cfg.valLen), 10);
-    var cands = [], a = body.replace(/^0+/, '');
-    if (a) cands.push(a);
-    if (/00$/.test(body)) { var b = body.slice(0, -2).replace(/^0+/, ''); if (b && cands.indexOf(b) < 0) cands.push(b); }
+    var pLen = String(cfg.prefix || '2').length;
+    var body = code.slice(pLen, pLen + cfg.codeLen), val = parseInt(code.slice(pLen + cfg.codeLen, pLen + cfg.codeLen + cfg.valLen), 10);
+    var cands = [];
+    if (/00$/.test(body)) { var b = body.slice(0, -2).replace(/^0+/, ''); if (b) cands.push(b); }
+    var a = body.replace(/^0+/, '');
+    if (a && cands.indexOf(a) < 0) cands.push(a);
     return { body: body, val: val, cands: cands };
   }
   function segHtml(code, cfg) {
@@ -14881,14 +14882,16 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     return list.filter(function (p) { return p && p.unitType === 'KG' && p.active !== false && !p.isService; });
   }
   function labelFor(code) {
-    var c = String(code || '').trim();
-    if (!/^\d+$/.test(c) || c.length > 6) return '';
+    var raw = String(code || '').trim();
+    if (!/^\d+$/.test(raw)) return '';
+    var c = raw.replace(/^0+/, '') || '0';
+    if (c.length > 6) return '';
     return c.length <= 4 ? '2' + ('0000' + c).slice(-4) + '00' : '2' + ('000000' + c).slice(-6);
   }
 
   function html() {
     var on = !!(S.cfg && S.cfg.enabled !== false && S.cfg.type);
-    var h = '<h4>⚖️ Balança de etiquetas <span style="font-weight:600;color:#94a3b8;font-size:11px">· em teste</span></h4>' +
+    var h = '<h4>⚖️ Balança de etiquetas</h4>' +
       '<p class="bal-hint">Para lojas que pesam o granel numa balança que imprime etiqueta com código de barras. Depois de configurado, o caixa lê a etiqueta, acha o produto e cobra o valor impresso.</p>';
     if (!ownerOk()) {
       return h + '<div class="bal-msg warn">Só a conta dona da loja pode configurar a balança.</div>' + prodsHtml();
@@ -14941,10 +14944,12 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   async function load() {
     if (S.loading || !visivel()) return;
     S.loading = true;
+    var reqStoreId = currentStoreId;
     try {
-      var r = await sb.from('stores').select('scale_config').eq('id', currentStoreId).maybeSingle();
+      var r = await sb.from('stores').select('scale_config').eq('id', reqStoreId).maybeSingle();
       if (r.error) throw r.error;
       S.cfg = (r.data && r.data.scale_config && typeof r.data.scale_config === 'object') ? r.data.scale_config : null;
+      S.storeId = reqStoreId;
       S.loaded = true;
     } catch (e) {
       toast('⚠️ Não consegui ler a configuração da balança.');
@@ -14973,13 +14978,17 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     if (code[0] !== '2') { out.innerHTML = '<div class="bal-msg bad"><b>Esta etiqueta não começa com 2.</b><small>É um código de barras comum, não de balança.</small></div>'; return; }
     if (!validEan13(code)) { out.innerHTML = '<div class="bal-msg bad">O último dígito não bate com os outros. Provavelmente algum número foi digitado errado.</div>'; return; }
     if (isNaN(tot) && isNaN(peso)) { out.innerHTML = '<div class="bal-msg warn">Digite o total impresso (R$) ou o peso impresso (kg) para eu achar o valor dentro do número.</div>'; return; }
-    var cfg = { enabled: true, prefix: code[0], codeLen: 6, valLen: 5, type: null }, val = parseInt(code.slice(7, 12), 10);
-    if (!isNaN(tot) && Math.round(tot * 100) === val) cfg.type = 'total';
-    else if (!isNaN(peso) && Math.round(peso * 1000) === val) cfg.type = 'peso';
-    if (!cfg.type) { out.innerHTML = '<div class="bal-msg bad"><b>Não achei o total nem o peso dentro do número.</b><small>Confira se digitou igual ao da etiqueta. Se estiver certo, esta balança usa outro formato: mande uma foto da etiqueta para o suporte.</small></div>'; return; }
+    var layouts = [{ codeLen: 6, valLen: 5 }, { codeLen: 5, valLen: 6 }, { codeLen: 4, valLen: 7 }];
+    var cfg = null, val = 0;
+    for (var li = 0; li < layouts.length; li++) {
+      var ly = layouts[li], vTry = parseInt(code.slice(1 + ly.codeLen, 1 + ly.codeLen + ly.valLen), 10);
+      if (!isNaN(tot) && Math.round(tot * 100) === vTry) { cfg = { enabled: true, prefix: code[0], codeLen: ly.codeLen, valLen: ly.valLen, type: 'total' }; val = vTry; break; }
+      if (!isNaN(peso) && Math.round(peso * 1000) === vTry) { cfg = { enabled: true, prefix: code[0], codeLen: ly.codeLen, valLen: ly.valLen, type: 'peso' }; val = vTry; break; }
+    }
+    if (!cfg) { out.innerHTML = '<div class="bal-msg bad"><b>Não achei o total nem o peso dentro do número.</b><small>Confira se digitou igual ao da etiqueta. Se estiver certo, esta balança usa outro formato: mande uma foto da etiqueta para o suporte.</small></div>'; return; }
     var d = decode(code, cfg); S.found = cfg;
     out.innerHTML = '<div class="bal-msg ok"><b>Formato reconhecido ✔</b>' + segHtml(code, cfg) +
-      '<small>Começa com <b>' + code[0] + '</b> (marca de balança) · código do produto <b>' + d.cands[d.cands.length - 1] + '</b> · o valor é o ' + (cfg.type === 'total' ? '<b>total em R$</b>: ' + brl(val / 100) : '<b>peso</b>: ' + kgf(val / 1000)) + ' · o último dígito é só conferência.</small>' +
+      '<small>Começa com <b>' + code[0] + '</b> (marca de balança) · código do produto <b>' + (d.cands[0] || '?') + '</b> · o valor é o ' + (cfg.type === 'total' ? '<b>total em R$</b>: ' + brl(val / 100) : '<b>peso</b>: ' + kgf(val / 1000)) + ' · o último dígito é só conferência.</small>' +
       '<button type="button" class="bal-b main" id="bal-save" style="margin-top:8px">Salvar para esta loja</button></div>';
   }
 
@@ -15011,7 +15020,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   var _rms = window.renderManagerSectionState;
   if (typeof _rms === 'function') window.renderManagerSectionState = function (n) {
     var r = _rms.apply(this, arguments);
-    try { if (+n === 1 && managerSectionState[1] && visivel()) { render(); if (!S.loaded) load(); } } catch (_) {}
+    try { if (+n === 1 && managerSectionState[1] && visivel()) { if (S.storeId !== currentStoreId) { S.loaded = false; S.cfg = null; S.found = null; } render(); if (!S.loaded) load(); } } catch (_) {}
     return r;
   };
   window.BAL = { reload: function () { S.loaded = false; return load(); }, _state: S };
