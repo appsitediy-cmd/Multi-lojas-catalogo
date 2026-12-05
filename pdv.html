@@ -442,14 +442,14 @@
   </div>
 
   <!-- ==================== MODAL: F3 CONSULTA DE PRODUTOS ==================== -->
-  <div id="modal-f3" class="hidden fixed inset-0 z-50 bg-slate-900/70 items-center justify-center p-3">
-    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 shadow-2xl space-y-3" style="max-height:96vh;display:flex;flex-direction:column">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+  <div id="modal-f3" class="hidden fixed inset-0 z-50 bg-slate-900/60 items-start justify-center pt-12 sm:pt-16 px-3 pb-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-2.5 border border-slate-200" style="max-height:82vh;display:flex;flex-direction:column">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">📦 F3 — Consulta de Produtos (1 clique = detalhes • 2 cliques = lançar)</h3>
-        <button onclick="closeModal('modal-f3')" class="font-black text-slate-400 cursor-pointer">✕</button>
+        <button onclick="closeModal('modal-f3')" class="font-black text-slate-400 hover:text-slate-700 cursor-pointer px-1">✕</button>
       </div>
-      <input id="f3-search" type="text" oninput="f3SelectedIdx=0; renderF3List();" onkeydown="handleF3SearchKey(event)" placeholder="Buscar por nome, parte do nome, código ou PLU... (use ↑/↓ e Enter)" class="w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none" />
-      <div id="f3-results" class="space-y-1.5 overflow-y-auto scroll-slim" style="height:min(600px,calc(96vh - 250px));min-height:200px;flex:none"></div>
+      <input id="f3-search" type="text" oninput="f3SelectedIdx=0; renderF3List();" onkeydown="handleF3SearchKey(event)" placeholder="Buscar por nome, parte do nome, código ou PLU... (use ↑/↓ e Enter)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none" />
+      <div id="f3-results" class="space-y-1 overflow-y-auto scroll-slim" style="max-height:min(420px,52vh);min-height:110px"></div>
       <div id="f3-detail" style="background-color: var(--pdv-soft); border-color: var(--pdv-border);" class="hidden border rounded-2xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <img id="f3-det-img" onclick="openPdvPhotoZoom(this.src, document.getElementById('f3-det-name').textContent)" title="Clique para dar zoom na foto" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden cursor-zoom-in hover:scale-105 transition" />
@@ -1442,6 +1442,7 @@
       document.getElementById('footer-operator').textContent = `Operador: ${currentUser.email}`;
 
       await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
+      startPdvProductsRealtime();
       await syncOfflineQueue(false);
       updateOnlineStatusUI();
       initPdvGlobalTopbar();
@@ -1477,10 +1478,33 @@
       bootPdv();
     }
 
+    let _pdvProductsRtChannel = null;
+    let _pdvProductsRtTimer = null;
+    function startPdvProductsRealtime() {
+      if (!sb || !currentStore || !currentStore.id) return;
+      try {
+        if (_pdvProductsRtChannel) { sb.removeChannel(_pdvProductsRtChannel); _pdvProductsRtChannel = null; }
+        _pdvProductsRtChannel = sb.channel('pdv-products-' + currentStore.id)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + currentStore.id }, () => {
+            clearTimeout(_pdvProductsRtTimer);
+            _pdvProductsRtTimer = setTimeout(() => { loadCatalog().catch(() => {}); }, 1500);
+          })
+          .subscribe();
+      } catch (e) { console.warn('Realtime products indisponível:', e); }
+    }
+
     async function loadCatalog() {
       if (!currentStore) return;
       try {
-        const { data, error } = await sb.from('products').select('*').eq('store_id', currentStore.id).order('name');
+        const data = [];
+        let error = null;
+        for (let from = 0; ; from += 1000) {
+          const res = await sb.from('products').select('*').eq('store_id', currentStore.id).order('name').order('id').range(from, from + 999);
+          if (res.error) { error = res.error; break; }
+          const chunk = Array.isArray(res.data) ? res.data : [];
+          data.push(...chunk);
+          if (chunk.length < 1000) break;
+        }
         if (!error && Array.isArray(data)) {
           catalog = data.map(p => ({
             id: p.id,
@@ -1505,7 +1529,13 @@
             image: p.image_url || ''
           }));
           try {
-            const { data: costRows } = await sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id);
+            const costRows = [];
+            for (let from = 0; ; from += 1000) {
+              const cr = await sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id).order('product_id').range(from, from + 999);
+              if (cr.error || !Array.isArray(cr.data)) break;
+              costRows.push(...cr.data);
+              if (cr.data.length < 1000) break;
+            }
             if (Array.isArray(costRows)) {
               const supMap = {};
               const costMap = {};
@@ -1852,20 +1882,27 @@
       return { body, cands, val };
     }
     function pvBalancaFindProd(cands) {
-      const matchPlu = (p, cd) => {
-        if (!p.plu) return false;
-        const pLow = p.plu.toLowerCase();
-        const cdLow = cd.toLowerCase();
-        if (pLow === cdLow) return true;
-        const pTrim = pLow.replace(/^0+/, '');
-        return !!pTrim && pTrim === cdLow;
+      const sameCode = (val, cdLow) => {
+        if (!val) return false;
+        const vLow = String(val).trim().toLowerCase();
+        if (!vLow) return false;
+        if (vLow === cdLow) return true;
+        const vTrim = vLow.replace(/^0+/, '');
+        return !!vTrim && vTrim === cdLow;
+      };
+      const matchCode = (p, cd) => {
+        const cdLow = String(cd || '').toLowerCase();
+        if (sameCode(p.plu, cdLow)) return true;
+        if (sameCode(p.ean, cdLow)) return true;
+        if (Array.isArray(p.extraEans) && p.extraEans.some(x => sameCode(x, cdLow))) return true;
+        return false;
       };
       for (const cd of cands) {
-        const prodKg = catalog.find(p => String(p.unit || '').toUpperCase() === 'KG' && matchPlu(p, cd));
+        const prodKg = catalog.find(p => String(p.unit || '').toUpperCase() === 'KG' && matchCode(p, cd));
         if (prodKg) return prodKg;
       }
       for (const cd of cands) {
-        const prodAny = catalog.find(p => matchPlu(p, cd));
+        const prodAny = catalog.find(p => matchCode(p, cd));
         if (prodAny) return prodAny;
       }
       return null;

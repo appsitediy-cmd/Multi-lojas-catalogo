@@ -7392,7 +7392,7 @@
           <div class="flex items-start gap-2.5">
             <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleManagerSelectOne(${p.id}, this.checked)" class="mt-1 w-4 h-4 accent-[#E84D9A] rounded cursor-pointer shrink-0">
             <div class="relative shrink-0">
-              <img src="${p.image || DEFAULT_PRODUCT_IMG}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;" class="w-11 h-11 rounded-xl object-contain bg-slate-50 border border-slate-100 p-0.5 cursor-pointer" onclick="openEditProduct(${p.id})">
+              <img src="${p.image || DEFAULT_PRODUCT_IMG}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;document.getElementById('mgr-qphoto-'+${p.id})?.classList.remove('hidden');" class="w-11 h-11 rounded-xl object-contain bg-slate-50 border border-slate-100 p-0.5 cursor-pointer" onclick="openEditProduct(${p.id})">
               ${(p.image && p.image.trim()) ? `<button type="button" onclick="removeProductPhotoDirect(${p.id})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black flex items-center justify-center shadow" title="Excluir foto deste produto">✕</button>` : ''}
             </div>
             <div class="min-w-0 flex-1">
@@ -7409,16 +7409,19 @@
               </div>
             </div>
           </div>
-          ${!(p.image && p.image.trim()) ? `
-            <div class="bg-[#E8F8FA] border border-[#B5E8EF] rounded-xl p-2 space-y-1.5">
+          ${(() => {
+            const hasValidImg = !!(p.image && /^https?:\/\//i.test(p.image.trim()));
+            return `
+            <div id="mgr-qphoto-${p.id}" class="${hasValidImg ? 'hidden ' : ''}bg-[#E8F8FA] border border-[#B5E8EF] rounded-xl p-2 space-y-1.5">
               <p class="text-[10px] font-extrabold text-[#176E7B]">⚡ Foto rápida (sem abrir Editar):</p>
-              <div class="grid grid-cols-3 gap-1.5">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <label class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm cursor-pointer"><span>📸</span><span>Galeria</span><input type="file" accept="image/*" class="hidden" onchange="quickUploadProductPhoto(event, ${p.id})"></label>
                 <button type="button" onclick="searchGoogleForProduct(${p.id}, false)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span>🔎</span><span>Nome</span></button>
                 <button type="button" onclick="searchGoogleForProduct(${p.id}, true)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm ${p.barcode ? '' : 'opacity-50'}" title="${p.barcode ? 'Buscar pelo EAN ' + p.barcode : 'Sem EAN cadastrado (busca pelo nome)'}"><span>🏷️</span><span>EAN</span></button>
                 <button type="button" onclick="quickPasteProductPhoto(${p.id})" class="bg-brand-primary hover:opacity-90 text-white py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span>📋</span><span>Colar</span></button>
               </div>
-            </div>
-          ` : ''}
+            </div>`;
+          })()}
           <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
             ${(() => { const cur = !isActive ? 'paused' : (p.showInCatalog === false ? 'pdv' : 'both');
               const pz = cur === 'paused';
@@ -8828,6 +8831,13 @@
         img.src = e.target.result;
       };
       reader.readAsDataURL(fileBlob);
+    }
+
+    function quickUploadProductPhoto(event, productId) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      uploadBlobAndSaveToProduct(productId, file);
+      if (event && event.target) event.target.value = '';
     }
 
     async function quickPasteProductPhoto(productId) {
