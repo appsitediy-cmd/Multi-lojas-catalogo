@@ -11619,6 +11619,7 @@
 #bk2-modal .bk-fp-h{font-weight:800;font-size:12px}
 #bk2-modal .bk-fp-q{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;border-top:1px dashed var(--bk-ln);padding-top:6px}
 #bk2-modal .bk-fp-q small{font-weight:600;color:var(--bk-mu)}
+#bk2-modal .bk-fp-st{grid-column:1/-1;font-size:11px;line-height:1.45;background:#fff;border:1px dashed var(--bk-ln);border-radius:8px;padding:6px 8px}
 #bk2-modal .bk-fp-r{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px 8px;align-items:end;background:var(--bk-s);border:1px solid var(--bk-ln);border-radius:10px;padding:8px}
 #bk2-modal .bk-fp-r.kid{border-color:var(--bk-ac2);background:var(--bk-acs)}
 #bk2-modal .bk-fp-n{grid-column:1/-1;font-size:11px;font-weight:800;line-height:1.25;word-break:break-word}
@@ -11957,7 +11958,23 @@
     const P=B.rows.find(x=>x.line===ref.line); if(!P)return null; if(P.status==="exi"&&P.match)return {type:"existing",id:P.match.id,name:P.match.name};
     if(willCreate(P))return {type:"batch",row:P,name:P.name}; return null; }
   const kidsOf=P=>B.rows.filter(C=>C.parentRef&&C.parentRef.line===P.line&&willCreate(C));
-  const stockOf=r=>{ let q=r.qty; if(q!=null&&q<0&&B.opts.zeroNeg)q=0; return q; };
+  const stockRaw=r=>{ let q=r.qty; if(q!=null&&q<0&&B.opts.zeroNeg)q=0; return q; };
+  function famInfo(K){
+    if(!K||!(K.factor>0)||!K.parentRef||K.parentRef.line==null||!willCreate(K))return null;
+    const P=B.rows.find(y=>y.line===K.parentRef.line); if(!P||!willCreate(P))return null;
+    const first=B.rows.find(x=>x.parentRef&&x.parentRef.line===P.line&&willCreate(x)&&x.factor>0); if(first!==K)return null;
+    const p=stockRaw(P), k=stockRaw(K); if(p==null&&k==null)return null;
+    const f=K.factor, total=Math.round(((p||0)*f+(k||0))*1000)/1000;
+    return {P,K,f,p0:p||0,k0:k||0,total,pai:Math.floor(total/f+1e-9)}; }
+  const stockOf=r=>{
+    if(r.parentRef){ const I=famInfo(r); if(I)return I.total; }
+    const kid=B.rows.find(x=>x.parentRef&&x.parentRef.line===r.line&&x.factor>0&&willCreate(x));
+    if(kid){ const J=famInfo(kid); if(J&&J.P===r)return J.pai; }
+    return stockRaw(r); };
+  function famStockTxt(k){ const I=famInfo(k); if(!I)return "";
+    const un=isGranel(k)?(FPU[k.unit]||"un"):"unidades", neg=[];
+    if(B.opts.zeroNeg){ if(I.P.qtyNeg!=null)neg.push("pai negativo ("+qtd(I.P.qtyNeg)+") conta como 0"); if(I.K.qtyNeg!=null)neg.push("filho negativo ("+qtd(I.K.qtyNeg)+") conta como 0"); }
+    return `<div class="bk-fp-st">📦 <b>Ajuste do estoque</b> (um número só, em ${un}): pai <b>${qtd(I.p0)}</b> fechado(s) × ${qtd(I.f)} = ${qtd(I.p0*I.f)} + <b>${qtd(I.k0)}</b> soltos = <b>${qtd(I.total)} ${un}</b>.<br>Depois de cadastrar: o filho fica com <b>${qtd(I.total)} ${un}</b> e o pai mostra <b>${qtd(I.pai)}</b> fechado(s).${neg.length?`<br><small>${neg.join("; ")}.</small>`:""}</div>`; }
   function missing(r){ const req=[],rec=[]; if(!(r.price>0))req.push("preço de venda"); if(!r.cat)req.push("categoria");
     if(r.cost==null)rec.push("custo"); if(!r.barcode)rec.push("código de barras"); if(!r.ncm)rec.push("NCM"); if(r.qty==null)rec.push("estoque"); return {req,rec}; }
   const willCreate=r=>r.include&&(r.status==="novo"||(r.status==="duv"&&r.decision==="new"));
@@ -12138,7 +12155,7 @@
     const pv=r.cat?r.cat+"|||"+(r.sub||"Geral"):"";
     return `<div class="bk-fields">${F("Preço de venda","price",r.price>0?br2(r.price):"",true,"0,00","decimal")}${F("Preço de custo","cost",r.cost!=null?br2(r.cost):"",false,"0,00","decimal")}
       <label class="bk-f wide req ${r.cat?"":"miss"}"><span>Categoria › Subcategoria</span><select id="bk-cat-${i}" data-bkfield="pair" data-i="${i}">${pairOptions(pv)}</select></label>${vNewCat("row:"+i)}
-      ${F("Estoque","qty",r.qty!=null?qtd(stockOf(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
+      ${F("Estoque","qty",r.qty!=null?qtd(stockRaw(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
       <label class="bk-f"><span>Unidade</span><select id="bk-unit-${i}" data-bkfield="unit" data-i="${i}">${["UN","KG","G","L","ML","M","PC","PCT","CX","FD","DP","PAR"].map(u=>`<option ${u===r.unit?"selected":""}>${u}</option>`).join("")}</select></label></div>`; }
   function parentOptions(r){ const n=normName(r.name), cur=r.parentRef; const val=cur?(cur.id!=null?"E:"+cur.id:"L:"+cur.line):"";
     const bat=B.rows.filter(x=>x!==r&&(willCreate(x)||x.status==="exi")&&((x.pq||1)>(r.pq||1)||weightOf(x.name)>=2000)).map(x=>({v:"L:"+x.line,t:"🆕 "+x.name+" (desta lista)",s:dice(n,normName(x.name))}));
@@ -12151,10 +12168,11 @@
   function fpGain(cost,price){ if(!(price>0))return {t:"—",c:"off"}; if(!(cost>0))return {t:"informe o custo",c:"off"}; const g=price-cost, pc=g/cost*100; return {t:(g<0?"-":"")+brl(Math.abs(g))+" · "+Math.round(pc)+"%"+(g<=0?" ⚠️":""),c:g<=0?"neg":""}; }
   function vFamPanel(P,i,kids){
     const pg=fpGain(P.cost,P.price);
+    const fpCodes=(x,id)=>`<div class="bk-fp-q"><label class="bk-f"><span>Código de barras</span><input type="text" id="bk-fpbc-${id}" data-bkfield="barcode" data-i="${id}" value="${esc(x.barcode||"")}" placeholder="789…" inputmode="numeric"></label><label class="bk-f"><span>Código interno</span><input type="text" id="bk-fpplu-${id}" data-bkfield="plu" data-i="${id}" value="${esc(x.plu||"")}" placeholder="ex: 1234"></label></div>`;
     const rowP=`<div class="bk-fp-r"><div class="bk-fp-n">📦 PAI · ${esc(fpShort(P.name))}</div>
       <label class="bk-f"><span>Custo</span><input type="text" id="bk-fpc-${i}" data-bkfield="cost" data-i="${i}" data-fp="c" value="${esc(br2(P.cost))}" placeholder="0,00" inputmode="decimal"></label>
       <label class="bk-f"><span>Venda</span><input type="text" id="bk-fpp-${i}" data-bkfield="price" data-i="${i}" data-fp="p" value="${esc(br2(P.price>0?P.price:null))}" placeholder="0,00" inputmode="decimal"></label>
-      <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${pg.c}" id="bk-fpg-${i}">${pg.t}</b></div></div>`;
+      <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${pg.c}" id="bk-fpg-${i}">${pg.t}</b></div>${fpCodes(P,i)}</div>`;
     const rowsK=kids.map(k=>{ const j=B.rows.indexOf(k), un=isGranel(k)?FPU[k.unit]:"unidade", kg=fpGain(k.cost,k.price), auto=!!k.costAuto&&!k.costManual;
       const okf=k.factor>0;
       const ref=(okf&&P.price>0)?(()=>{ const eq=P.price/k.factor; const d=k.price>0?Math.round((k.price/eq-1)*100):null; return `Pelo preço do pai, 1 ${un} sairia <b>${brl(eq)}</b>.${d==null?"":(d>=0?` O seu filho está <b>${d}% acima</b>.`:` <span class="bk-fp-warn">O seu filho está ${Math.abs(d)}% ABAIXO do pai.</span>`)}`; })():"";
@@ -12165,7 +12183,9 @@
         <label class="bk-f"><span>Custo${auto?" (auto)":""}</span><input type="text" id="bk-fpc-${j}" data-bkfield="cost" data-i="${j}" data-fp="c" ${auto?`data-fpauto="1" data-fpf="${k.factor}" data-fppai="bk-fpc-${i}"`:""} value="${esc(br2(k.cost))}" placeholder="0,00" inputmode="decimal"></label>
         <label class="bk-f"><span>Venda</span><input type="text" id="bk-fpp-${j}" data-bkfield="price" data-i="${j}" data-fp="p" value="${esc(br2(k.price>0?k.price:null))}" placeholder="0,00" inputmode="decimal"></label>
         <div class="bk-fp-g"><span>Ganho sobre o custo</span><b class="${kg.c}" id="bk-fpg-${j}">${kg.t}</b></div>
+        ${fpCodes(k,j)}
         <div class="bk-fp-q"><label class="bk-f req ${k.pqn>0?"":"miss"}"><span>O pacote pai tem ${unitWord(k)}?${(k.pqn>0&&k.parentAuto)?` <small>(li no nome, confira)</small>`:""}</span><input type="text" id="bk-fpq-${j}" data-bkfield="pqn" data-i="${j}" value="${k.pqn>0?qtd(k.pqn):""}" placeholder="ex: ${isGranel(k)?"15":"10"}" inputmode="decimal"></label>${isGranel(k)?"":`<label class="bk-f req ${k.cq>0?"":"miss"}"><span>Este filho tem quantas unidades?</span><input type="text" id="bk-fpcq-${j}" data-bkfield="cq" data-i="${j}" value="${k.cq>0?qtd(k.cq):""}" placeholder="ex: 1" inputmode="decimal"></label>`}</div>
+        ${famStockTxt(k)}
         <div class="bk-fp-sub">${sub}${ref?"<br>"+ref:""}</div></div>`; }).join("");
     return `<div class="bk-fp"><div class="bk-fp-h">💰 Preços da família <small>(é o mesmo produto de lá embaixo: mexeu aqui, mexeu lá)</small></div>${rowP}${rowsK}</div>`; }
   function famRecalc(r,k){
@@ -12286,7 +12306,7 @@
     if(t.dataset.bkfield){ const r=B.rows[+t.dataset.i], k=t.dataset.bkfield, v=t.value;
       if(v==="__pk__"){ B.pickNew=k+":"+t.dataset.i; keep(render); setTimeout(()=>{ const c=document.getElementById("bk-pk-in"); if(c)c.focus(); },30); return; }
       if(k==="supplier"){ r.supplier=supOf(v); return; }
-      if(k==="price"){r.price=num(v);r.priceAuto=false;} else if(k==="cost")r.cost=num(v); else if(k==="qty"){r.qty=num(v);r.qtyNeg=null;} else if(k==="barcode")r.barcode=digits(v); else if(k==="ncm")r.ncm=digits(v).slice(0,8); else if(k==="brand")r.brand=v; else if(k==="unit"){r.unit=v;r.unitRaw="";}
+      if(k==="price"){r.price=num(v);r.priceAuto=false;} else if(k==="cost")r.cost=num(v); else if(k==="qty"){r.qty=num(v);r.qtyNeg=null;} else if(k==="barcode")r.barcode=digits(v); else if(k==="plu")r.plu=String(v).trim().slice(0,40); else if(k==="ncm")r.ncm=digits(v).slice(0,8); else if(k==="brand")r.brand=v; else if(k==="unit"){r.unit=v;r.unitRaw="";}
       else if(k==="cq"||k==="pqn"){ const f=num(v); r[k]=f>0?f:null; if(isGranel(r))r.cq=1; r.factor=(r.cq>0&&r.pqn>0)?r2(r.pqn/r.cq):null; r.parentAuto=false; }
       else if(k==="parent"){ r.parentAuto=false; if(!v){r.parentRef=null;r.factor=null;} else { const [t,id]=[v.slice(0,1),v.slice(2)];
         if(t==="L"){ const P=B.rows.find(x=>x.line===+id); r.parentRef={line:+id}; const w=P?weightOf(P.name):null; r.factor=P&&(P.pq||1)>(r.pq||1)?r2((P.pq||1)/(r.pq||1)):(P&&isGranel(r)&&packSize(P.name,r.unit)?r2(packSize(P.name,r.unit)):null); }
@@ -12294,7 +12314,7 @@
         else { const E=products.find(p=>String(p.id)===id); r.parentRef={id:E?E.id:id,name:E?E.name:""}; const pq=E?packQtyOf(E.name):null, w=E?weightOf(E.name):null; r.factor=pq&&pq>(r.pq||1)?r2(pq/(r.pq||1)):(E&&isGranel(r)&&packSize(E.name,r.unit)?r2(packSize(E.name,r.unit)):null); } } } else if(k==="pair"){ const sp=splitPair(v); r.cat=sp.cat; r.sub=sp.cat?sp.sub:"Geral"; }
       if(k==="parent"){ r.cq=null; r.pqn=null; setQtys(r); }
       try{ famRecalc(r,k); }catch(_){}
-      if(k==="barcode")classify(); B.msg=""; keep(render); return; }
+      if(k==="barcode"||k==="plu")classify(); B.msg=""; keep(render); return; }
     if(t.dataset.bkb){ B.bulk[t.dataset.bkb]=t.type==="checkbox"?t.checked:t.value; return; }
     if(t.dataset.bkinc!==undefined){ B.rows[+t.dataset.bkinc].include=t.checked; classify(); keep(render); return; }
     if(t.dataset.bkopt){ B.opts[t.dataset.bkopt]=t.checked; keep(render); return; }
