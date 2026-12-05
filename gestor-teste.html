@@ -11973,8 +11973,8 @@
     return stockRaw(r); };
   function famStockTxt(k){ const I=famInfo(k); if(!I)return "";
     const un=isGranel(k)?(FPU[k.unit]||"un"):"unidades", neg=[];
-    if(B.opts.zeroNeg){ if(I.P.qtyNeg!=null)neg.push("pai negativo ("+qtd(I.P.qtyNeg)+") conta como 0"); if(I.K.qtyNeg!=null)neg.push("filho negativo ("+qtd(I.K.qtyNeg)+") conta como 0"); }
-    return `<div class="bk-fp-st">📦 <b>Ajuste do estoque</b> (um número só, em ${un}): pai <b>${qtd(I.p0)}</b> fechado(s) × ${qtd(I.f)} = ${qtd(I.p0*I.f)} + <b>${qtd(I.k0)}</b> soltos = <b>${qtd(I.total)} ${un}</b>.<br>Depois de cadastrar: o filho fica com <b>${qtd(I.total)} ${un}</b> e o pai mostra <b>${qtd(I.pai)}</b> fechado(s).${neg.length?`<br><small>${neg.join("; ")}.</small>`:""}</div>`; }
+    if(B.opts.zeroNeg){ if(I.P.qtyNeg!=null)neg.push("pai negativo ("+qtd(I.P.qtyNeg)+") conta como 0: vale o estoque original do granel"); if(I.K.qtyNeg!=null)neg.push("granel negativo ("+qtd(I.K.qtyNeg)+") conta como 0"); }
+    return `<div class="bk-fp-st">📦 <b>Ajuste do estoque</b> (um número só, em ${un}): pai <b>${qtd(I.p0)}</b> fechado(s) × ${qtd(I.f)} = ${qtd(I.p0*I.f)} + <b>${qtd(I.k0)}</b> soltos = <b>${qtd(I.total)} ${un}</b>.<br>Depois de cadastrar: o filho fica com <b>${qtd(I.total)} ${un}</b> e o pai mostra <b>${qtd(I.pai)}</b> fechado(s)${(I.total-I.pai*I.f)>0.0005?` e sobram <b>${qtd(Math.round((I.total-I.pai*I.f)*1000)/1000)} ${un}</b> soltos`:""}.${neg.length?`<br><small>${neg.join("; ")}.</small>`:""}</div>`; }
   function missing(r){ const req=[],rec=[]; if(!(r.price>0))req.push("preço de venda"); if(!r.cat)req.push("categoria");
     if(r.cost==null)rec.push("custo"); if(!r.barcode)rec.push("código de barras"); if(!r.ncm)rec.push("NCM"); if(r.qty==null)rec.push("estoque"); return {req,rec}; }
   const willCreate=r=>r.include&&(r.status==="novo"||(r.status==="duv"&&r.decision==="new"));
