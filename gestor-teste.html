@@ -4817,7 +4817,8 @@
         filtered.sort((a, b) => getEffectiveProductPrice(b) - getEffectiveProductPrice(a));
       } else if (sortBy === 'promo-first') {
         const promoRank = (p) => {
-          if (flashSaleConfig?.pinTop !== false && getFlashItemForProduct(p)) return 3;
+          if (flashSaleConfig?.pinTop !== false && getFlashItemForProduct(p)) return 4;
+          if (hasValidPickupPrice(p)) return 3;
           if (!isProductPromoActive(p)) return 0;
           const endMs = (p.promoShowEnd && p.promoEnd) ? new Date(p.promoEnd).getTime() : null;
           if (endMs && !isNaN(endMs) && endMs > Date.now()) return 2;
@@ -4898,7 +4899,9 @@
           if (found) p = found;
           else {
             const promoSibling = card.items.find(x => isProductPromoActive(x));
-            if (promoSibling) p = promoSibling;
+            const pickupSibling = card.items.find(x => hasValidPickupPrice(x));
+            if (pickupSibling) p = pickupSibling;
+            else if (promoSibling) p = promoSibling;
           }
         }
         const qty = cart[p.id] || 0;
@@ -4951,14 +4954,15 @@
         }
 
         return `
-          <div style="${flashItem ? getFlashBadgeStyle().cardInlineStyle : `border-color: ${isPromoNow ? 'var(--brand-accent)' : 'var(--brand-card-border)'};`}" class="bg-white rounded-2xl p-3 flex flex-col justify-between transition border-2 ${isPromoNow ? 'shadow-md hover:shadow-lg' : 'shadow-sm hover:shadow-md'}">
+          <div style="${flashItem ? getFlashBadgeStyle().cardInlineStyle : (hasPickup ? 'border-color:#059669;border-width:3px;box-shadow:0 6px 18px rgba(5,150,105,.28);' : `border-color: ${isPromoNow ? 'var(--brand-accent)' : 'var(--brand-card-border)'};`)}" class="bg-white rounded-2xl p-3 flex flex-col justify-between transition border-2 ${isPromoNow || hasPickup ? 'shadow-md hover:shadow-lg' : 'shadow-sm hover:shadow-md'}">
             <div>
+              ${hasPickup && !flashItem ? `<div class="-mx-3 -mt-3 mb-2.5 bg-emerald-600 text-white text-[9px] sm:text-[10px] font-black text-center py-1.5 rounded-t-[13px] tracking-tight whitespace-nowrap overflow-hidden">🏪 RETIRE NA LOJA E PAGUE MENOS</div>` : ''}
               <div onclick="openImageZoom(${p.id})" style="${isPromoNow ? 'background-color: var(--brand-accent-soft); border-color: var(--brand-accent-border);' : ''}" class="relative w-full aspect-square ${isPromoNow ? '' : 'bg-slate-50 border-slate-100'} rounded-xl mb-2.5 overflow-hidden flex items-center justify-center border group cursor-zoom-in">
                 ${isPromoNow && hasPickup
                   ? `<span class="absolute top-1.5 left-1.5 z-10 bg-brand-accent text-white text-[9px] font-black pl-0.5 pr-2 py-0.5 rounded-lg shadow inline-flex items-center gap-1"><span style="background-color: var(--brand-fire-bg);" class="rounded-full w-4 h-4 inline-flex items-center justify-center text-[10px] leading-none shadow-sm">🔥</span><span>PROMO RETIRADA</span></span>`
                   : (flashItem ? getFlashCardBadgeHtml() : isPromoNow
                     ? `<span class="absolute top-1.5 left-1.5 z-10 bg-brand-accent text-white text-[9px] font-black pl-0.5 pr-2 py-0.5 rounded-lg shadow inline-flex items-center gap-1"><span style="background-color: var(--brand-fire-bg);" class="rounded-full w-4 h-4 inline-flex items-center justify-center text-[10px] leading-none shadow-sm">🔥</span><span>PROMOÇÃO</span></span>`
-                    : (hasPickup ? `<span class="absolute top-1.5 left-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow">🏪 RETIRADA NA LOJA</span>` : ''))}
+                    : '')}
                 ${hasWholesale ? (() => { const mixQ = p.wholesaleGroup ? Math.max(qty, getWholesaleGroupCartQty(p.wholesaleGroup)) : qty; const whOn = mixQ >= p.wholesaleQty; return `<span class="absolute bottom-1.5 left-1.5 z-10 ${whOn ? 'bg-emerald-600' : 'bg-amber-500'} text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow">${whOn ? `✅ ${mixQ} UN ${p.wholesaleGroup ? 'MIX ' : ''}ATACADO` : (p.wholesaleGroup ? `🎨 MIX LEVE ${p.wholesaleQty}` : `📦 LEVE ${p.wholesaleQty}`)}</span>`; })() : ''}
                 ${pctOff >= 1 ? `<span class="pv-off absolute bottom-1.5 right-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow">-${pctOff}% OFF</span>` : ''}
                 <img src="${imgSrc}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;" class="w-full h-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-125">
@@ -5008,7 +5012,7 @@
                   : `<span class="inline-block ${unitBadgeBg} font-black px-1.5 py-0.5 rounded-md shadow-xs ml-0.5 whitespace-nowrap">R$ ${wholesaleUnit.toFixed(2).replace('.', ',')}/un</span>`;
                 return `<button type="button" onclick="${clickHandler}" class="w-full text-left ${btnColors} active:scale-95 border-2 rounded-xl px-2.5 py-1.5 text-[10px] font-black mb-2 leading-relaxed shadow-sm transition cursor-pointer flex items-center justify-between gap-1.5"><span>${isMixProd ? '🎨 Montar Kit Mix:' : '📦 Atacado:'} ${p.wholesaleQty} un por <span class="inline-block ${priceBadgeBg} font-black px-1.5 py-0.5 rounded-md shadow-xs mx-0.5 whitespace-nowrap">R$ ${p.wholesalePrice.toFixed(2).replace('.', ',')}</span> ${subHint}</span><span class="${pillColors} text-[9px] font-black px-1.5 py-0.5 rounded-md shrink-0">${pillLabel}</span></button>`;
               })() : ''}
-              ${hasPickup ? `<div class="bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1 text-[10px] font-black text-emerald-800 mb-2">🏪 Retirando na loja: R$ ${p.pickupPrice.toFixed(2).replace('.', ',')}</div>` : ''}
+              ${hasPickup ? `<div class="bg-emerald-600 text-white rounded-xl px-2.5 py-1.5 text-xs font-black mb-2 shadow-sm">🏪 Retirando na loja: R$ ${p.pickupPrice.toFixed(2).replace('.', ',')}</div>` : ''}
               ${actionArea}
             </div>
           </div>
