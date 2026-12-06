@@ -14248,8 +14248,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 <script id="repo5-script">
 (function () {
   'use strict';
-  // Fase de testes: só as lojas desta lista enxergam a aba 5. Para liberar a todos, esvaziar a lista (e trocar a regra em visivel()).
-  var BETA_SLUGS = ['teste'];
+  // Aba 5 liberada para todas as lojas com módulo de Reposição (plano Gestão Total).
 
   var S = {
     loading: false, loaded: false, error: '',
@@ -14287,7 +14286,6 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   // ---------- visibilidade ----------
   function visivel() {
     try {
-      if (BETA_SLUGS.indexOf(storeSlug) < 0) return false;
       return typeof getModuleAllowed === 'function' && getModuleAllowed('replenishment') && !!currentUser;
     } catch (e) { return false; }
   }
