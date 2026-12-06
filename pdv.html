@@ -1773,7 +1773,7 @@
       g: ['⚖️', 'Granel por Valor', () => openGranelValueModal()],
       r: ['📋', 'Relatório', () => openReportModal()],
       i: ['🖨️', 'Imprimir a última venda', () => reprintLastSale()],
-      e: ['📥', 'Entrada de mercadoria', () => openStockEntryModal(false)],
+      e: ['📦', 'Estoque', () => window.openEstoqueMenu ? openEstoqueMenu() : openStockEntryModal(false)],
       t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
@@ -5322,16 +5322,17 @@ const ACTS=[
  {k:'cancVenda',t:'Cancelar venda inteira'},
  {k:'sangria',t:'Sangria / suprimento'},
  {k:'entrada',t:'Entrada de mercadoria'},
+ {k:'estoque',t:'Saída e contagem de estoque'},
  {k:'devolve',t:'Troca: devolver dinheiro, mudar valor, ver relatório'},
  {k:'func',t:'Equipe, PIN e abrir o Gestor'},
  {k:'trocarLoja',t:'Trocar de loja / filial'},
 ];
 const DEF={
- 1:{entrada:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
- 2:{entrada:S,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
- 3:{entrada:S,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N,trocarLoja:N},
- 4:{entrada:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N,trocarLoja:N},
- 5:{entrada:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S,trocarLoja:S},
+ 1:{entrada:N,estoque:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 2:{entrada:S,estoque:C,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 3:{entrada:S,estoque:C,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N,trocarLoja:N},
+ 4:{entrada:S,estoque:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N,trocarLoja:N},
+ 5:{entrada:S,estoque:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S,trocarLoja:S},
 };
 const L2={ready:false,staff:[],lv:JSON.parse(JSON.stringify(DEF)),op:null,tab:'func',logs:[]};
 const active=()=>L2.ready&&L2.staff.some(s=>s.active);
