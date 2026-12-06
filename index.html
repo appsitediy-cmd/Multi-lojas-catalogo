@@ -736,14 +736,14 @@
           </div>
         </div>
 
-        <!-- 4. MARCAS (POR ÚLTIMO — CAIXA SELETORA MODERNA COM 3 COLUNAS + EDIÇÃO INLINE + VITRINE) -->
+        <!-- 4. MARCAS & FORNECEDORES (POR ÚLTIMO — CAIXA SELETORA SINCRONIZADA COM VITRINE, GESTOR, PDV E ABA 5) -->
         <div class="mt-3 bg-white p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-black text-slate-800">🏷️ Marcas</span>
+              <span class="text-xs font-black text-slate-800">🏷️ Marcas &amp; Fornecedores</span>
               <span id="manager-brand-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">0</span>
               <span id="manager-brand-vis-count" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">0 na vitrine</span>
-              <span class="text-[10px] font-bold text-slate-400">☑️ = visível na Vitrine</span>
+              <span id="manager-sup-count" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold">0 fornecedores</span>
             </div>
             <button type="button" onclick="addNewBrandModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova Marca</button>
           </div>
@@ -752,21 +752,22 @@
           <button type="button" id="btn-toggle-selected-brand-vis" class="hidden"></button>
 
           <button type="button" id="mgr-brand-sel-btn" onclick="toggleBrandSelectorBox()" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
-            <span id="mgr-brand-sel-summary" class="truncate">🏷️ Abrir seletor de marcas...</span>
+            <span id="mgr-brand-sel-summary" class="truncate">🏷️ Abrir seletor de marcas e fornecedores...</span>
             <span id="mgr-brand-sel-arrow" class="text-[11px] font-black text-slate-500 shrink-0">▼ Abrir lista</span>
           </button>
 
           <div id="mgr-brand-sel-panel" class="hidden border-2 border-cyan-500/40 rounded-2xl p-3 bg-slate-50/50 space-y-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <input id="mgr-brand-search" type="text" autocomplete="off" oninput="renderManagerBrands()" placeholder="🔎 Buscar marca pelo nome..." class="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-cyan-500" />
+              <input id="mgr-brand-search" type="text" autocomplete="off" oninput="renderManagerBrands()" placeholder="🔎 Buscar marca ou fornecedor..." class="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-cyan-500" />
               <div class="flex flex-wrap gap-1">
-                <button type="button" data-bf="all" onclick="setBrandBoxFilter('all')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-cyan-600 bg-cyan-600 text-white cursor-pointer">Todas</button>
+                <button type="button" data-bf="all" onclick="setBrandBoxFilter('all')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-cyan-600 bg-cyan-600 text-white cursor-pointer">Todos</button>
+                <button type="button" data-bf="brand" onclick="setBrandBoxFilter('brand')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🏷️ Marcas</button>
+                <button type="button" data-bf="sup" onclick="setBrandBoxFilter('sup')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🏭 Fornecedores</button>
                 <button type="button" data-bf="vis" onclick="setBrandBoxFilter('vis')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">👁️ Vitrine</button>
-                <button type="button" data-bf="hid" onclick="setBrandBoxFilter('hid')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🙈 Ocultas</button>
                 <button type="button" data-bf="zero" onclick="setBrandBoxFilter('zero')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🧹 Só 0 prod.</button>
               </div>
             </div>
-            <div id="manager-brand-list" class="max-h-80 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-slate-200 rounded-xl bg-white divide-y divide-slate-100"></div>
+            <div id="manager-brand-list" class="max-h-80 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 border border-slate-200 rounded-xl bg-white divide-y divide-slate-100"></div>
           </div>
         </div>
                 <!-- RESUMO AO VIVO DAS MARCAS VISÍVEIS NA VITRINE -->
@@ -5824,6 +5825,31 @@
     let mgrBrandBoxOpen = false;
     let mgrBrandFilter = 'all';
     let mgrBrandEditing = null;
+    let mgrKnownSuppliers = {}; // normLabelKey(name) -> display name from suppliers table
+    let mgrSuppliersLoaded = false;
+
+    async function loadMgrSuppliersList(force = false) {
+      if (!sb || !currentUser || (mgrSuppliersLoaded && !force)) return;
+      try {
+        const { data, error } = await sb.from('suppliers').select('name,name_key').eq('owner_id', currentUser.id);
+        if (!error && Array.isArray(data)) {
+          mgrKnownSuppliers = {};
+          data.forEach(r => { if (r.name) mgrKnownSuppliers[normLabelKey(r.name_key || r.name)] = String(r.name).trim(); });
+          mgrSuppliersLoaded = true;
+        }
+      } catch (_) {}
+    }
+
+    function refreshAllCatalogViews(reloadRepo5 = false) {
+      try { renderBrandPills(); } catch (_) {}
+      try { renderManagerBrands(); } catch (_) {}
+      try { updateManagerDropdowns(); } catch (_) {}
+      try { renderManagerProducts(); } catch (_) {}
+      try { filterProducts(); } catch (_) {}
+      if (reloadRepo5) {
+        try { if (window.REPO5 && typeof window.REPO5.reload === 'function') window.REPO5.reload(); } catch (_) {}
+      }
+    }
 
     function toggleBrandSelectorBox() {
       mgrBrandBoxOpen = !mgrBrandBoxOpen;
@@ -5832,6 +5858,7 @@
       if (panel) panel.classList.toggle('hidden', !mgrBrandBoxOpen);
       if (arrow) arrow.textContent = mgrBrandBoxOpen ? '▲ Recolher' : '▼ Abrir lista';
       if (mgrBrandBoxOpen) {
+        loadMgrSuppliersList(true).then(() => renderManagerBrands());
         renderManagerBrands();
         setTimeout(() => document.getElementById('mgr-brand-search')?.focus(), 40);
       }
@@ -5847,8 +5874,8 @@
       renderManagerBrands();
     }
 
-    function startInlineBrandEdit(b) {
-      mgrBrandEditing = b;
+    function startInlineBrandEdit(key) {
+      mgrBrandEditing = key;
       renderManagerBrands();
       const inp = document.getElementById('mgr-brand-inline-inp');
       if (inp) { inp.focus(); inp.select(); }
@@ -5859,54 +5886,268 @@
       renderManagerBrands();
     }
 
-    async function saveInlineBrandEdit(oldBrand) {
+    async function saveInlineBrandEdit(oldName, isBrand, isSup) {
       const inp = document.getElementById('mgr-brand-inline-inp');
-      const newBrand = (inp ? inp.value : '').trim();
-      if (!newBrand || newBrand === oldBrand) { mgrBrandEditing = null; renderManagerBrands(); return; }
-      if (brands.includes(newBrand)) { showToast('⚠️ Já existe uma marca com esse nome!'); return; }
-      const bIdx = brands.indexOf(oldBrand);
-      if (bIdx !== -1) brands[bIdx] = newBrand;
-      products.forEach(p => { if (p.brand === oldBrand) p.brand = newBrand; });
-      if (currentBrand === oldBrand) currentBrand = newBrand;
-      const hiddenArr = getHiddenClientBrands().slice();
-      const hIdx = hiddenArr.indexOf(oldBrand);
-      if (hIdx !== -1) {
-        hiddenArr[hIdx] = newBrand;
-        if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
-        storeConfig.headerStyles.hiddenBrands = hiddenArr;
+      const newName = (inp ? inp.value : '').trim();
+      if (!newName || newName === oldName) { mgrBrandEditing = null; renderManagerBrands(); return; }
+      const oldKey = normLabelKey(oldName), newKey = normLabelKey(newName);
+      if (isBrand && oldKey !== newKey && brands.some(b => normLabelKey(b) === newKey)) {
+        showToast('⚠️ Já existe uma marca com esse nome!');
+        return;
       }
       mgrBrandEditing = null;
-      if (sb && currentStoreId) {
-        await sb.from('products').update({ brand: newBrand }).eq('store_id', currentStoreId).eq('brand', oldBrand);
+
+      if (isBrand) {
+        const bIdx = brands.indexOf(oldName);
+        if (bIdx !== -1) brands[bIdx] = newName;
+        products.forEach(p => { if (normLabelKey(p.brand) === oldKey) p.brand = newName; });
+        if (normLabelKey(currentBrand) === oldKey) currentBrand = newName;
+        const hiddenArr = getHiddenClientBrands().slice();
+        const hIdx = hiddenArr.indexOf(oldName);
+        if (hIdx !== -1) {
+          hiddenArr[hIdx] = newName;
+          if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
+          storeConfig.headerStyles.hiddenBrands = hiddenArr;
+        }
+        if (sb && currentStoreId) {
+          await sb.from('products').update({ brand: newName }).eq('store_id', currentStoreId).eq('brand', oldName);
+        }
+        await saveStoreMetaToCloud();
       }
-      await saveStoreMetaToCloud();
-      renderBrandPills();
-      renderManagerBrands();
-      updateManagerDropdowns();
-      renderManagerProducts();
-      filterProducts();
-      showToast(`✅ Marca renomeada para "${newBrand}"!`);
+
+      if (isSup) {
+        delete mgrKnownSuppliers[oldKey];
+        mgrKnownSuppliers[newKey] = newName;
+        const costRows = [];
+        Object.keys(productCostsMap || {}).forEach(pid => {
+          const c = productCostsMap[pid];
+          if (c && normLabelKey(c.supplier) === oldKey) {
+            c.supplier = newName;
+            costRows.push({
+              product_id: Number(pid), store_id: currentStoreId,
+              cost_price: c.costPrice || 0, tax_pct: c.taxPct || 0, card_fee_pct: c.cardFeePct || 0,
+              supplier: newName, updated_at: new Date().toISOString()
+            });
+          }
+        });
+        if (sb && currentStoreId) {
+          if (costRows.length) await sb.from('product_costs').upsert(costRows, { onConflict: 'product_id' });
+          if (currentUser) {
+            const { data: exSup } = await sb.from('suppliers').select('payment_days').eq('owner_id', currentUser.id).eq('name_key', oldKey).maybeSingle();
+            const days = (exSup && Array.isArray(exSup.payment_days)) ? exSup.payment_days : [];
+            await sb.from('suppliers').upsert({ owner_id: currentUser.id, name: newName, name_key: newKey, payment_days: days }, { onConflict: 'owner_id,name_key' });
+            if (oldKey !== newKey) await sb.from('suppliers').delete().eq('owner_id', currentUser.id).eq('name_key', oldKey);
+          }
+        }
+      }
+
+      refreshAllCatalogViews(isSup);
+      showToast(`✅ Renomeado para "${newName}"!`);
+    }
+
+    async function toggleEntityBrandRole(name, isBrand, isSup) {
+      const key = normLabelKey(name);
+      if (isBrand && !isSup) {
+        showToast('⚠️ Precisa ficar marcado como Marca ou Fornecedor (para apagar, use 🗑️).');
+        renderManagerBrands();
+        return;
+      }
+      if (!isBrand) {
+        if (!brands.some(b => normLabelKey(b) === key)) brands.push(name);
+        await saveStoreMetaToCloud();
+        refreshAllCatalogViews(true);
+        showToast(`🏷️ "${name}" agora também é Marca!`);
+        return;
+      }
+      // Removing Brand role (keeping as Supplier)
+      const affected = products.filter(p => normLabelKey(p.brand) === key);
+      const runRemove = async () => {
+        brands = brands.filter(b => normLabelKey(b) !== key);
+        if (normLabelKey(currentBrand) === key) currentBrand = 'Todos';
+        const hiddenArr = getHiddenClientBrands().filter(b => normLabelKey(b) !== key);
+        if (storeConfig && storeConfig.headerStyles) storeConfig.headerStyles.hiddenBrands = hiddenArr;
+        affected.forEach(p => { p.brand = 'Sem Marca'; });
+        if (sb && currentStoreId && affected.length) {
+          await sb.from('products').update({ brand: 'Sem Marca' }).eq('store_id', currentStoreId).eq('brand', name);
+        }
+        await saveStoreMetaToCloud();
+        refreshAllCatalogViews(true);
+        showToast(`🏭 "${name}" agora é só Fornecedor (${affected.length} prod. movidos para Sem Marca).`);
+      };
+      if (affected.length > 0) {
+        openConfirmModal(`Tirar "${name}" das Marcas (mantendo como Fornecedor)? ${affected.length} produto(s) ficarão com "Sem Marca" e sairão da Vitrine.`, runRemove);
+        renderManagerBrands();
+      } else {
+        await runRemove();
+      }
+    }
+
+    async function toggleEntitySupplierRole(name, isBrand, isSup) {
+      const key = normLabelKey(name);
+      if (isSup && !isBrand) {
+        showToast('⚠️ Precisa ficar marcado como Marca ou Fornecedor (para apagar, use 🗑️).');
+        renderManagerBrands();
+        return;
+      }
+      if (!isSup) {
+        const brandProds = products.filter(p => normLabelKey(p.brand) === key);
+        const runAddSup = async () => {
+          mgrKnownSuppliers[key] = name;
+          if (sb && currentUser) {
+            await sb.from('suppliers').upsert({ owner_id: currentUser.id, name, name_key: key, payment_days: [] }, { onConflict: 'owner_id,name_key' });
+          }
+          const toUpsert = [];
+          brandProds.forEach(p => {
+            const pid = String(p.id);
+            const cur = productCostsMap[pid] || { costPrice: 0, taxPct: 0, cardFeePct: 0, supplier: '' };
+            if (!cur.supplier) {
+              cur.supplier = name;
+              productCostsMap[pid] = cur;
+              toUpsert.push({
+                product_id: p.id, store_id: currentStoreId,
+                cost_price: cur.costPrice || 0, tax_pct: cur.taxPct || 0, card_fee_pct: cur.cardFeePct || 0,
+                supplier: name, updated_at: new Date().toISOString()
+              });
+            }
+          });
+          if (sb && currentStoreId && toUpsert.length) {
+            for (let i = 0; i < toUpsert.length; i += 200) {
+              await sb.from('product_costs').upsert(toUpsert.slice(i, i + 200), { onConflict: 'product_id' });
+            }
+          }
+          refreshAllCatalogViews(true);
+          showToast(`🏭 "${name}" ativado como Fornecedor${toUpsert.length ? ` (${toUpsert.length} prod. vinculados)` : ''}!`);
+        };
+        if (brandProds.length > 0) {
+          openConfirmModal(`Marcar "${name}" como Fornecedor e vincular os ${brandProds.length} produto(s) dela à Aba 5 (Reposição)?`, runAddSup);
+          renderManagerBrands();
+        } else {
+          await runAddSup();
+        }
+        return;
+      }
+      // Removing Supplier role (keeping as Brand)
+      const linkedPids = Object.keys(productCostsMap || {}).filter(pid => normLabelKey(productCostsMap[pid]?.supplier) === key);
+      const runRemSup = async () => {
+        delete mgrKnownSuppliers[key];
+        const toUpsert = [];
+        linkedPids.forEach(pid => {
+          const cur = productCostsMap[pid];
+          cur.supplier = '';
+          toUpsert.push({
+            product_id: Number(pid), store_id: currentStoreId,
+            cost_price: cur.costPrice || 0, tax_pct: cur.taxPct || 0, card_fee_pct: cur.cardFeePct || 0,
+            supplier: '', updated_at: new Date().toISOString()
+          });
+        });
+        if (sb && currentStoreId && toUpsert.length) {
+          for (let i = 0; i < toUpsert.length; i += 200) {
+            await sb.from('product_costs').upsert(toUpsert.slice(i, i + 200), { onConflict: 'product_id' });
+          }
+        }
+        if (sb && currentUser) {
+          await sb.from('suppliers').delete().eq('owner_id', currentUser.id).eq('name_key', key);
+        }
+        refreshAllCatalogViews(true);
+        showToast(`🏷️ "${name}" removido de Fornecedores (mantido como Marca).`);
+      };
+      if (linkedPids.length > 0) {
+        openConfirmModal(`Remover "${name}" dos Fornecedores (mantendo como Marca)? Isso limpa o fornecedor de ${linkedPids.length} produto(s).`, runRemSup);
+        renderManagerBrands();
+      } else {
+        await runRemSup();
+      }
+    }
+
+    async function deleteBrandOrSupplierEntity(name, isBrand, isSup) {
+      const key = normLabelKey(name);
+      openConfirmModal(`Excluir "${name}"${isBrand && isSup ? ' (de Marcas e Fornecedores)' : isSup ? ' dos Fornecedores' : ' das Marcas'}?`, async () => {
+        if (isBrand) {
+          brands = brands.filter(item => normLabelKey(item) !== key);
+          if (normLabelKey(currentBrand) === key) currentBrand = 'Todos';
+          const hiddenArr = getHiddenClientBrands().filter(b => normLabelKey(b) !== key);
+          if (storeConfig && storeConfig.headerStyles) storeConfig.headerStyles.hiddenBrands = hiddenArr;
+          await saveStoreMetaToCloud();
+        }
+        if (isSup) {
+          delete mgrKnownSuppliers[key];
+          const toUpsert = [];
+          Object.keys(productCostsMap || {}).forEach(pid => {
+            const cur = productCostsMap[pid];
+            if (cur && normLabelKey(cur.supplier) === key) {
+              cur.supplier = '';
+              toUpsert.push({
+                product_id: Number(pid), store_id: currentStoreId,
+                cost_price: cur.costPrice || 0, tax_pct: cur.taxPct || 0, card_fee_pct: cur.cardFeePct || 0,
+                supplier: '', updated_at: new Date().toISOString()
+              });
+            }
+          });
+          if (sb && currentStoreId && toUpsert.length) {
+            await sb.from('product_costs').upsert(toUpsert, { onConflict: 'product_id' });
+          }
+          if (sb && currentUser) {
+            await sb.from('suppliers').delete().eq('owner_id', currentUser.id).eq('name_key', key);
+          }
+        }
+        refreshAllCatalogViews(isSup);
+        showToast(`🗑️ "${name}" excluído.`);
+      });
     }
 
     function renderManagerBrands() {
       const sel = document.getElementById('manager-brand-select');
       const cntEl = document.getElementById('manager-brand-count');
       const visCntEl = document.getElementById('manager-brand-vis-count');
+      const supCntEl = document.getElementById('manager-sup-count');
       const sumEl = document.getElementById('mgr-brand-sel-summary');
       const listEl = document.getElementById('manager-brand-list');
       const hiddenSet = new Set(getHiddenClientBrands());
 
-      const countsMap = {};
-      products.forEach(p => {
-        if (p.brand && p.active !== false && p.showInCatalog !== false) {
-          countsMap[p.brand] = (countsMap[p.brand] || 0) + 1;
+      // Build unified map of Brands + Suppliers
+      const entities = new Map();
+      const ensureEnt = (rawName) => {
+        const nm = String(rawName || '').trim();
+        const k = normLabelKey(nm);
+        if (!k) return null;
+        if (!entities.has(k)) entities.set(k, { key: k, name: nm, isBrand: false, isSup: false, pids: new Set() });
+        return entities.get(k);
+      };
+
+      brands.forEach(b => { const e = ensureEnt(b); if (e) { e.isBrand = true; e.name = b; } });
+      Object.values(mgrKnownSuppliers).forEach(s => { const e = ensureEnt(s); if (e) e.isSup = true; });
+      Object.keys(productCostsMap || {}).forEach(pid => {
+        const sup = String(productCostsMap[pid]?.supplier || '').trim();
+        if (sup) {
+          const e = ensureEnt(sup);
+          if (e) { e.isSup = true; e.pids.add(String(pid)); }
         }
       });
 
-      const shownVit = brands.filter(b => b && normLabelKey(b) !== 'sem marca' && !hiddenSet.has(b) && (countsMap[b] || 0) > 0);
-      if (cntEl) cntEl.textContent = brands.length;
+      const brandActiveCounts = {};
+      products.forEach(p => {
+        if (p.brand && normLabelKey(p.brand) !== 'sem marca') {
+          const k = normLabelKey(p.brand);
+          const e = entities.get(k);
+          if (e) e.pids.add(String(p.id));
+          if (p.active !== false && p.showInCatalog !== false) {
+            brandActiveCounts[p.brand] = (brandActiveCounts[p.brand] || 0) + 1;
+          }
+        } else if (normLabelKey(p.brand) === 'sem marca') {
+          const e = entities.get('sem marca');
+          if (e) e.pids.add(String(p.id));
+        }
+      });
+
+      const allEntities = Array.from(entities.values());
+      const shownVit = brands.filter(b => b && normLabelKey(b) !== 'sem marca' && !hiddenSet.has(b) && (brandActiveCounts[b] || 0) > 0);
+      const totalBrands = allEntities.filter(e => e.isBrand).length;
+      const totalSups = allEntities.filter(e => e.isSup).length;
+
+      if (cntEl) cntEl.textContent = `${totalBrands} marcas`;
       if (visCntEl) visCntEl.textContent = `${shownVit.length} na vitrine`;
-      if (sumEl) sumEl.textContent = `🏷️ ${brands.length} marcas cadastradas · ${shownVit.length} visíveis na vitrine`;
+      if (supCntEl) supCntEl.textContent = `${totalSups} fornecedores`;
+      if (sumEl) sumEl.textContent = `🏷️ ${totalBrands} marcas · 🏭 ${totalSups} fornecedores · 👁️ ${shownVit.length} na vitrine`;
 
       if (sel) {
         sel.innerHTML = brands.length
@@ -5916,37 +6157,47 @@
 
       if (listEl) {
         const q = normLabelKey(document.getElementById('mgr-brand-search')?.value || '');
-        const rows = brands.filter(b => {
-          if (q && !normLabelKey(b).includes(q)) return false;
-          const isVis = !hiddenSet.has(b);
-          const cnt = countsMap[b] || 0;
+        const rows = allEntities.filter(e => {
+          if (q && !e.key.includes(q)) return false;
+          const isVis = e.isBrand && !hiddenSet.has(e.name);
+          const cnt = e.pids.size;
+          if (mgrBrandFilter === 'brand') return e.isBrand;
+          if (mgrBrandFilter === 'sup') return e.isSup;
           if (mgrBrandFilter === 'vis') return isVis;
-          if (mgrBrandFilter === 'hid') return !isVis;
           if (mgrBrandFilter === 'zero') return cnt === 0;
           return true;
         });
 
-        listEl.innerHTML = rows.length ? rows.map(b => {
-          const isVis = !hiddenSet.has(b);
-          const cnt = countsMap[b] || 0;
-          const isSem = normLabelKey(b) === 'sem marca';
-          const isEd = mgrBrandEditing === b;
-          const safeJs = JSON.stringify(b).replace(/"/g, '&quot;');
+        listEl.innerHTML = rows.length ? rows.map(e => {
+          const isSem = e.key === 'sem marca';
+          const isVis = e.isBrand && !hiddenSet.has(e.name);
+          const cnt = e.pids.size;
+          const isEd = mgrBrandEditing === e.key;
+          const safeName = JSON.stringify(e.name).replace(/"/g, '&quot;');
+          const safeKey = JSON.stringify(e.key).replace(/"/g, '&quot;');
           return `
-            <div class="flex items-center gap-1.5 px-2 py-1.5 border-r border-slate-100 ${isVis ? 'bg-white' : 'bg-slate-50/80'} hover:bg-slate-50">
-              <label class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 cursor-pointer ${isSem ? 'opacity-40 cursor-not-allowed bg-slate-100 border-slate-200' : (isVis ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-100 border-slate-300')}" title="${isSem ? 'Padrão interno' : (isVis ? 'Visível na Vitrine (clique para ocultar)' : 'Oculta na Vitrine (clique para mostrar)')}">
-                <input type="checkbox" ${isVis && !isSem ? 'checked' : ''} ${isSem ? 'disabled' : ''} onchange="toggleBrandClientVisibility(${safeJs}, this.checked)" class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer" />
-              </label>
-              <div class="flex items-center gap-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5 px-2.5 py-2 border-r border-slate-100 bg-white hover:bg-slate-50">
+              <div class="flex items-center gap-1 min-w-[110px] flex-1">
                 ${isEd
-                  ? `<input id="mgr-brand-inline-inp" type="text" value="${escapeHtml(b)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineBrandEdit(${safeJs});}if(event.key==='Escape'){cancelInlineBrandEdit();}" class="w-full min-w-0 bg-white border-2 border-cyan-500 rounded-md px-1.5 py-0.5 text-xs font-extrabold text-slate-900 focus:outline-none" />`
-                  : `<span class="text-xs font-extrabold truncate ${isVis ? 'text-slate-800' : 'text-slate-400 line-through'}" title="${escapeHtml(b)}">${escapeHtml(b)}</span><span class="text-[10px] font-extrabold shrink-0 ${cnt === 0 ? 'text-amber-700 bg-amber-50 px-1 rounded' : 'text-slate-500'}">(${cnt})</span>`}
+                  ? `<input id="mgr-brand-inline-inp" type="text" value="${escapeHtml(e.name)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineBrandEdit(${safeName},${e.isBrand},${e.isSup});}if(event.key==='Escape'){cancelInlineBrandEdit();}" class="w-full min-w-0 bg-white border-2 border-cyan-500 rounded-md px-1.5 py-0.5 text-xs font-extrabold text-slate-900 focus:outline-none" />`
+                  : `<span class="text-xs font-extrabold text-slate-800 truncate" title="${escapeHtml(e.name)}">${escapeHtml(e.name)}</span><span class="text-[10px] font-extrabold shrink-0 ${cnt === 0 ? 'text-amber-700 bg-amber-50 px-1 rounded' : 'text-slate-500'}">(${cnt})</span>`}
               </div>
-              ${isEd
-                ? `<button type="button" onclick="saveInlineBrandEdit(${safeJs})" class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black cursor-pointer shrink-0" title="Salvar">✓</button><button type="button" onclick="cancelInlineBrandEdit()" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-black cursor-pointer shrink-0" title="Cancelar">✕</button>`
-                : (isSem ? '' : `<button type="button" onclick="startInlineBrandEdit(${safeJs})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] cursor-pointer shrink-0" title="Editar nome aqui mesmo">✏️</button><button type="button" onclick="deleteBrand(${safeJs})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-rose-50 text-[11px] cursor-pointer shrink-0" title="Excluir marca">🗑️</button>`)}
+              ${isSem ? '<span class="text-[10px] font-bold text-slate-400 px-1.5">Padrão interno</span>' : `
+                <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold cursor-pointer select-none ${e.isBrand ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-slate-50 border-slate-300 text-slate-500'}" title="É Marca">
+                  <input type="checkbox" ${e.isBrand ? 'checked' : ''} onchange="toggleEntityBrandRole(${safeName},${e.isBrand},${e.isSup})" class="w-3 h-3 accent-teal-700 cursor-pointer" /> Marca
+                </label>
+                <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold cursor-pointer select-none ${e.isSup ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-slate-50 border-slate-300 text-slate-500'}" title="É Fornecedor (vai para Aba 5 - Reposição)">
+                  <input type="checkbox" ${e.isSup ? 'checked' : ''} onchange="toggleEntitySupplierRole(${safeName},${e.isBrand},${e.isSup})" class="w-3 h-3 accent-blue-700 cursor-pointer" /> Forn.
+                </label>
+                <button type="button" ${e.isBrand ? '' : 'disabled'} onclick="toggleBrandClientVisibility(${safeName}, ${!isVis})" class="px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold shrink-0 ${!e.isBrand ? 'opacity-40 cursor-not-allowed bg-slate-100 border-slate-200 text-slate-400' : (isVis ? 'bg-emerald-50 border-emerald-300 text-emerald-700 cursor-pointer' : 'bg-slate-100 border-slate-300 text-slate-600 cursor-pointer')}" title="${e.isBrand ? 'Mostrar ou ocultar na Vitrine' : 'Só marcas podem aparecer na Vitrine'}">
+                  ${isVis ? '👁️ Vitrine' : '🙈 Oculta'}
+                </button>
+                ${isEd
+                  ? `<button type="button" onclick="saveInlineBrandEdit(${safeName},${e.isBrand},${e.isSup})" class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black cursor-pointer shrink-0" title="Salvar">✓</button><button type="button" onclick="cancelInlineBrandEdit()" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-black cursor-pointer shrink-0" title="Cancelar">✕</button>`
+                  : `<button type="button" onclick="startInlineBrandEdit(${safeKey})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] cursor-pointer shrink-0" title="Editar nome aqui mesmo">✏️</button><button type="button" onclick="deleteBrandOrSupplierEntity(${safeName},${e.isBrand},${e.isSup})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-rose-50 text-[11px] cursor-pointer shrink-0" title="Excluir">🗑️</button>`}
+              `}
             </div>`;
-        }).join('') : '<div class="col-span-full p-4 text-center text-xs font-bold text-slate-400">Nenhuma marca encontrada nesse filtro.</div>';
+        }).join('') : '<div class="col-span-full p-4 text-center text-xs font-bold text-slate-400">Nenhum item encontrado nesse filtro.</div>';
       }
 
       const previewEl = document.getElementById('manager-vitrine-brands-preview');
@@ -14758,11 +15009,11 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       var cur = S.suppliers[key];
       if (!days.length) {
         if (cur && cur.id) { var d = await sb.from('suppliers').delete().eq('id', cur.id); if (d.error) throw d.error; }
-        delete S.suppliers[key]; toast('Prazo de "' + name + '" removido.');
+        delete S.suppliers[key]; toast('Prazo de "' + name + '" removido.'); try { if (typeof loadMgrSuppliersList === 'function') loadMgrSuppliersList(true).then(() => { if (typeof renderManagerBrands === 'function') renderManagerBrands(); }); } catch (_) {}
       } else {
         var r = await sb.from('suppliers').upsert({ owner_id: currentUser.id, name: name, name_key: key, payment_days: days }, { onConflict: 'owner_id,name_key' }).select('id').maybeSingle();
         if (r.error) throw r.error;
-        S.suppliers[key] = { id: r.data && r.data.id, name: name, days: days };
+        S.suppliers[key] = { id: r.data && r.data.id, name: name, days: days }; try { if (typeof loadMgrSuppliersList === 'function') loadMgrSuppliersList(true).then(() => { if (typeof renderManagerBrands === 'function') renderManagerBrands(); }); } catch (_) {}
         toast('✅ Prazo padrão de "' + name + '" salvo: ' + days.join('/') + ' dias.');
       }
       updateTotals();
