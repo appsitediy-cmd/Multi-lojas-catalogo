@@ -12370,14 +12370,14 @@
     const roles=first.map(headerRole), looksData=first.some(c=>/^\d{12,14}$/.test(String(c).replace(/\s/g,""))||/^-?\d+[.,]\d{1,2}$/.test(String(c).trim()));
     const header=forceHeader===true?true:forceHeader===false?false:(roles.filter(Boolean).length>=2&&!looksData);
     const map=new Array(ncol).fill(""), used=new Set();
-    if(header) roles.forEach((r,i)=>{ if(r&&!used.has(r)){map[i]=r;used.add(r);} });
+    if(header) roles.forEach((r,i)=>{ if(r==="plu"&&used.has("plu")&&!used.has("barcode")&&/^(codigo|cod)$/i.test(noAcc(first[i]).replace(/[^a-z0-9]/gi,""))){ map[i]="barcode"; used.add("barcode"); return; } if(r&&!used.has(r)){map[i]=r;used.add(r);} });
     const data=header?t.slice(1):t;
     // coluna "Código" com códigos de barras de verdade é código de barras; a de números soltos continua sendo código interno
     if(header){ const pi=map.indexOf("plu"); if(pi>=0&&!used.has("barcode")){ const s=colStats(data,pi); if(s.n&&s.share(x=>/^\d{12,14}$/.test(x.replace(/\s/g,"")))>=.6){map[pi]="barcode";used.delete("plu");used.add("barcode");} } }
     guessColumns(data,ncol,map,used);
     return {header,map};
   }
-  function blank(line){ return {line,name:"",price:null,cost:null,qty:null,barcode:"",plu:"",ncm:"",unit:"UN",catRaw:"",subRaw:"",brand:"",supplier:"",cfop:"",csosn:"",expiry:"",min:null,cat:"",sub:"Geral",include:true,decision:null}; }
+  function blank(line){ return {line,name:"",price:null,cost:null,qty:null,barcode:"",extraBarcodes:[],plu:"",ncm:"",unit:"UN",catRaw:"",subRaw:"",brand:"",supplier:"",cfop:"",csosn:"",expiry:"",min:null,cat:"",sub:"Geral",include:true,decision:null}; }
   function buildRows(){
     const t=B.table; const rows=[]; if(!t){B.rows=[];return;}
     if(B.det.free){ t.forEach((r,i)=>{ const line=r[0], m=line.match(/(?:R\$\s*)?(\d{1,5}[.,]\d{1,2})\s*$/), o=blank(i+1);
@@ -12419,6 +12419,29 @@
       <div class="bk-row" style="gap:6px"><button type="button" class="bk-btn sm" data-bk="bmode" data-v="brand" aria-pressed="${!sup}">A marca do produto</button><button type="button" class="bk-btn sm" data-bk="bmode" data-v="sup" aria-pressed="${sup}">O fornecedor (de onde compro)</button></div>
       <small class="bk-hint">${sup?"Fornecedor só você vê. A marca eu procurei no nome do produto (ex.: GOLDEN GATO… → Golden). O que não achei fica \"Sem Marca\": dá para trocar no produto ou em massa lá embaixo.":"A marca aparece para o cliente na vitrine."}${B.brandAuto?" · <i>escolhi pelo que vi na planilha, mude se estiver errado</i>":""}</small></div>`; }
   function loadTable(t,label){ t=(t||[]).map(r=>(r||[]).map(cellStr)).filter(r=>r.some(c=>c!==""));
+    // Desdobra automaticamente blocos espelhados lado a lado (ex.: Tabela 1 Saurus A–L + 2 colunas vazias + O–Z)
+    if(t.length>1){
+      const maxCols=Math.max(...t.map(r=>r.length));
+      if(maxCols>=20){
+        const sample=t.slice(0,Math.min(50,t.length));
+        let splitAt=-1;
+        for(let c=8;c<=maxCols-8;c++){
+          const empty1=sample.every(r=>!String(r[c]||"").trim());
+          const empty2=sample.every(r=>!String(r[c+1]||"").trim());
+          const hasRight=sample.some(r=>r.slice(c+2).some(x=>String(x||"").trim()!==""));
+          if(empty1&&empty2&&hasRight){ splitAt=c; break; }
+        }
+        if(splitAt>0){
+          const leftRows=[], rightRows=[];
+          t.forEach(r=>{
+            const L=r.slice(0,splitAt), R=r.slice(splitAt+2,splitAt+2+splitAt);
+            if(L.some(x=>x!=="")) leftRows.push(L);
+            if(R.some(x=>x!=="")) rightRows.push(R);
+          });
+          t=leftRows.concat(rightRows);
+        }
+      }
+    }
     B.table=t; B.fileName=label||""; B.catMap={}; B.catSeen=null; B.det={free:t.length>0&&t.every(r=>r.length===1)};
     B.hist=[]; B.hl=null; if(!B.det.free){ const a=autoMap(t); B.det.header=a.header; B.map=a.map; } else { B.det.header=false; B.map=[]; }
     B.limit=40; B.msg=""; B.adv=false; B.pv=0; B.brandIsSup=null; buildRows();
@@ -12464,12 +12487,25 @@
     return `<section class="bk-panel" style="border:2px solid #FCD40F;background:#FFFBEB"><div class="bk-label">📄 Você tinha uma importação sem terminar</div>
       <p class="bk-hint"><strong>${d.n}</strong> produto${d.n===1?"":"s"}${d.st.fileName?` de <strong>${esc(d.st.fileName)}</strong>`:""} · salvo ${draftAgo(d.at)} · estava na etapa ${d.st.step} de 3.</p>
       <div class="bk-row"><button type="button" class="bk-btn pri" data-bk="draftGo">▶ Continuar de onde parou</button><button type="button" class="bk-btn sm" data-bk="draftNo">Começar do zero</button></div></section>`; }
-  function classify(){ const sB=new Map(), sN=new Map(), sP=new Set();
-    B.rows.forEach(r=>{ if(r.pluMoved){ r.plu=r.pluOrig; r.pluMoved=false; } });
-    B.rows.forEach(r=>{ r.status=null; r.match=null; r.cand=null; r.repOf=null; const b=r.barcode, n=normName(r.name);
-      if(r.include){ let prev=null; if(b&&sB.has(b))prev=sB.get(b); else if(sN.has(n)){const s=sN.get(n); if(!(b&&s.b&&s.b!==b))prev=s;}
-        if(prev){r.status="rep";r.repOf=prev.line;return;} const rec={b,line:r.line}; if(b)sB.set(b,rec); sN.set(n,rec);
-        if(r.plu){ const pk=String(r.plu).trim().toLowerCase(); if(sP.has(pk)){ r.pluOrig=r.plu; r.plu=""; r.pluMoved=true; } else sP.add(pk); } }
+  function classify(){ const sB=new Map(), sN=new Map(), sP=new Map();
+    B.rows.forEach(r=>{ if(r.pluMoved){ r.plu=r.pluOrig; r.pluMoved=false; } r.extraBarcodes=[]; r.mergedInto=null; });
+    B.rows.forEach(r=>{ r.status=null; r.match=null; r.cand=null; r.repOf=null; const b=r.barcode, n=normName(r.name), pk=r.plu?String(r.plu).trim().toLowerCase():"";
+      if(r.include){
+        // Multicódigos: mesmo PLU com código de barras diferente -> agrupa em extraBarcodes sem perder o código
+        if(pk&&sP.has(pk)){
+          const firstRow=sP.get(pk);
+          if(b&&b!==firstRow.barcode){
+            if(!firstRow.extraBarcodes.includes(b)) firstRow.extraBarcodes.push(b);
+            r.status="rep"; r.repOf=firstRow.line; r.mergedInto=firstRow.line; return;
+          }
+          if(!b||b===firstRow.barcode){ r.status="rep"; r.repOf=firstRow.line; return; }
+        }
+        let prev=null;
+        if(b&&sB.has(b)){ const sbPrev=sB.get(b); if(!pk||!sbPrev.pk||pk===sbPrev.pk) prev=sbPrev; }
+        else if(sN.has(n)){ const s=sN.get(n); if(!(b&&s.b&&s.b!==b)&&(!pk||!s.pk||pk===s.pk)) prev=s; }
+        if(prev){r.status="rep";r.repOf=prev.line;return;}
+        const rec={b,pk,line:r.line}; if(b)sB.set(b,rec); sN.set(n,rec); if(pk)sP.set(pk,r);
+      }
       const ex=findExact(r); if(ex){r.status="exi";r.match=ex.p;r.why=ex.why;return;}
       const sim=findSimilar(r); if(sim){r.status="duv";r.cand=sim;return;}
       r.status="novo"; }); }
@@ -12575,7 +12611,7 @@
     if(metaChanged){ try{ await saveStoreMetaToCloud(); }catch(_){} }
     const payloads=sel.map(r=>{ const q=stockOf(r), fw=(weights||[]).find(w=>w!=="Sem peso/medida"&&r.name.toLowerCase().includes(String(w).toLowerCase()));
       return { store_id:currentStoreId, name:r.name.trim(), category:r.cat||"Outros", subcategory:r.sub||"Geral", price:r.price>0?r.price:0,
-        barcode:r.barcode||null, extra_barcodes:[], internal_code:r.plu||null, unit_type:r.unit||"UN", ncm:r.ncm||null, cfop:r.cfop||null, csosn:r.csosn||null,
+        barcode:r.barcode||null, extra_barcodes:(Array.isArray(r.extraBarcodes)?r.extraBarcodes:[]), internal_code:r.plu||null, unit_type:r.unit||"UN", ncm:r.ncm||null, cfop:r.cfop||null, csosn:r.csosn||null,
         stock_qty:q, min_stock:r.min, expiry_date:brDate(r.expiry), show_in_catalog:!(!showsVitrine(r)&&isGranel(r)&&r.vitrine==null&&r.price>0&&q!==0),
         parent_product_id:(()=>{const po=parentOf(r);return po&&po.type==="existing"&&r.factor>0?po.id:null;})(), conversion_factor:(()=>{const po=parentOf(r);return po&&po.type==="existing"&&r.factor>0?r.factor:null;})(),
         active:showsVitrine(r)||(isGranel(r)&&r.vitrine==null&&r.price>0&&q!==0), auto_paused_zero_stock:(!showsVitrine(r)&&r.vitrine==null&&r.price>0&&q===0), brand:brandOf(r.brand), weight:fw||"Sem peso/medida", image_url:"", promo:false }; });
@@ -12585,7 +12621,7 @@
       if(error){ erro=error; break; }
       (data||[]).forEach((d,k)=>{ const r=sel[i+k]; ids.push(d.id); if(r)idOfLine[r.line]=d.id;
         if(r&&(r.cost!=null||r.supplier)) costs.push({ store_id:currentStoreId, product_id:d.id, cost_price:r.cost??0, supplier:supOf(r.supplier)||null, updated_at:new Date().toISOString() });
-        products.unshift({ id:d.id, name:d.name, category:d.category, subcategory:d.subcategory, price:parseFloat(d.price)||0, promoPrice:null, barcode:d.barcode||"", extraBarcodes:[],
+        products.unshift({ id:d.id, name:d.name, category:d.category, subcategory:d.subcategory, price:parseFloat(d.price)||0, promoPrice:null, barcode:d.barcode||"", extraBarcodes:Array.isArray(d.extra_barcodes)?d.extra_barcodes:[],
           internalCode:d.internal_code||"", unitType:d.unit_type||"UN", ncm:d.ncm||"", cfop:d.cfop||"", csosn:d.csosn||"", stockQty:d.stock_qty!=null?(parseFloat(d.stock_qty)||0):null,
           minStock:d.min_stock!=null?(parseFloat(d.min_stock)||0):null, expiryDate:d.expiry_date||"", wholesaleGroup:"", wholesaleQty:null, wholesalePrice:null, showInCatalog:d.show_in_catalog!==false,
           parentProductId:d.parent_product_id||null, conversionFactor:d.conversion_factor!=null?parseFloat(d.conversion_factor):null, brand:d.brand, weight:d.weight, image:"", promo:false, promoStart:"", promoEnd:"", active:d.active!==false, autoPausedZeroStock:!!d.auto_paused_zero_stock }); }); }
@@ -12729,12 +12765,15 @@
       <label class="bk-f wide req ${r.cat?"":"miss"}"><span>Categoria › Subcategoria</span><select id="bk-cat-${i}" data-bkfield="pair" data-i="${i}">${pairOptions(pv)}</select></label>${vNewCat("row:"+i)}
       ${F("Estoque","qty",r.qty!=null?qtd(stockRaw(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
       <label class="bk-f"><span>Unidade</span><select id="bk-unit-${i}" data-bkfield="unit" data-i="${i}">${["UN","KG","G","L","ML","M","PC","PCT","CX","FD","DP","PAR"].map(u=>`<option ${u===r.unit?"selected":""}>${u}</option>`).join("")}</select></label></div>`; }
-  function parentOptions(r){ const n=normName(r.name), cur=r.parentRef; const val=cur?(cur.id!=null?"E:"+cur.id:"L:"+cur.line):"";
-    const bat=B.rows.filter(x=>x!==r&&(willCreate(x)||x.status==="exi")&&((x.pq||1)>(r.pq||1)||weightOf(x.name)>=2000)).map(x=>({v:"L:"+x.line,t:"🆕 "+x.name+" (desta lista)",s:dice(n,normName(x.name))}));
-    const ex=products.filter(p=>(packQtyOf(p.name)||1)>(r.pq||1)||weightOf(p.name)>=2000).map(p=>({v:"E:"+p.id,t:"🏪 "+p.name+" (já na loja)",s:dice(n,normName(p.name))}));
-    let list=[...bat,...ex].filter(o=>o.s>=0.45||o.v===val).sort((a,b)=>b.s-a.s).slice(0,12);
-    if(val&&!list.some(o=>o.v===val)){ const po=parentOf(r); list.unshift({v:val,t:po?po.name:"(pai)"}); }
-    return `<option value="">— Sem pai (produto independente) —</option>`+list.map(o=>`<option value="${esc(o.v)}" ${o.v===val?"selected":""}>${esc(o.t)}</option>`).join(""); }
+  function parentOptions(r, q=""){ const n=normName(r.name), cur=r.parentRef; const val=cur?(cur.id!=null?"E:"+cur.id:"L:"+cur.line):"";
+    const qt=String(q||"").trim();
+    const sm=window.smartMatchText, ss=window.smartScoreText;
+    const scoreOf=(name,plu,ean)=>{ const hay=`${name||""} ${plu||""} ${ean||""}`; const base=dice(n,normName(name))*40+(ss?ss(hay,r.name):0); return qt?(ss?ss(hay,qt)*3+base:base):base; };
+    const bat=B.rows.filter(x=>x!==r&&x.status!=="rep"&&((x.pq||1)>(r.pq||1)||weightOf(x.name)>=2000||qt)).filter(x=>!qt||(sm?sm(`${x.name} ${x.plu||""} ${x.barcode||""}`,qt):normName(x.name).includes(normName(qt)))).map(x=>({v:"L:"+x.line,t:"🆕 "+x.name+" (desta lista)",s:scoreOf(x.name,x.plu,x.barcode)}));
+    const ex=products.filter(p=>(packQtyOf(p.name)||1)>(r.pq||1)||weightOf(p.name)>=2000||qt).filter(p=>!qt||(sm?sm(`${p.name} ${p.internalCode||""} ${p.barcode||""}`,qt):normName(p.name).includes(normName(qt)))).map(p=>({v:"E:"+p.id,t:"🏪 "+p.name+" (já na loja)",s:scoreOf(p.name,p.internalCode,p.barcode)}));
+    let list=[...bat,...ex].sort((a,b)=>b.s-a.s).slice(0,qt?40:20);
+    if(val&&!list.some(o=>o.v===val)){ const po=parentOf(r); list.unshift({v:val,t:po?po.name:"(pai)",s:999}); }
+    return `<option value="">— Sem pai (produto independente) —</option>`+list.map((o,idx)=>`<option value="${esc(o.v)}" ${o.v===val?"selected":""}>${idx===0&&o.s>=25?"⭐ ":""}${esc(o.t)}</option>`).join(""); }
   const FPU={KG:"kg",G:"g",L:"litro",ML:"ml",M:"metro"};
   const fpShort=s=>{ s=String(s||""); return s.length>46?s.slice(0,44)+"…":s; };
   function fpGain(cost,price){ if(!(price>0))return {t:"—",c:"off"}; if(!(cost>0))return {t:"informe o custo",c:"off"}; const g=price-cost, pc=g/cost*100; return {t:(g<0?"-":"")+brl(Math.abs(g))+" · "+Math.round(pc)+"%"+(g<=0?" ⚠️":""),c:g<=0?"neg":""}; }
@@ -12767,7 +12806,9 @@
       B.rows.forEach(C=>{ if(C.parentRef&&C.parentRef.line!=null&&lines.has(C.parentRef.line)&&!C.costManual&&C.factor>0&&(C.cost==null||C.costAuto)){
         const P=B.rows.find(y=>y.line===C.parentRef.line); if(P&&P.cost>0){ C.cost=r2(P.cost/C.factor); C.costAuto=true; } } });
     } }
-  document.addEventListener("input",ev=>{ const t=ev.target; if(!t||!t.dataset||!t.dataset.fp||!t.closest("#bk2-modal"))return;
+  document.addEventListener("input",ev=>{ const t=ev.target; if(!t||!t.dataset||!t.closest("#bk2-modal"))return;
+    if(t.dataset.bkparq!==undefined){ const i=+t.dataset.bkparq, r=B.rows[i], sel=$("bk-par-"+i); if(r&&sel) sel.innerHTML=parentOptions(r,t.value); return; }
+    if(!t.dataset.fp)return;
     const panel=t.closest(".bk-fp"); if(!panel)return;
     if(t.dataset.fp==="c"){ panel.querySelectorAll("input[data-fpauto]").forEach(kin=>{ if(kin.dataset.fppai===t.id){ const f=+kin.dataset.fpf, c=num(t.value); kin.value=(c>0&&f>0)?br2(r2(c/f)):""; } }); }
     panel.querySelectorAll(".bk-fp-r").forEach(row=>{ const c=row.querySelector('input[data-fp="c"]'), p=row.querySelector('input[data-fp="p"]'), g=row.querySelector(".bk-fp-g b"); if(!c||!p||!g)return;
@@ -12777,7 +12818,7 @@
     const has=!!r.parentRef;
     if(!has&&!r.famOpen) return `<button type="button" class="bk-btn sm" data-bk="famOpen" data-i="${i}" style="align-self:flex-start">🔗 É filho (fracionado) de um pacote, caixa ou fardo?</button>`;
     return `<div class="bk-fam ${has?"on":""}"><div class="bk-row" style="gap:6px"><b>🔗 Este é FILHO (fracionado)</b>${has&&r.parentAuto?`<span class="bk-tag">achei sozinho</span>`:""}</div>
-      <label class="bk-f"><span>Sai do estoque do PAI (pacote inteiro):</span><select id="bk-par-${i}" data-bkfield="parent" data-i="${i}">${parentOptions(r)}</select></label>
+      <label class="bk-f"><span>🔎 Buscar PAI (nome, parte da palavra, erro de digitação, PLU ou EAN):</span><input type="text" id="bk-parq-${i}" data-bkparq="${i}" placeholder="Ex: golden frango 15kg ou PLU..." autocomplete="off"></label><label class="bk-f"><span>Sai do estoque do PAI (pacote inteiro):</span><select id="bk-par-${i}" data-bkfield="parent" data-i="${i}">${parentOptions(r)}</select></label>
       ${has?`<div class="bk-fields" style="grid-template-columns:1fr 1fr">${isGranel(r)?"":`<label class="bk-f req ${r.cq>0?"":"miss"}"><span>Este filho tem quantas unidades?</span><input type="text" id="bk-cq-${i}" data-bkfield="cq" data-i="${i}" value="${r.cq>0?qtd(r.cq):""}" placeholder="ex: 1" inputmode="decimal"></label>`}
         <label class="bk-f req ${r.pqn>0?"":"miss"}"><span>O pacote pai tem ${unitWord(r)}?</span><input type="text" id="bk-pqn-${i}" data-bkfield="pqn" data-i="${i}" value="${r.pqn>0?qtd(r.pqn):""}" placeholder="ex: ${isGranel(r)?"10":"15"}" inputmode="decimal"></label></div>`:""}
       ${has&&!po?`<div class="bk-miss">⚠️ O pacote pai escolhido não vai ser cadastrado (desmarcado, repetido ou parecido sem decisão). Sem ele, este produto entra sem ligação.</div>`:""}
@@ -12786,14 +12827,14 @@
     return `<div class="bk-row" style="gap:12px;padding:6px 10px;border-radius:10px;background:${on?"var(--bk-news)":"var(--bk-s2)"};border:1px solid var(--bk-ln)">
       <label class="bk-inc" style="color:var(--bk-fg);font-size:13px"><input type="checkbox" id="bk-vit-${i}" data-bkvit="${i}" ${on?"checked":""} ${r.price>0?"":"disabled"}> 🛍️ Mostrar na vitrine</label>
       <span class="bk-hint">🖥️ Sempre no PDV</span>${!on&&why&&r.vitrine==null?`<span class="bk-hint">· desmarcado: ${why}</span>`:""}${!(r.price>0)?`<span class="bk-hint">· coloque o preço para poder mostrar</span>`:""}</div>`; }
-  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.pluMoved)fl.push(`código interno "${esc(r.pluOrig)}" já é de outro produto desta planilha: ficou sem código interno`); if(r.eanRemovido)fl.push("sem código de barras (era repetido)");
+  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.pluMoved)fl.push(`código interno "${esc(r.pluOrig)}" já é de outro produto desta planilha: ficou sem código interno`); if(r.eanRemovido)fl.push("sem código de barras (era repetido)"); if(Array.isArray(r.extraBarcodes)&&r.extraBarcodes.length)fl.push(`🎨 +${r.extraBarcodes.length} código(s) extra(s) no mesmo PLU`);
     return `${m.req.length?`<div class="bk-miss">Falta: ${m.req.join(" e ")}</div>`:""}${fl.length?`<div class="bk-flags">${fl.map(t=>`<span class="bk-flag">${t}</span>`).join("")}</div>`:""}`; }
   function vItem(r,i){ const meta=(r.status==="novo"||(r.status==="duv"&&r.decision==="new"))?"":[r.barcode&&`EAN ${r.barcode}`,r.qty!=null&&`Qtd ${qtd(r.qty)}`,r.cost!=null&&`Custo ${brl(r.cost)}`,r.price!=null&&`Venda ${brl(r.price)}`,`linha ${r.line}`].filter(Boolean).join(" · ");
     const inc=(r.status==="novo"||r.status==="duv")?`<label class="bk-inc"><input type="checkbox" data-bkinc="${i}" ${r.include?"checked":""}>cadastrar</label>`:""; let pill="",body="";
     if(r.status==="novo"){ pill=`<span class="bk-pill novo">🆕 Novo</span>`; body=r.include?vFields(r,i)+vVitrine(r,i)+vFamily(r,i)+vStatus(r):`<div class="bk-keep">Desmarcado: não vai ser cadastrado.</div>`; }
     else if(r.status==="exi"){ pill=`<span class="bk-pill exi">🚫 Já existe</span>`; body=`<div class="bk-keep">Já cadastrado (achei pelo <strong>${r.why}</strong>): <strong>${esc(r.match.name)}</strong> · ${brl(r.match.price)}. Fica de fora, sem mexer em nada.</div>`; }
     else if(r.status==="rep"){ pill=`<span class="bk-pill rep">🔁 Repetido</span>`; const f=B.rows.find(x=>x.line===r.repOf); const same=f&&normName(f.name)===normName(r.name);
-      body=same?`<div class="bk-keep">Igual à linha ${r.repOf}. Vai ser ignorado para não duplicar.</div>`:`<div class="bk-cand"><span>Tem o <b>mesmo código de barras</b> da linha ${r.repOf} (<b>${esc(f?f.name:"")}</b>), mas o nome é diferente. Vai ser ignorado.</span><div class="bk-row"><button class="bk-btn sm" data-bk="semean" data-i="${i}">É outro produto → cadastrar sem esse código</button></div></div>`; }
+      body=r.mergedInto?`<div class="bk-keep" style="background:#EEF2FF;border-color:#C7D2FE;color:#312E81">🎨 Código de barras <b>${esc(r.barcode)}</b> agrupado em <b>extra_barcodes</b> do mesmo PLU (linha ${r.mergedInto}). Nenhum código será perdido!</div>`:same?`<div class="bk-keep">Igual à linha ${r.repOf}. Vai ser ignorado para não duplicar.</div>`:`<div class="bk-cand"><span>Tem o <b>mesmo código de barras</b> da linha ${r.repOf} (<b>${esc(f?f.name:"")}</b>), mas o nome é diferente. Vai ser ignorado.</span><div class="bk-row"><button class="bk-btn sm" data-bk="semean" data-i="${i}">É outro produto → cadastrar sem esse código</button></div></div>`; }
     else if(r.status==="duv"){ const p=r.cand; pill=`<span class="bk-pill duv">⚠️ Parecido</span>`;
       body=`<div class="bk-cand"><span>Parecido com um produto que a loja já tem:<br><b>${esc(p.name)}</b> · ${brl(p.price)}</span><div class="bk-row"><button class="bk-btn sm" data-bkdec="${i}:same" aria-pressed="${r.decision==="same"}">É o mesmo → não cadastrar</button><button class="bk-btn sm" data-bkdec="${i}:new" aria-pressed="${r.decision==="new"}">É outro → cadastrar</button></div>${!r.decision?`<span class="bk-hint">Sem decisão, fica de fora.</span>`:""}</div>${r.decision==="new"&&r.include?vFields(r,i)+vVitrine(r,i)+vFamily(r,i)+vStatus(r):""}`; }
     return `<article id="bk-it-${i}" class="bk-item ${r.status}${r.include?"":" off"}${B.flash===i?" flash":""}"><div class="bk-ih"><div style="min-width:0"><div class="bk-nm">${esc(r.name)}</div><div class="bk-meta">${meta}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${pill}${inc}</div></div>${body}</article>`; }
