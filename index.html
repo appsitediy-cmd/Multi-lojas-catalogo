@@ -675,13 +675,13 @@
         <button type="button" onclick="toggleManagerSection(2)" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition">
           <span class="flex items-center gap-2.5 min-w-0">
             <span class="shrink-0 w-5 h-5 rounded-md bg-[#2C5F7C] text-white text-[10px] font-extrabold flex items-center justify-center">2</span>
-            <span class="text-xs font-bold text-slate-700 truncate">Gerenciar Categorias, Marcas e Pesos/Medidas</span>
+            <span class="text-xs font-bold text-slate-700 truncate">Gerenciar Categorias, Subcategorias, Pesos/Medidas e Marcas</span>
           </span>
           <span id="mgr-sec-arrow-2" class="text-[10px] font-extrabold text-[#2C5F7C] bg-[#2C5F7C]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-2 border-t border-amber-200">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <!-- 1. CATEGORIAS (CAIXA SELETORA) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <!-- 1. CATEGORIAS -->
           <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -698,27 +698,7 @@
             </div>
           </div>
 
-          <!-- 2. MARCAS (CAIXA SELETORA + VISIBILIDADE NA VITRINE) -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-slate-800">🏷️ Marcas <span id="manager-brand-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span></span>
-                <button type="button" onclick="addNewBrandModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova</button>
-              </div>
-              <select id="manager-brand-select" onchange="updateManagerBrandStatus()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-500 cursor-pointer"></select>
-              <div id="manager-brand-status" class="rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold"></div>
-              <div id="manager-brand-list" class="hidden"></div>
-            </div>
-            <div class="space-y-1.5 pt-2 border-t border-slate-100">
-              <button type="button" id="btn-toggle-selected-brand-vis" onclick="toggleSelectedManagerBrandVis()" class="btn-pill-white w-full py-1.5 px-2 text-[11px]">👁️ Mostrar / Ocultar</button>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" onclick="editSelectedManagerBrand()" class="btn-pill-white py-1.5 px-2 text-[11px]">✏️ Editar</button>
-                <button type="button" onclick="deleteSelectedManagerBrand()" class="btn-pill-white btn-pill-danger py-1.5 px-2 text-[11px]">🗑️ Excluir</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. SUBCATEGORIAS (CAIXA SELETORA) -->
+          <!-- 2. SUBCATEGORIAS -->
           <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -736,7 +716,7 @@
             </div>
           </div>
 
-          <!-- 4. PESOS / MEDIDAS (CAIXA SELETORA) -->
+          <!-- 3. PESOS / MEDIDAS -->
           <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -755,7 +735,41 @@
             </div>
           </div>
         </div>
-        <!-- RESUMO AO VIVO DAS MARCAS VISÍVEIS NA VITRINE -->
+
+        <!-- 4. MARCAS (POR ÚLTIMO — CAIXA SELETORA MODERNA COM 3 COLUNAS + EDIÇÃO INLINE + VITRINE) -->
+        <div class="mt-3 bg-white p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black text-slate-800">🏷️ Marcas</span>
+              <span id="manager-brand-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">0</span>
+              <span id="manager-brand-vis-count" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">0 na vitrine</span>
+              <span class="text-[10px] font-bold text-slate-400">☑️ = visível na Vitrine</span>
+            </div>
+            <button type="button" onclick="addNewBrandModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova Marca</button>
+          </div>
+          <select id="manager-brand-select" class="hidden"></select>
+          <div id="manager-brand-status" class="hidden"></div>
+          <button type="button" id="btn-toggle-selected-brand-vis" class="hidden"></button>
+
+          <button type="button" id="mgr-brand-sel-btn" onclick="toggleBrandSelectorBox()" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
+            <span id="mgr-brand-sel-summary" class="truncate">🏷️ Abrir seletor de marcas...</span>
+            <span id="mgr-brand-sel-arrow" class="text-[11px] font-black text-slate-500 shrink-0">▼ Abrir lista</span>
+          </button>
+
+          <div id="mgr-brand-sel-panel" class="hidden border-2 border-cyan-500/40 rounded-2xl p-3 bg-slate-50/50 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="mgr-brand-search" type="text" autocomplete="off" oninput="renderManagerBrands()" placeholder="🔎 Buscar marca pelo nome..." class="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-cyan-500" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-bf="all" onclick="setBrandBoxFilter('all')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-cyan-600 bg-cyan-600 text-white cursor-pointer">Todas</button>
+                <button type="button" data-bf="vis" onclick="setBrandBoxFilter('vis')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">👁️ Vitrine</button>
+                <button type="button" data-bf="hid" onclick="setBrandBoxFilter('hid')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🙈 Ocultas</button>
+                <button type="button" data-bf="zero" onclick="setBrandBoxFilter('zero')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🧹 Só 0 prod.</button>
+              </div>
+            </div>
+            <div id="manager-brand-list" class="max-h-80 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-slate-200 rounded-xl bg-white divide-y divide-slate-100"></div>
+          </div>
+        </div>
+                <!-- RESUMO AO VIVO DAS MARCAS VISÍVEIS NA VITRINE -->
         <div class="mt-3 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-black text-slate-700">🛍️ Marcas visíveis na Vitrine agora:</span>
@@ -5807,79 +5821,146 @@
       }
     }
 
+    let mgrBrandBoxOpen = false;
+    let mgrBrandFilter = 'all';
+    let mgrBrandEditing = null;
+
+    function toggleBrandSelectorBox() {
+      mgrBrandBoxOpen = !mgrBrandBoxOpen;
+      const panel = document.getElementById('mgr-brand-sel-panel');
+      const arrow = document.getElementById('mgr-brand-sel-arrow');
+      if (panel) panel.classList.toggle('hidden', !mgrBrandBoxOpen);
+      if (arrow) arrow.textContent = mgrBrandBoxOpen ? '▲ Recolher' : '▼ Abrir lista';
+      if (mgrBrandBoxOpen) {
+        renderManagerBrands();
+        setTimeout(() => document.getElementById('mgr-brand-search')?.focus(), 40);
+      }
+    }
+
+    function setBrandBoxFilter(f) {
+      mgrBrandFilter = f;
+      document.querySelectorAll('.mgr-bf-pill').forEach(btn => {
+        const on = btn.dataset.bf === f;
+        btn.className = 'mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border cursor-pointer ' +
+          (on ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100');
+      });
+      renderManagerBrands();
+    }
+
+    function startInlineBrandEdit(b) {
+      mgrBrandEditing = b;
+      renderManagerBrands();
+      const inp = document.getElementById('mgr-brand-inline-inp');
+      if (inp) { inp.focus(); inp.select(); }
+    }
+
+    function cancelInlineBrandEdit() {
+      mgrBrandEditing = null;
+      renderManagerBrands();
+    }
+
+    async function saveInlineBrandEdit(oldBrand) {
+      const inp = document.getElementById('mgr-brand-inline-inp');
+      const newBrand = (inp ? inp.value : '').trim();
+      if (!newBrand || newBrand === oldBrand) { mgrBrandEditing = null; renderManagerBrands(); return; }
+      if (brands.includes(newBrand)) { showToast('⚠️ Já existe uma marca com esse nome!'); return; }
+      const bIdx = brands.indexOf(oldBrand);
+      if (bIdx !== -1) brands[bIdx] = newBrand;
+      products.forEach(p => { if (p.brand === oldBrand) p.brand = newBrand; });
+      if (currentBrand === oldBrand) currentBrand = newBrand;
+      const hiddenArr = getHiddenClientBrands().slice();
+      const hIdx = hiddenArr.indexOf(oldBrand);
+      if (hIdx !== -1) {
+        hiddenArr[hIdx] = newBrand;
+        if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
+        storeConfig.headerStyles.hiddenBrands = hiddenArr;
+      }
+      mgrBrandEditing = null;
+      if (sb && currentStoreId) {
+        await sb.from('products').update({ brand: newBrand }).eq('store_id', currentStoreId).eq('brand', oldBrand);
+      }
+      await saveStoreMetaToCloud();
+      renderBrandPills();
+      renderManagerBrands();
+      updateManagerDropdowns();
+      renderManagerProducts();
+      filterProducts();
+      showToast(`✅ Marca renomeada para "${newBrand}"!`);
+    }
+
     function renderManagerBrands() {
       const sel = document.getElementById('manager-brand-select');
       const cntEl = document.getElementById('manager-brand-count');
+      const visCntEl = document.getElementById('manager-brand-vis-count');
+      const sumEl = document.getElementById('mgr-brand-sel-summary');
+      const listEl = document.getElementById('manager-brand-list');
       const hiddenSet = new Set(getHiddenClientBrands());
+
+      const countsMap = {};
+      products.forEach(p => {
+        if (p.brand && p.active !== false && p.showInCatalog !== false) {
+          countsMap[p.brand] = (countsMap[p.brand] || 0) + 1;
+        }
+      });
+
+      const shownVit = brands.filter(b => b && normLabelKey(b) !== 'sem marca' && !hiddenSet.has(b) && (countsMap[b] || 0) > 0);
       if (cntEl) cntEl.textContent = brands.length;
+      if (visCntEl) visCntEl.textContent = `${shownVit.length} na vitrine`;
+      if (sumEl) sumEl.textContent = `🏷️ ${brands.length} marcas cadastradas · ${shownVit.length} visíveis na vitrine`;
+
       if (sel) {
-        const prev = sel.value;
         sel.innerHTML = brands.length
-          ? brands.map(b => {
-              const isVis = !hiddenSet.has(b);
-              const cnt = products.filter(p => p.brand === b && p.active !== false && p.showInCatalog !== false).length;
-              return `<option value="${escapeHtml(b)}">${isVis ? '👁️' : '🙈'} ${escapeHtml(b)} (${cnt} prod.)</option>`;
-            }).join('')
+          ? brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('')
           : '<option value="">Nenhuma marca</option>';
-        if (brands.includes(prev)) sel.value = prev;
-        updateManagerBrandStatus();
       }
+
+      if (listEl) {
+        const q = normLabelKey(document.getElementById('mgr-brand-search')?.value || '');
+        const rows = brands.filter(b => {
+          if (q && !normLabelKey(b).includes(q)) return false;
+          const isVis = !hiddenSet.has(b);
+          const cnt = countsMap[b] || 0;
+          if (mgrBrandFilter === 'vis') return isVis;
+          if (mgrBrandFilter === 'hid') return !isVis;
+          if (mgrBrandFilter === 'zero') return cnt === 0;
+          return true;
+        });
+
+        listEl.innerHTML = rows.length ? rows.map(b => {
+          const isVis = !hiddenSet.has(b);
+          const cnt = countsMap[b] || 0;
+          const isSem = normLabelKey(b) === 'sem marca';
+          const isEd = mgrBrandEditing === b;
+          const safeJs = JSON.stringify(b).replace(/"/g, '&quot;');
+          return `
+            <div class="flex items-center gap-1.5 px-2 py-1.5 border-r border-slate-100 ${isVis ? 'bg-white' : 'bg-slate-50/80'} hover:bg-slate-50">
+              <label class="inline-flex items-center justify-center w-6 h-6 rounded-md border shrink-0 cursor-pointer ${isSem ? 'opacity-40 cursor-not-allowed bg-slate-100 border-slate-200' : (isVis ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-100 border-slate-300')}" title="${isSem ? 'Padrão interno' : (isVis ? 'Visível na Vitrine (clique para ocultar)' : 'Oculta na Vitrine (clique para mostrar)')}">
+                <input type="checkbox" ${isVis && !isSem ? 'checked' : ''} ${isSem ? 'disabled' : ''} onchange="toggleBrandClientVisibility(${safeJs}, this.checked)" class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer" />
+              </label>
+              <div class="flex items-center gap-1 min-w-0 flex-1">
+                ${isEd
+                  ? `<input id="mgr-brand-inline-inp" type="text" value="${escapeHtml(b)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineBrandEdit(${safeJs});}if(event.key==='Escape'){cancelInlineBrandEdit();}" class="w-full min-w-0 bg-white border-2 border-cyan-500 rounded-md px-1.5 py-0.5 text-xs font-extrabold text-slate-900 focus:outline-none" />`
+                  : `<span class="text-xs font-extrabold truncate ${isVis ? 'text-slate-800' : 'text-slate-400 line-through'}" title="${escapeHtml(b)}">${escapeHtml(b)}</span><span class="text-[10px] font-extrabold shrink-0 ${cnt === 0 ? 'text-amber-700 bg-amber-50 px-1 rounded' : 'text-slate-500'}">(${cnt})</span>`}
+              </div>
+              ${isEd
+                ? `<button type="button" onclick="saveInlineBrandEdit(${safeJs})" class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black cursor-pointer shrink-0" title="Salvar">✓</button><button type="button" onclick="cancelInlineBrandEdit()" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-black cursor-pointer shrink-0" title="Cancelar">✕</button>`
+                : (isSem ? '' : `<button type="button" onclick="startInlineBrandEdit(${safeJs})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] cursor-pointer shrink-0" title="Editar nome aqui mesmo">✏️</button><button type="button" onclick="deleteBrand(${safeJs})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-rose-50 text-[11px] cursor-pointer shrink-0" title="Excluir marca">🗑️</button>`)}
+            </div>`;
+        }).join('') : '<div class="col-span-full p-4 text-center text-xs font-bold text-slate-400">Nenhuma marca encontrada nesse filtro.</div>';
+      }
+
       const previewEl = document.getElementById('manager-vitrine-brands-preview');
       if (previewEl) {
-        const shown = brands.filter(b => b && normLabelKey(b) !== 'sem marca' && !hiddenSet.has(b) && products.some(p => p.brand === b && p.active !== false && p.showInCatalog !== false));
-        previewEl.innerHTML = shown.length
-          ? shown.map(b => `<span class="inline-block bg-slate-100 border border-slate-300 text-slate-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">${escapeHtml(b)}</span>`).join('')
+        previewEl.innerHTML = shownVit.length
+          ? shownVit.map(b => `<span class="inline-block bg-slate-100 border border-slate-300 text-slate-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">${escapeHtml(b)}</span>`).join('')
           : '<span class="text-slate-400 italic">Filtro de marcas oculto (nenhuma marca visível com produto ativo)</span>';
       }
     }
 
-    function updateManagerBrandStatus() {
-      const sel = document.getElementById('manager-brand-select');
-      const st = document.getElementById('manager-brand-status');
-      const btn = document.getElementById('btn-toggle-selected-brand-vis');
-      if (!sel || !st || !btn) return;
-      const b = sel.value;
-      if (!b) {
-        st.className = 'rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold bg-slate-100 text-slate-500';
-        st.textContent = 'Nenhuma marca selecionada.';
-        btn.disabled = true;
-        return;
-      }
-      btn.disabled = false;
-      const hiddenSet = new Set(getHiddenClientBrands());
-      const isVis = !hiddenSet.has(b);
-      const cnt = products.filter(p => p.brand === b && p.active !== false && p.showInCatalog !== false).length;
-      if (normLabelKey(b) === 'sem marca' || cnt === 0) {
-        st.className = 'rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
-        st.textContent = normLabelKey(b) === 'sem marca' ? '⚪ Padrão interno — nunca aparece na vitrine' : '⚪ 0 produtos ativos — oculta automaticamente';
-      } else if (isVis) {
-        st.className = 'rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200';
-        st.textContent = `👁️ Visível na vitrine (${cnt} prod.)`;
-      } else {
-        st.className = 'rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold bg-rose-50 text-rose-800 border border-rose-200';
-        st.textContent = `🙈 Oculta da vitrine (${cnt} prod.)`;
-      }
-      btn.textContent = isVis ? '🙈 Ocultar da Vitrine' : '👁️ Mostrar na Vitrine';
-    }
-
-    function toggleSelectedManagerBrandVis() {
-      const b = document.getElementById('manager-brand-select')?.value;
-      if (!b) return;
-      const isCurrentlyHidden = new Set(getHiddenClientBrands()).has(b);
-      toggleBrandClientVisibility(b, isCurrentlyHidden);
-    }
-
-    function editSelectedManagerBrand() {
-      const b = document.getElementById('manager-brand-select')?.value;
-      if (!b) return showToast('Selecione uma marca.');
-      editBrandModal(b);
-    }
-
-    function deleteSelectedManagerBrand() {
-      const b = document.getElementById('manager-brand-select')?.value;
-      if (!b) return showToast('Selecione uma marca.');
-      deleteBrand(b);
-    }
+    function updateManagerBrandStatus() {}
+    function toggleSelectedManagerBrandVis() {}
+    function editSelectedManagerBrand() {}
+    function deleteSelectedManagerBrand() {}
 
     function renderManagerSubcategories() {
       const sel = document.getElementById('manager-subcat-select');

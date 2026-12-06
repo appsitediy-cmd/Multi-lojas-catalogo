@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest-pdv.json" />
   <link rel="icon" type="image/svg+xml" href="icon-pdv.svg" />
   <link rel="preconnect" href="https://pimqhnjyahykpewbzpum.supabase.co" crossorigin>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     :root {
       --pdv-primary: #334155;
@@ -32,6 +32,7 @@
     }
     .pay-btn:hover { filter: brightness(1.08); }
     .pay-btn:active { transform: scale(0.98); }
+    [data-gvsel="1"], [data-sesel="1"] { border-color: var(--pdv-primary) !important; background-color: var(--pdv-soft) !important; }
     .pay-btn-primary {
       background: linear-gradient(180deg, var(--pdv-primary) 0%, var(--pdv-primary-dark) 100%);
     }
@@ -760,19 +761,21 @@
 
       <div class="p-4 overflow-y-auto scroll-slim flex-1 space-y-3 text-xs">
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
-          <input id="se-search" type="text" oninput="renderStockEntryOptions()" placeholder="🔍 Buscar produto ou bipar EAN/PLU (sem acento)..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
-          <select id="se-prod" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold"></select>
+          <input id="se-search" type="text" autocomplete="off" oninput="seChosen=null; seIdx=0; renderStockEntryOptions()" onkeydown="seKey(event)" placeholder="🔍 Nome ou código do produto (pode bipar) · ↑ ↓ e Enter" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          <select id="se-prod" class="hidden"></select>
+          <div id="se-res" class="space-y-1 max-h-60 overflow-y-auto scroll-slim"></div>
+          <div id="se-chosen"></div>
           <div class="grid grid-cols-12 gap-2">
             <div class="col-span-5">
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Qtd Recebida</label>
-              <input id="se-qty" type="text" inputmode="decimal" value="1" placeholder="Ex: 10 ou 15,5" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-black" />
+              <input id="se-qty" type="text" inputmode="decimal" value="1" placeholder="Ex: 10 ou 15,5" onkeydown="if(event.key==='Enter'){event.preventDefault(); addStockEntryItem();}" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-black" />
             </div>
             <div id="se-cost-wrap" class="col-span-4">
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">🔒 Custo Unit. (opcional)</label>
               <input id="se-cost" type="text" inputmode="numeric" oninput="maskBrlCents(this)" placeholder="0,00" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-black" />
             </div>
             <div class="col-span-3 flex items-end">
-              <button onclick="addStockEntryItem()" style="background-color: var(--pdv-primary);" class="w-full py-2 rounded-xl text-white font-black cursor-pointer">+ Na Lista</button>
+              <button onclick="addStockEntryItem()" style="background-color: var(--pdv-primary);" class="w-full py-2 rounded-xl text-white font-black cursor-pointer">➕ Pôr na lista</button>
             </div>
           </div>
         </div>
@@ -782,7 +785,7 @@
 
       <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
         <span id="se-summary" class="text-xs font-extrabold text-slate-600">0 itens na entrada</span>
-        <button onclick="confirmStockEntryBatch()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow cursor-pointer">✅ Confirmar Entrada no Estoque</button>
+        <button id="se-save" onclick="confirmStockEntryBatch()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow cursor-pointer">📥 Salvar entrada de tudo</button>
       </div>
     </div>
   </div>
@@ -798,8 +801,9 @@
         <button onclick="closeModal('modal-granel-val')" class="font-black text-slate-400 cursor-pointer">✕</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <input id="gv-search" type="text" oninput="renderGranelValueOptions()" placeholder="🔍 Buscar ração a granel..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold" />
-        <select id="gv-prod" onchange="previewGranelWeight()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold"></select>
+        <input id="gv-search" type="text" autocomplete="off" oninput="gvIdx=0; gvChosen=null; renderGranelValueOptions()" onkeydown="gvKey(event)" placeholder="🔍 Nome ou código do granel (pode bipar) · ↑ ↓ e Enter" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+        <select id="gv-prod" onchange="previewGranelWeight()" class="hidden"></select>
+        <div id="gv-res" class="space-y-1 max-h-56 overflow-y-auto scroll-slim"></div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Valor que o cliente pediu (R$)</label>
           <input id="gv-amount" type="text" inputmode="numeric" oninput="maskBrlCents(this); previewGranelWeight()" onkeydown="if(event.key==='Enter') confirmGranelValue();" placeholder="0,00" class="w-full bg-amber-50 border-2 border-amber-300 rounded-xl px-3 py-2 text-lg font-black text-amber-950" />
@@ -1242,6 +1246,12 @@
       if (p.stock == null) return livre || '—';
       return `${fmtQ(p.stock)} ${p.unit}`;
     }
+    function famEntradaTxt(it) {
+      const p = catalog.find(x => x.id === it.product_id), fm = famOf(p);
+      if (!fm) return '';
+      const base = fm.kid === p ? it.qty : it.qty * fm.kid.factor;
+      return ` → +${fmtQ(base)} ${famW(fm.kid.unit, base)} no estoque da família`;
+    }
     async function pdvAdjustFamilyStock(productId, delta) {
       const d = Number(delta);
       if (!sb || !productId || !isFinite(d) || d === 0) return { error: null };
@@ -1523,15 +1533,23 @@
     async function loadCatalog() {
       if (!currentStore) return;
       try {
-        const data = [];
-        let error = null;
-        for (let from = 0; ; from += 1000) {
-          const res = await sb.from('products').select('*').eq('store_id', currentStore.id).order('name').order('id').range(from, from + 999);
-          if (res.error) { error = res.error; break; }
-          const chunk = Array.isArray(res.data) ? res.data : [];
-          data.push(...chunk);
-          if (chunk.length < 1000) break;
-        }
+        const fetchAll = async (makeQ) => {
+          const out = [];
+          for (let from = 0; ; from += 1000) {
+            const res = await makeQ().range(from, from + 999);
+            if (res.error) return { data: out, error: res.error };
+            const chunk = Array.isArray(res.data) ? res.data : [];
+            out.push(...chunk);
+            if (chunk.length < 1000) break;
+          }
+          return { data: out, error: null };
+        };
+        const [prodRes, costRes] = await Promise.all([
+          fetchAll(() => sb.from('products').select('*').eq('store_id', currentStore.id).order('name').order('id')),
+          fetchAll(() => sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id).order('product_id'))
+        ]);
+        const data = prodRes.data;
+        const error = prodRes.error;
         if (!error && Array.isArray(data)) {
           catalog = data.map(p => ({
             id: p.id,
@@ -1556,13 +1574,7 @@
             image: p.image_url || ''
           }));
           try {
-            const costRows = [];
-            for (let from = 0; ; from += 1000) {
-              const cr = await sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id).order('product_id').range(from, from + 999);
-              if (cr.error || !Array.isArray(cr.data)) break;
-              costRows.push(...cr.data);
-              if (cr.data.length < 1000) break;
-            }
+            const costRows = Array.isArray(costRes && costRes.data) ? costRes.data : [];
             if (Array.isArray(costRows)) {
               const supMap = {};
               const costMap = {};
@@ -3050,22 +3062,46 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       showToast(`✅ ${finalQty}x ${p.name} lançado no caixa!`);
     }
 
-    // GRANEL POR VALOR (CLICÁVEL)
+    // GRANEL POR VALOR (CLICÁVEL + BUSCA/TECLADO ↑ ↓ Enter)
     function openGranelValueModal() {
+      gvChosen = null; gvIdx = 0;
       document.getElementById('gv-search').value = '';
       document.getElementById('gv-amount').value = '';
       renderGranelValueOptions();
       openModal('modal-granel-val');
-      setTimeout(() => document.getElementById('gv-amount').focus(), 60);
+      setTimeout(() => document.getElementById('gv-search').focus(), 60);
     }
 
+    let gvIdx = 0, gvChosen = null, gvList = [];
     function renderGranelValueOptions() {
       const q = (document.getElementById('gv-search')?.value || '').trim();
-      const granelFirst = (q ? rankSearchMatches(q) : catalog.slice())
+      gvList = (q ? rankSearchMatches(q) : catalog.filter(p => p.unit === 'KG'))
         .sort((a, b) => (b.unit === 'KG' ? 1 : 0) - (a.unit === 'KG' ? 1 : 0))
-        .slice(0, 60);
-      document.getElementById('gv-prod').innerHTML = granelFirst.map(p => `<option value="${p.id}">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)} — ${brl(p.promoPrice || p.price)}/${p.unit}</option>`).join('');
+        .slice(0, 40);
+      if (gvIdx >= gvList.length) gvIdx = Math.max(0, gvList.length - 1);
+      const ch = gvChosen ? catalog.find(x => x.id === gvChosen) : null, res = document.getElementById('gv-res');
+      document.getElementById('gv-prod').innerHTML = ch ? `<option value="${ch.id}" selected></option>` : '';
+      if (ch) {
+        res.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(ch.name)}</div><div class="text-[10px] font-bold text-slate-500">${brl(ch.promoPrice || ch.price)}/${escapeHtml(ch.unit)} · Est: ${escapeHtml(estTxt(ch, 'Livre'))}</div></div><button type="button" onclick="gvChosen=null; renderGranelValueOptions(); document.getElementById('gv-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
+      } else {
+        res.innerHTML = gvList.length ? gvList.map((p, i) => `<button type="button" data-gvsel="${i === gvIdx ? 1 : 0}" onmousedown="event.preventDefault()" onclick="gvPick(${i})" class="w-full text-left border-2 border-slate-200 bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"><span class="min-w-0"><span class="block text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></span><span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}/${escapeHtml(p.unit)}</span></button>`).join('')
+          : '<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800;font-size:12px">Nenhum produto com esse nome ou código.</div>';
+        res.querySelector('[data-gvsel="1"]')?.scrollIntoView({ block: 'nearest' });
+      }
       previewGranelWeight();
+    }
+    function gvPick(i) { const p = gvList[i]; if (!p) return; gvChosen = p.id; renderGranelValueOptions(); const a = document.getElementById('gv-amount'); if (a) { a.focus(); a.select(); } }
+    function gvKey(e) {
+      if (e.key === 'ArrowDown' && gvList.length && !gvChosen) { e.preventDefault(); gvIdx = (gvIdx + 1) % gvList.length; renderGranelValueOptions(); }
+      else if (e.key === 'ArrowUp' && gvList.length && !gvChosen) { e.preventDefault(); gvIdx = gvIdx <= 0 ? gvList.length - 1 : gvIdx - 1; renderGranelValueOptions(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (gvChosen) { document.getElementById('gv-amount')?.focus(); return; }
+        const raw = (document.getElementById('gv-search')?.value || '').trim();
+        const ex = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw) : [];
+        if (ex.length === 1) { gvList = ex; gvPick(0); return; }
+        if (gvList.length) gvPick(gvIdx);
+      }
     }
 
     function previewGranelWeight() {
@@ -3073,7 +3109,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const p = catalog.find(x => x.id === pid);
       const val = parseBrNumber(document.getElementById('gv-amount')?.value);
       const el = document.getElementById('gv-weight-preview');
-      if (!p || !el) return;
+      if (!el) return;
+      if (!p) { el.textContent = 'Peso calculado: 0,000 kg'; return; }
       const base = p.promoPrice || p.price;
       if (val <= 0 || base <= 0) { el.textContent = `Preço: ${brl(base)} / ${p.unit}`; return; }
       const kg = +(val / base).toFixed(3);
@@ -3084,7 +3121,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const pid = Number(document.getElementById('gv-prod')?.value || 0);
       const p = catalog.find(x => x.id === pid);
       const reais = parseBrNumber(document.getElementById('gv-amount')?.value);
-      if (!p || reais <= 0) { showToast('⚠️ Informe o valor em reais.'); return; }
+      if (!p) { showToast('⚠️ Escolha o granel na lista (↑ ↓ e Enter).'); document.getElementById('gv-search')?.focus(); return; }
+      if (reais <= 0) { showToast('⚠️ Informe o valor em reais.'); return; }
       const base = p.promoPrice || p.price;
       if (base <= 0) return;
       const kg = +(reais / base).toFixed(3);
@@ -3769,6 +3807,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function openStockEntryModal(allowCost = false) {
       stockEntryAllowCost = !!allowCost;
       stockEntryDraft = [];
+      seChosen = null; seIdx = 0;
       document.getElementById('se-search').value = '';
       document.getElementById('se-qty').value = '1';
       document.getElementById('se-cost').value = '';
@@ -3780,33 +3819,100 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       setTimeout(() => document.getElementById('se-search').focus(), 60);
     }
 
+    let seChosen = null, seIdx = 0, seList = [];
     function renderStockEntryOptions() {
       const rawQ = (document.getElementById('se-search')?.value || '').trim();
-      const list = (rawQ ? rankSearchMatches(rawQ) : catalog).slice(0, 50);
-      document.getElementById('se-prod').innerHTML = list.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Est: ${p.stock != null ? fmtQ(p.stock) : 'Livre'})</option>`).join('');
+      const res = document.getElementById('se-res'), ch = document.getElementById('se-chosen');
+      seList = rawQ ? rankSearchMatches(rawQ).slice(0, 30) : [];
+      if (seIdx >= seList.length) seIdx = Math.max(0, seList.length - 1);
+      const p0 = seChosen ? catalog.find(x => x.id === seChosen) : null;
+      document.getElementById('se-prod').innerHTML = p0 ? `<option value="${p0.id}" selected>${escapeHtml(p0.name)}</option>` : '';
+      if (p0) {
+        if (res) res.innerHTML = '';
+        if (ch) ch.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(p0.name)}</div><div class="text-[10px] font-bold text-slate-500">Est: ${escapeHtml(estTxt(p0, 'Livre'))}</div></div><button type="button" onclick="seChosen=null; renderStockEntryOptions(); document.getElementById('se-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
+        return;
+      }
+      if (ch) ch.innerHTML = '';
+      if (res) {
+        res.innerHTML = seList.length ? seList.map((p, i) => `<button type="button" data-sesel="${i === seIdx ? 1 : 0}" onmousedown="event.preventDefault()" onclick="sePick(${i})" class="w-full text-left border-2 border-slate-200 bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"><span class="min-w-0"><span class="block text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></span><span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}</span></button>`).join('')
+          : (rawQ ? '<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800;font-size:12px">Nenhum produto com esse nome ou código.</div>' : '<div class="text-center py-1 text-[11px] text-slate-400 font-bold">Digite o nome ou bipe o código. Use ↑ ↓ e Enter.</div>');
+        res.querySelector('[data-sesel="1"]')?.scrollIntoView({ block: 'nearest' });
+      }
     }
 
-    function addStockEntryItem() {
+    function seFica(i) {
+      const it = stockEntryDraft[i], p = catalog.find(x => x.id === it.product_id); if (!p) return '—';
+      const fm = famOf(p);
+      const key = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f ? 'f' + f.kid.id : 'p' + x.product_id; };
+      const k0 = key(it);
+      const conv = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f && f.kid !== q ? x.qty * f.kid.factor : x.qty; };
+      let add = 0; for (let j = 0; j <= i; j++) if (key(stockEntryDraft[j]) === k0) add += conv(stockEntryDraft[j]);
+      if (fm) return famTxt(fm.pai, { ...fm.kid, stock: +((+fm.kid.stock || 0) + add).toFixed(3) });
+      const t = +((+p.stock || 0) + add).toFixed(3); return `${fmtQ(t)} ${famW(p.unit, t)}`;
+    }
+
+    function sePick(i) {
+      const p = seList[i]; if (!p) return;
+      seChosen = p.id; renderStockEntryOptions();
+      const q = document.getElementById('se-qty'); if (q) { q.value = '1'; q.focus(); q.select(); }
+    }
+
+    function seKey(e) {
+      if (e.key === 'ArrowDown' && seList.length && !seChosen) { e.preventDefault(); seIdx = (seIdx + 1) % seList.length; renderStockEntryOptions(); }
+      else if (e.key === 'ArrowUp' && seList.length && !seChosen) { e.preventDefault(); seIdx = seIdx <= 0 ? seList.length - 1 : seIdx - 1; renderStockEntryOptions(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (seChosen) { document.getElementById('se-qty')?.focus(); return; }
+        const raw = (document.getElementById('se-search')?.value || '').trim();
+        const exact = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw || (p.extraEans || []).includes(raw)) : [];
+        if (exact.length === 1) { seList = exact; sePick(0); return; }
+        if (seList.length) sePick(seIdx);
+      }
+    }
+
+    async function addStockEntryItem() {
+      const _p = catalog.find(x => x.id === Number(document.getElementById('se-prod')?.value || 0)), _el = document.getElementById('se-qty');
+      if (_p && _el && window.qtyGuard) {
+        const v = parseBrNumber(_el.value);
+        if (v > 0) {
+          const g = await qtyGuard(_el.value, v, _p.unit);
+          if (g == null) { _el.focus(); _el.select(); return; }
+          if (g !== v) _el.value = String(g).replace('.', ',');
+        }
+      }
+      return _addStockEntryItem();
+    }
+
+    function _addStockEntryItem() {
       const prodId = Number(document.getElementById('se-prod')?.value || 0);
       const p = catalog.find(x => x.id === prodId);
       const qty = parseBrNumber(document.getElementById('se-qty')?.value);
       const cost = stockEntryAllowCost ? parseBrNumber(document.getElementById('se-cost')?.value) : 0;
-      if (!p || qty <= 0) { showToast('⚠️ Selecione o produto e informe uma quantidade válida.'); return; }
-      stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
+      if (!p) { showToast('⚠️ Escolha o produto na lista (↑ ↓ e Enter, ou clique).'); document.getElementById('se-search')?.focus(); return; }
+      if (qty <= 0) { showToast('⚠️ Informe uma quantidade válida.'); return; }
+      const _old = stockEntryDraft.find(x => x.product_id === p.id && !x.cost && !(cost > 0));
+      if (_old) _old.qty = +(_old.qty + qty).toFixed(3);
+      else stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
       document.getElementById('se-qty').value = '1';
       document.getElementById('se-cost').value = '';
+      seChosen = null; seIdx = 0; document.getElementById('se-search').value = '';
+      renderStockEntryOptions();
       renderStockEntryDraft();
+      setTimeout(() => document.getElementById('se-search')?.focus(), 20);
     }
 
     function renderStockEntryDraft() {
       const el = document.getElementById('se-list');
-      document.getElementById('se-summary').textContent = `${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'} na entrada`;
+      document.getElementById('se-summary').textContent = `📋 Lista da entrada: ${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'}`;
+      const b = document.getElementById('se-save');
+      if (b && !b.disabled) b.textContent = `📥 Salvar entrada de tudo (${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'})`;
       el.innerHTML = stockEntryDraft.length ? stockEntryDraft.map((it, i) => `
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
-            <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${it.unit} • ${escapeHtml(it.name)}</div>
+            <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${escapeHtml(famW(it.unit, it.qty))} • ${escapeHtml(it.name)}<span class="text-emerald-700">${escapeHtml(famEntradaTxt(it))}</span></div>
             ${it.cost ? `<div class="text-[10px] font-bold text-emerald-800">🔒 Novo Custo: ${brl(it.cost)}</div>` : ''}
           </div>
+          <span class="ml-auto text-right text-[11px] font-black text-emerald-800" style="white-space:nowrap" title="Estoque depois desta entrada">Fica: ${escapeHtml(seFica(i))}</span>
           <button onclick="stockEntryDraft.splice(${i},1); renderStockEntryDraft();" class="text-rose-600 font-black cursor-pointer">✕</button>
         </div>`).join('') : '<div class="text-center py-4 text-slate-400 font-bold">Adicione acima os produtos que chegaram na nota.</div>';
     }
@@ -3814,26 +3920,40 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function confirmStockEntryBatch() {
       if (!stockEntryDraft.length) { showToast('⚠️ Adicione ao menos 1 produto antes de confirmar.'); return; }
       if (!navigator.onLine || !sb) { showToast('🟠 Conecte à internet para dar entrada no estoque.'); return; }
-      const costsToUpsert = [];
-      for (const it of stockEntryDraft) {
-        const p = catalog.find(x => x.id === it.product_id);
-        if (p && p.stock == null) {
-          await sb.from('products').update({ stock_qty: it.qty }).eq('id', it.product_id);
-        } else {
-          await pdvAdjustFamilyStock(it.product_id, Math.abs(it.qty));
+      if (window.__seBusy) return;
+      window.__seBusy = true;
+      const _btn = document.getElementById('se-save');
+      if (_btn) { _btn.disabled = true; _btn.textContent = 'Salvando...'; }
+      try {
+        const costsToUpsert = [];
+        for (const it of stockEntryDraft.slice()) {
+          const p = catalog.find(x => x.id === it.product_id);
+          if (p && p.stock == null && !famOf(p)) {
+            const { error } = await sb.from('products').update({ stock_qty: it.qty }).eq('id', it.product_id);
+            if (error) throw error;
+          } else {
+            const rAdj = await pdvAdjustFamilyStock(it.product_id, Math.abs(it.qty));
+            if (rAdj && rAdj.error) throw rAdj.error;
+          }
+          if (it.cost) {
+            costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
+          }
         }
-        if (it.cost) {
-          costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
+        if (costsToUpsert.length) {
+          const { error } = await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' });
+          if (error) console.warn('[Entrada custo]', error);
         }
+        const totalItems = stockEntryDraft.length;
+        stockEntryDraft = [];
+        await loadCatalog();
+        closeModal('modal-stock-entry');
+        showToast(`✅ Entrada de ${totalItems} produto(s) lançada no estoque!`);
+      } catch (err) {
+        showToast('⚠️ Erro ao salvar entrada: ' + ((err && err.message) || err));
+      } finally {
+        window.__seBusy = false;
+        if (_btn) { _btn.disabled = false; renderStockEntryDraft(); }
       }
-      if (costsToUpsert.length) {
-        await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' });
-      }
-      const totalItems = stockEntryDraft.length;
-      stockEntryDraft = [];
-      await loadCatalog();
-      closeModal('modal-stock-entry');
-      showToast(`✅ Entrada de ${totalItems} produto(s) lançada no estoque!`);
     }
 
     // INSTALAÇÃO TRADICIONAL NO WINDOWS (BAIXA INSTALADOR EM DOWNLOADS -> 2 CLIQUES -> ÍCONE NA ÁREA DE TRABALHO)
