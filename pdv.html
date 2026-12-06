@@ -1242,6 +1242,32 @@
       if (p.stock == null) return livre || '—';
       return `${fmtQ(p.stock)} ${p.unit}`;
     }
+    async function pdvAdjustFamilyStock(productId, delta) {
+      const d = Number(delta);
+      if (!sb || !productId || !isFinite(d) || d === 0) return { error: null };
+      const prod = catalog.find(x => x.id == productId);
+      const fm = prod ? famOf(prod) : null;
+      if (fm && fm.kid && fm.pai && fm.kid.factor > 0) {
+        const isPai = prod.id === fm.pai.id;
+        const kidDelta = isPai ? +(d * fm.kid.factor).toFixed(3) : +d.toFixed(3);
+        const rKid = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.kid.id, p_delta: kidDelta });
+        if (rKid && rKid.error) { console.warn('[Estoque família kid]', rKid.error); return rKid; }
+        if (fm.kid.stock != null) fm.kid.stock = Math.max(0, +(Number(fm.kid.stock) + kidDelta).toFixed(3));
+        const newClosed = fm.kid.stock != null ? Math.floor(fm.kid.stock / fm.kid.factor + 1e-9) : null;
+        if (newClosed != null) {
+          const paiCur = fm.pai.stock != null ? Number(fm.pai.stock) : 0;
+          const paiDelta = +(newClosed - paiCur).toFixed(3);
+          if (paiDelta !== 0) {
+            await sb.rpc('pdv_adjust_stock', { p_product_id: fm.pai.id, p_delta: paiDelta });
+            fm.pai.stock = newClosed;
+          }
+        }
+        return { error: null };
+      }
+      const res = await sb.rpc('pdv_adjust_stock', { p_product_id: productId, p_delta: +d.toFixed(3) });
+      if (res && res.error) console.warn('[Estoque]', res.error);
+      return res || { error: null };
+    }
     function smartText(text, q) {
       q = normText(q).trim(); if (!q) return true;
       const hay = normText(text); const digits = String(text || '').replace(/\D/g, '');
@@ -2810,7 +2836,7 @@
 
       const amount = +customAmount.toFixed(2);
       if (!damaged && qty > 0 && navigator.onLine) {
-        await sb.rpc('pdv_adjust_stock', { p_product_id: prod.id, p_delta: Math.abs(qty) });
+        await pdvAdjustFamilyStock(prod.id, Math.abs(qty));
         await loadCatalog();
       }
       if (mode === 'vale') {
@@ -2880,7 +2906,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (error) throw error;
         for (const it of salePayload.items) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
           }
         }
         return data;
@@ -2908,7 +2934,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           if (Array.isArray(upData) && upData.length > 0) {
             for (const it of (sale.items || [])) {
               if (it.product_id && Number(it.qty) > 0) {
-                await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+                await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
               }
             }
           }
@@ -3253,7 +3279,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         await sb.from('pdv_sales').update({ status: 'cancelled' }).eq('id', s.id);
         for (const it of (s.items || [])) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
           }
         }
         await loadCatalog();
@@ -3730,7 +3756,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         .select('id');
       if (error || !upd || !upd.length) return;
       if (nextStage === 3 && tr.product_id && Number(tr.qty) > 0) {
-        await sb.rpc('pdv_adjust_stock', { p_product_id: tr.product_id, p_delta: Math.abs(Number(tr.qty)) });
+        await pdvAdjustFamilyStock(tr.product_id, Math.abs(Number(tr.qty)));
         await loadCatalog();
         renderRepoTable();
       }
@@ -3794,7 +3820,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (p && p.stock == null) {
           await sb.from('products').update({ stock_qty: it.qty }).eq('id', it.product_id);
         } else {
-          await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(it.qty) });
+          await pdvAdjustFamilyStock(it.product_id, Math.abs(it.qty));
         }
         if (it.cost) {
           costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
@@ -4172,7 +4198,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       // Baixa / reserva estoque 1 única vez
       for (const it of itemsJson) {
         if (it.product_id && it.qty > 0) {
-          await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(it.qty) });
+          await pdvAdjustFamilyStock(it.product_id, -Math.abs(it.qty));
         }
       }
 
@@ -4479,7 +4505,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (o.stock_deducted) {
           for (const it of (parseOrderItems(o.items))) {
             if (it.product_id && Number(it.qty) > 0) {
-              await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(Number(it.qty)) });
+              await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
             }
           }
         }
@@ -4538,7 +4564,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (!stockDed) {
         for (const it of itemsJson) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
           }
         }
         stockDed = true;
@@ -4898,8 +4924,8 @@ window.pvOpenTroca=async function(){
   if(currentPayments.some(p=>p.troca))return toast('Esta venda já tem uma troca. Para mudar, use 🔄 Refazer Pagamentos.','bad');
   if(txRemaining()<=0.001)return toast('A venda já está paga. Use 🔄 Refazer Pagamentos para pôr a troca.','bad');
   TX={items:[],res:[],ri:0,phone:'',name:'',addr:'',cust:null,looked:'',sales:[],manual:null,manualBy:null};
-  try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);TX.sales=r.data||[];}catch(e){}
-  try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id);TX.custs=r.data||[];}catch(e){TX.custs=[];}
+  try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);TX.sales=r.data||[];}catch(e){}
+  try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id).order('updated_at',{ascending:false}).limit(1000);TX.custs=r.data||[];}catch(e){TX.custs=[];}
   openModal('🔄 Troca · cliente devolveu um produto',renderTx);
 };
 function renderTx(){
@@ -5065,7 +5091,7 @@ window.finalizeConfirmedSale=async function(){
     if(error)toast('⚠️ Não consegui guardar o resto do vale: '+error.message,'bad');else{msgs.push(`🎟️ Sobrou ${brl(rest)} no vale: novo vale ${code}`);log('troca',{what:`Resto do vale ${vrow.code}: novo vale ${code} de ${brl(rest)}`});}}
   if(!txs.length){if(msgs.length)toast(msgs.join(' · '),'ok');return r;}
   for(const t of txs){
-    for(const i of t.items){if(!i.damaged&&i.qty>0){try{await sb.rpc('pdv_adjust_stock',{p_product_id:i.pid,p_delta:Math.abs(i.qty)});}catch(e){}}}
+    for(const i of t.items){if(!i.damaged&&i.qty>0){try{await pdvAdjustFamilyStock(i.pid, Math.abs(i.qty));}catch(e){}}}
     if(t.extra>0&&t.extraMode==='dinheiro'){const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name} ${t.phone}`,operator_email:currentUser?.email||''});if(error)toast('⚠️ Não consegui registrar a saída de dinheiro: '+error.message,'bad');else msgs.push(`💵 Saíram ${brl(t.extra)} do caixa`);}
     if(t.extra>0&&t.extraMode==='vale'){const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code:t.vale,client_name:t.name,product_name:t.items.map(i=>i.name).join(', '),amount:t.extra,damaged:t.items.some(i=>i.damaged),used:false});if(error)toast('⚠️ Não consegui criar o vale: '+error.message,'bad');else msgs.push(`🎟️ Vale ${t.vale} de ${brl(t.extra)}`);}
     if(t.newCust){try{await upsertStoreCustomer(t.phone,t.name,t.addr,[]);}catch(e){}}
@@ -5079,7 +5105,7 @@ window.finalizeConfirmedSale=async function(){
 let TXR={f:'all',rows:[]};
 async function openTxReport(){
   need('devolve',0,'ver o relatório de trocas',async()=>{
-    let rows=[];try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);rows=r.data||[];}catch(e){}
+    let rows=[];try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);rows=r.data||[];}catch(e){}
     TXR.rows=[];rows.forEach(v=>(v.payments||[]).forEach(p=>{if(p.troca)TXR.rows.push({when:new Date(v.created_at||Date.now()),t:p.troca,newItems:v.items||[],pays:(v.payments||[]).filter(q=>!q.troca)});}));
     TXR.rows.sort((a,b)=>b.when-a.when);TXR.f='all';
     openModal('📋 Relatório de trocas',renderTxRep);

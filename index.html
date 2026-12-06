@@ -10187,7 +10187,7 @@
       document.getElementById('edit-cust-id').value = c ? c.id : '';
       document.getElementById('edit-cust-name').value = c ? c.name : '';
       document.getElementById('edit-cust-phone').value = c ? c.phone : '';
-      const isoDate = c && c.orderDateIso ? String(c.orderDateIso).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      const _nowBr = new Date(); const _todayBr = `${_nowBr.getFullYear()}-${String(_nowBr.getMonth()+1).padStart(2,'0')}-${String(_nowBr.getDate()).padStart(2,'0')}`; const isoDate = c && c.orderDateIso ? String(c.orderDateIso).slice(0, 10) : _todayBr;
       document.getElementById('edit-cust-date').value = isoDate;
       document.getElementById('edit-cust-address').value = c ? c.address : '';
       document.getElementById('edit-cust-items').value = c ? c.items : '';
