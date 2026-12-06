@@ -12340,7 +12340,7 @@
   function guessColumns(data,ncol,map,used){
     const S=[]; for(let i=0;i<ncol;i++){ if(!map[i])S.push(colStats(data,i)); }
     S.forEach(s=>{ if(!s.n)return; const share=s.share;
-      if(!used.has("barcode")&&share(x=>/^\d{12,14}$/.test(x.replace(/\s/g,"")))>=.6){map[s.i]="barcode";used.add("barcode");s.done=1;return;}
+      if(!used.has("barcode")&&share(x=>/^\d{12,14}$/.test(x.replace(/\s/g,"")))>=.2){map[s.i]="barcode";used.add("barcode");s.done=1;return;}
       if(!used.has("ncm")&&share(x=>/^(?!00)\d{8}$/.test(x.replace(/\./g,"")))>=.6){map[s.i]="ncm";used.add("ncm");s.done=1;return;}
       if(!used.has("unit")&&share(x=>!!UNITS[noAcc(x).toUpperCase().replace(/[^A-Z0-9]/g,"")]&&!/^\d+$/.test(x))>=.6){map[s.i]="unit";used.add("unit");s.done=1;return;}
       if(!used.has("expiry")&&share(x=>/^\d{2}\/\d{2}\/\d{4}$/.test(x))>=.6){map[s.i]="expiry";used.add("expiry");s.done=1;return;}
@@ -12356,13 +12356,26 @@
     const lastMapped=Math.max(-1,...map.map((m,i)=>m?i:-1));
     const low=S.filter(s=>!s.done&&s.isText&&s.nd<=Math.max(3,s.n*.6)&&(s.nd>=2||s.i<lastMapped)).sort((a,b)=>a.i-b.i);
     ["cat","sub","brand"].forEach(role=>{ if(used.has(role))return; const s=low.find(x=>!x.done); if(s){map[s.i]=role;used.add(role);s.done=1;} });
-    // números inteiros: identificação do produto, identificação de categoria (ignorar) ou estoque
-    const ints=S.filter(s=>!s.done&&s.isInt&&s.n);
-    const idLike=ints.filter(s=>s.nd/s.n>=.9&&!s.sequential);
-    const taken=new Set(); const nextIsText=s=>{ const nx=S.find(x=>x.i===s.i+1); return nx&&(nx.isText||map[nx.i]==="cat"||map[nx.i]==="sub"||map[nx.i]==="brand"); };
+    // números: identificação do produto (PLU), código de barras misto (curto + EAN) e estoque (inteiro OU decimal de granel!)
+    const nums=S.filter(s=>!s.done&&s.isNum&&s.n);
+    const ints=nums.filter(s=>s.isInt);
+    const idLike=ints.filter(s=>s.nd/s.n>=.85&&!s.sequential);
+    const nextIsText=s=>{ const nx=S.find(x=>x.i===s.i+1); return nx&&(nx.isText||map[nx.i]==="cat"||map[nx.i]==="sub"||map[nx.i]==="brand"); };
+    const ni=map.indexOf("name");
     if(!used.has("plu")&&idLike.length){ map[idLike[0].i]="plu";used.add("plu");idLike[0].done=1; }
-    if(!used.has("qty")){ const cand=ints.filter(s=>!s.done&&!(s.nd<=3&&nextIsText(s))&&!(s.nd/s.n>=.9&&!s.anyNeg&&s.n>8)); const ui=map.indexOf("unit");
-      let q=cand.find(s=>ui>=0&&s.i===ui+1)||cand.find(s=>s.anyNeg)||cand[cand.length-1]; if(q){map[q.i]="qty";used.add("qty");q.done=1;} }
+    // Se sobrou uma coluna de código/número exatamente entre PLU e Nome (padrão Saurus: ID | Código | Produto), é Código de barras
+    if(!used.has("barcode")&&used.has("plu")&&ni>1){
+      const pi=map.indexOf("plu");
+      const mid=S.find(s=>!s.done&&s.n&&s.i>pi&&s.i<ni&&(s.isInt||s.share(x=>/^\d{1,14}$/.test(x.replace(/\s/g,"")))>=.6));
+      if(mid){ map[mid.i]="barcode"; used.add("barcode"); mid.done=1; }
+    }
+    if(!used.has("qty")){
+      const ui=map.indexOf("unit");
+      const has3Dec=s=>s.share(x=>/^-?\d+[.,]\d{3,4}$/.test(x))>0;
+      const cand=nums.filter(s=>!s.done&&!(s.nd<=3&&nextIsText(s))&&!(s.isInt&&s.nd/s.n>=.95&&!s.anyNeg&&s.n>8&&!(ui>=0&&s.i===ui+1)));
+      let q=cand.find(s=>ui>=0&&s.i===ui+1)||cand.find(s=>has3Dec(s))||cand.find(s=>s.anyNeg)||cand[cand.length-1];
+      if(q){map[q.i]="qty";used.add("qty");q.done=1;}
+    }
     return map;
   }
   function autoMap(t,forceHeader){
@@ -12541,9 +12554,11 @@
     // b) granel (kg, litro, metro): pai é a embalagem fechada com peso/medida, ex. saco 10kg -> fator 10
     rows.forEach(C=>{ if(!C.granelish||C.parentRef)return;
       const ok=n=>{ const z=packSize(n,C.unit); return z&&z>=2?z:null; };
-      const P=rows.find(P=>P!==C&&!P.granelish&&P.gk===C.gk&&ok(P.name));
+      const Ps=rows.filter(P=>P!==C&&!P.granelish&&P.gk===C.gk&&ok(P.name)).sort((a,b)=>(ok(b.name)||0)-(ok(a.name)||0));
+      const P=Ps[0];
       if(P){ C.parentRef={line:P.line}; C.factor=r2(ok(P.name)); C.parentAuto=true; return; }
-      const E=products.find(p=>!/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(p.name)&&!FRAC.includes(p.unitType)&&famKey(p.name,true)===C.gk&&ok(p.name));
+      const Es=products.filter(p=>!/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(p.name)&&!FRAC.includes(p.unitType)&&famKey(p.name,true)===C.gk&&ok(p.name)).sort((a,b)=>(ok(b.name)||0)-(ok(a.name)||0));
+      const E=Es[0];
       if(E){ C.parentRef={id:E.id,name:E.name}; C.factor=r2(ok(E.name)); C.parentAuto=true; } });
     // c) unitário sem pai na lista: procura a embalagem fechada que a loja JÁ tem
     rows.forEach(C=>{ if(C.parentRef||C.granelish||(C.pq||1)>1)return; if(!groups[C.fk]||groups[C.fk].length<2){ const E=products.find(p=>(packQtyOf(p.name)||1)>1&&famKey(p.name,false)===C.fk);
@@ -12763,7 +12778,7 @@
     const pv=r.cat?r.cat+"|||"+(r.sub||"Geral"):"";
     return `<div class="bk-fields">${F("Preço de venda","price",r.price>0?br2(r.price):"",true,"0,00","decimal")}${F("Preço de custo","cost",r.cost!=null?br2(r.cost):"",false,"0,00","decimal")}
       <label class="bk-f wide req ${r.cat?"":"miss"}"><span>Categoria › Subcategoria</span><select id="bk-cat-${i}" data-bkfield="pair" data-i="${i}">${pairOptions(pv)}</select></label>${vNewCat("row:"+i)}
-      ${F("Estoque","qty",r.qty!=null?qtd(stockRaw(r)):"",false,"0","decimal")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
+      ${F("Estoque","qty",r.qty!=null?qtd(stockRaw(r)):"",false,"0","decimal")}${F("Código interno (PLU)","plu",r.plu,false,"ex: 7","text")}${F("Código de barras","barcode",r.barcode,false,"789…","numeric")}${F("NCM","ncm",r.ncm,false,"8 números","numeric")}${vPick(r,i,"brand")}${vPick(r,i,"supplier")}
       <label class="bk-f"><span>Unidade</span><select id="bk-unit-${i}" data-bkfield="unit" data-i="${i}">${["UN","KG","G","L","ML","M","PC","PCT","CX","FD","DP","PAR"].map(u=>`<option ${u===r.unit?"selected":""}>${u}</option>`).join("")}</select></label></div>`; }
   function parentOptions(r, q=""){ const n=normName(r.name), cur=r.parentRef; const val=cur?(cur.id!=null?"E:"+cur.id:"L:"+cur.line):"";
     const qt=String(q||"").trim();
