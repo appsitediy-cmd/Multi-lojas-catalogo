@@ -679,101 +679,108 @@
           </span>
           <span id="mgr-sec-arrow-2" class="text-[10px] font-extrabold text-[#2C5F7C] bg-[#2C5F7C]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
-        <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-2 border-t border-amber-200">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-3 border-t border-slate-200 space-y-3">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 items-start">
           <!-- 1. CATEGORIAS -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-slate-800">📂 Categorias <span id="manager-cat-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span></span>
-                <button type="button" onclick="addNewCategoryModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova</button>
-              </div>
-              <select id="manager-category-select" onchange="updateManagerCategoryInfo()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-500 cursor-pointer"></select>
-              <p id="manager-category-info" class="text-[10px] font-semibold text-slate-500 px-0.5"></p>
-              <div id="manager-category-list" class="hidden"></div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-slate-800">Categorias <span id="manager-cat-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span></span>
+              <button type="button" onclick="addNewCategoryModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
-              <button type="button" onclick="editSelectedManagerCategory()" class="btn-pill-white py-1.5 px-2 text-[11px]">✏️ Editar</button>
-              <button type="button" onclick="deleteSelectedManagerCategory()" class="btn-pill-white btn-pill-danger py-1.5 px-2 text-[11px]">🗑️ Excluir</button>
+            <select id="manager-category-select" onchange="updateManagerCategoryInfo()" class="hidden"></select>
+            <div id="manager-category-list" class="hidden"></div>
+            <button type="button" id="mgr-cat-dd-btn" onclick="toggleSec2Menu('cat')" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
+              <span id="mgr-cat-dd-label" class="truncate">Selecione uma categoria...</span>
+              <span id="mgr-cat-dd-arrow" class="text-[10px] font-black text-slate-500 shrink-0">Abrir</span>
+            </button>
+            <div id="mgr-cat-dd-menu" class="hidden border border-slate-300 rounded-xl bg-white shadow-sm overflow-hidden">
+              <input id="mgr-cat-dd-q" type="text" autocomplete="off" oninput="renderManagerCategories()" placeholder="Buscar categoria..." class="w-full bg-slate-50 border-b border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none" />
+              <div id="mgr-cat-dd-items" class="max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
+            <p id="manager-category-info" class="text-[10px] font-semibold text-slate-500 px-0.5"></p>
           </div>
 
           <!-- 2. SUBCATEGORIAS -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-slate-800">🗂️ Subcategorias</span>
-                <button type="button" onclick="addNewSubcatFromManager()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova</button>
-              </div>
-              <select id="manager-subcat-filter" onchange="renderManagerSubcategories()" class="w-full bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-amber-900 focus:outline-none cursor-pointer"></select>
-              <select id="manager-subcat-select" onchange="updateManagerSubcatInfo()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-500 cursor-pointer"></select>
-              <p id="manager-subcat-info" class="text-[10px] font-semibold text-slate-500 px-0.5"></p>
-              <div id="manager-subcat-list" class="hidden"></div>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-slate-800">Subcategorias</span>
+              <button type="button" onclick="addNewSubcatFromManager()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
-              <button type="button" onclick="editSelectedManagerSubcat()" class="btn-pill-white py-1.5 px-2 text-[11px]">✏️ Editar</button>
-              <button type="button" onclick="deleteSelectedManagerSubcat()" class="btn-pill-white btn-pill-danger py-1.5 px-2 text-[11px]">🗑️ Excluir</button>
+            <select id="manager-subcat-filter" onchange="renderManagerSubcategories()" class="w-full bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-amber-900 focus:outline-none cursor-pointer"></select>
+            <select id="manager-subcat-select" onchange="updateManagerSubcatInfo()" class="hidden"></select>
+            <div id="manager-subcat-list" class="hidden"></div>
+            <button type="button" id="mgr-sub-dd-btn" onclick="toggleSec2Menu('sub')" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
+              <span id="mgr-sub-dd-label" class="truncate">Selecione uma subcategoria...</span>
+              <span id="mgr-sub-dd-arrow" class="text-[10px] font-black text-slate-500 shrink-0">Abrir</span>
+            </button>
+            <div id="mgr-sub-dd-menu" class="hidden border border-slate-300 rounded-xl bg-white shadow-sm overflow-hidden">
+              <input id="mgr-sub-dd-q" type="text" autocomplete="off" oninput="renderManagerSubcategories()" placeholder="Buscar subcategoria..." class="w-full bg-slate-50 border-b border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none" />
+              <div id="mgr-sub-dd-items" class="max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
+            <p id="manager-subcat-info" class="text-[10px] font-semibold text-slate-500 px-0.5"></p>
           </div>
 
           <!-- 3. PESOS / MEDIDAS -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 flex flex-col justify-between gap-2.5">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-black text-slate-800 truncate">⚖️ Pesos / Medidas</span>
-                  <span id="manager-weight-count" class="text-[10px] font-extrabold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">A–Z</span>
-                </div>
-                <button type="button" onclick="addNewWeightQuick('manager-weight-select')" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Novo</button>
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-black text-slate-800 truncate">Pesos / Medidas</span>
+                <span id="manager-weight-count" class="text-[10px] font-extrabold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">A–Z</span>
               </div>
-              <select id="manager-weight-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-500 cursor-pointer"></select>
-              <p class="text-[10px] font-semibold text-slate-500 px-0.5">Ordenado de A → Z.</p>
+              <button type="button" onclick="addNewWeightQuick('manager-weight-select')" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Novo</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
-              <button type="button" onclick="editSelectedManagerWeight()" class="btn-pill-white py-1.5 px-2 text-[11px]">✏️ Editar</button>
-              <button type="button" onclick="deleteSelectedManagerWeight()" class="btn-pill-white btn-pill-danger py-1.5 px-2 text-[11px]">🗑️ Excluir</button>
+            <select id="manager-weight-select" class="hidden"></select>
+            <button type="button" id="mgr-w-dd-btn" onclick="toggleSec2Menu('w')" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
+              <span id="mgr-w-dd-label" class="truncate">Sem peso/medida</span>
+              <span id="mgr-w-dd-arrow" class="text-[10px] font-black text-slate-500 shrink-0">Abrir</span>
+            </button>
+            <div id="mgr-w-dd-menu" class="hidden border border-slate-300 rounded-xl bg-white shadow-sm overflow-hidden">
+              <input id="mgr-w-dd-q" type="text" autocomplete="off" oninput="renderManagerWeights()" placeholder="Buscar peso/medida..." class="w-full bg-slate-50 border-b border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none" />
+              <div id="mgr-w-dd-items" class="max-h-64 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
+            <p class="text-[10px] font-semibold text-slate-500 px-0.5">Ordenado de A a Z.</p>
           </div>
         </div>
 
-        <!-- 4. MARCAS & FORNECEDORES (POR ÚLTIMO — CAIXA SELETORA SINCRONIZADA COM VITRINE, GESTOR, PDV E ABA 5) -->
-        <div class="mt-3 bg-white p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
+        <!-- 4. MARCAS & FORNECEDORES (SEM EMOJIS) -->
+        <div class="bg-white p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-black text-slate-800">🏷️ Marcas &amp; Fornecedores</span>
+              <span class="text-xs font-black text-slate-800">Marcas &amp; Fornecedores</span>
               <span id="manager-brand-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">0</span>
               <span id="manager-brand-vis-count" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">0 na vitrine</span>
               <span id="manager-sup-count" class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold">0 fornecedores</span>
             </div>
-            <button type="button" onclick="addNewBrandModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">➕ Nova Marca</button>
+            <button type="button" onclick="addNewBrandModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova Marca</button>
           </div>
           <select id="manager-brand-select" class="hidden"></select>
           <div id="manager-brand-status" class="hidden"></div>
           <button type="button" id="btn-toggle-selected-brand-vis" class="hidden"></button>
 
           <button type="button" id="mgr-brand-sel-btn" onclick="toggleBrandSelectorBox()" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-slate-800 cursor-pointer transition">
-            <span id="mgr-brand-sel-summary" class="truncate">🏷️ Abrir seletor de marcas e fornecedores...</span>
-            <span id="mgr-brand-sel-arrow" class="text-[11px] font-black text-slate-500 shrink-0">▼ Abrir lista</span>
+            <span id="mgr-brand-sel-summary" class="truncate">Abrir seletor de marcas e fornecedores...</span>
+            <span id="mgr-brand-sel-arrow" class="text-[11px] font-black text-slate-500 shrink-0">Abrir lista</span>
           </button>
 
           <div id="mgr-brand-sel-panel" class="hidden border-2 border-cyan-500/40 rounded-2xl p-3 bg-slate-50/50 space-y-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <input id="mgr-brand-search" type="text" autocomplete="off" oninput="renderManagerBrands()" placeholder="🔎 Buscar marca ou fornecedor..." class="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-cyan-500" />
+              <input id="mgr-brand-search" type="text" autocomplete="off" oninput="renderManagerBrands()" placeholder="Buscar marca ou fornecedor..." class="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-cyan-500" />
               <div class="flex flex-wrap gap-1">
                 <button type="button" data-bf="all" onclick="setBrandBoxFilter('all')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-cyan-600 bg-cyan-600 text-white cursor-pointer">Todos</button>
-                <button type="button" data-bf="brand" onclick="setBrandBoxFilter('brand')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🏷️ Marcas</button>
-                <button type="button" data-bf="sup" onclick="setBrandBoxFilter('sup')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🏭 Fornecedores</button>
-                <button type="button" data-bf="vis" onclick="setBrandBoxFilter('vis')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">👁️ Vitrine</button>
-                <button type="button" data-bf="zero" onclick="setBrandBoxFilter('zero')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">🧹 Só 0 prod.</button>
+                <button type="button" data-bf="brand" onclick="setBrandBoxFilter('brand')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">Marcas</button>
+                <button type="button" data-bf="sup" onclick="setBrandBoxFilter('sup')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">Fornecedores</button>
+                <button type="button" data-bf="vis" onclick="setBrandBoxFilter('vis')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">Vitrine</button>
+                <button type="button" data-bf="zero" onclick="setBrandBoxFilter('zero')" class="mgr-bf-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-300 bg-white text-slate-600 cursor-pointer">Só 0 prod.</button>
               </div>
             </div>
             <div id="manager-brand-list" class="max-h-80 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 border border-slate-200 rounded-xl bg-white divide-y divide-slate-100"></div>
           </div>
         </div>
-                <!-- RESUMO AO VIVO DAS MARCAS VISÍVEIS NA VITRINE -->
-        <div class="mt-3 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+
+        <!-- RESUMO AO VIVO DAS MARCAS VISÍVEIS NA VITRINE -->
+        <div class="bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="font-black text-slate-700">🛍️ Marcas visíveis na Vitrine agora:</span>
+            <span class="font-black text-slate-700">Marcas visíveis na Vitrine agora:</span>
             <span id="manager-vitrine-brands-preview" class="flex flex-wrap gap-1"></span>
           </div>
           <span class="text-[10px] font-bold text-slate-400">Marcas sem produto ficam ocultas automaticamente</span>
@@ -4239,7 +4246,21 @@
 
     function renderCategoryPills() {
       const container = document.getElementById('category-pills');
-      const catButtons = categories.map(cat => {
+      if (!container) return;
+      const visibleProds = (products || []).filter(p => p.active !== false && p.showInCatalog !== false);
+      const hiddenCatSet = new Set((typeof getHiddenClientCategories === 'function' ? getHiddenClientCategories() : []).map(normLabelKey));
+      const visibleCats = categories.filter(cat => {
+        if (cat === 'Todos') return true;
+        if (hiddenCatSet.has(normLabelKey(cat))) return false;
+        if (cat === 'Todos') return true;
+        if (!visibleProds.length) return false;
+        return visibleProds.some(p => sameLabel(p.category, cat) || sameLabel(p.subcategory, cat));
+      });
+      if (currentCategory !== 'Todos' && !visibleCats.includes(currentCategory)) {
+        currentCategory = 'Todos';
+        currentSubcategory = 'Todos';
+      }
+      const catButtons = visibleCats.map(cat => {
         const active = !onlyPromo && currentCategory === cat;
         return `
           <button onclick="selectCategory('${escAttr(cat)}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all shadow-sm ${active ? 'bg-brand-primary text-white' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'}">
@@ -4263,17 +4284,37 @@
       const titleLabel = document.getElementById('subcategory-title-label');
       if (!box || !subSelect) return;
 
-      if (currentCategory === "Todos" || !subcategories[currentCategory] || subcategories[currentCategory].length === 0) {
+      if (currentCategory === "Todos") {
         box.classList.add('hidden');
         return;
+      }
+
+      const catProds = (products || []).filter(p => p.active !== false && p.showInCatalog !== false && sameLabel(p.category, currentCategory));
+      const declaredSubs = Array.isArray(subcategories[currentCategory]) ? subcategories[currentCategory] : [];
+      const hiddenSubSet = new Set((typeof getHiddenClientSubcategories === 'function' ? getHiddenClientSubcategories() : []).map(normLabelKey));
+      const isSubHidden = (s) => hiddenSubSet.has(normLabelKey(currentCategory + '|||' + s));
+      const activeSubs = declaredSubs.filter(sub => !isSubHidden(sub) && catProds.some(p => sameLabel(p.subcategory, sub)));
+      // Também inclui subcategorias presentes nos produtos ativos caso ainda não estejam na lista
+      catProds.forEach(p => {
+        const s = String(p.subcategory || '').trim();
+        if (s && normLabelKey(s) !== 'geral' && !isSubHidden(s) && !activeSubs.some(x => sameLabel(x, s))) activeSubs.push(s);
+      });
+
+      if (activeSubs.length === 0) {
+        if (currentSubcategory !== 'Todos') currentSubcategory = 'Todos';
+        box.classList.add('hidden');
+        return;
+      }
+      if (currentSubcategory !== 'Todos' && !activeSubs.some(x => sameLabel(x, currentSubcategory))) {
+        currentSubcategory = 'Todos';
       }
 
       box.classList.remove('hidden');
       titleLabel.textContent = `Todos produtos de ${currentCategory}`;
 
-      const subs = ["Todos", ...subcategories[currentCategory]];
+      const subs = ["Todos", ...activeSubs];
       subSelect.innerHTML = subs.map(sub => `
-        <option value="${sub}" ${currentSubcategory === sub ? 'selected' : ''}>${sub === 'Todos' ? `Todos produtos de ${currentCategory}` : sub}</option>
+        <option value="${escAttr(sub)}" ${sameLabel(currentSubcategory, sub) ? 'selected' : ''}>${sub === 'Todos' ? `Todos produtos de ${currentCategory}` : escapeHtml(sub)}</option>
       `).join('');
     }
 
@@ -5837,10 +5878,78 @@
       subSelect.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     }
 
+    function getHiddenClientCategories() {
+      const hs = (storeConfig && storeConfig.headerStyles) || {};
+      return Array.isArray(hs.hiddenCategories) ? hs.hiddenCategories : [];
+    }
+    function getHiddenClientSubcategories() {
+      const hs = (storeConfig && storeConfig.headerStyles) || {};
+      return Array.isArray(hs.hiddenSubcategories) ? hs.hiddenSubcategories : [];
+    }
+    async function toggleCategoryClientVisibility(catName, makeVisible) {
+      if (!storeConfig) storeConfig = {};
+      if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
+      const list = Array.isArray(storeConfig.headerStyles.hiddenCategories) ? [...storeConfig.headerStyles.hiddenCategories] : [];
+      const key = normLabelKey(catName);
+      const filtered = list.filter(x => normLabelKey(x) !== key);
+      if (!makeVisible) filtered.push(catName);
+      storeConfig.headerStyles.hiddenCategories = filtered;
+      renderManagerCategories();
+      renderCategoryPills();
+      await saveStoreMetaToCloud();
+      showToast(makeVisible ? `Categoria "${catName}" visível na Vitrine.` : `Categoria "${catName}" marcada como Oculto (PDV intacto).`);
+    }
+    async function toggleSubcatClientVisibility(catName, subName, makeVisible) {
+      if (!storeConfig) storeConfig = {};
+      if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
+      const list = Array.isArray(storeConfig.headerStyles.hiddenSubcategories) ? [...storeConfig.headerStyles.hiddenSubcategories] : [];
+      const full = `${catName}|||${subName}`;
+      const key = normLabelKey(full);
+      const filtered = list.filter(x => normLabelKey(x) !== key);
+      if (!makeVisible) filtered.push(full);
+      storeConfig.headerStyles.hiddenSubcategories = filtered;
+      renderManagerSubcategories();
+      renderCategoryPills();
+      await saveStoreMetaToCloud();
+      showToast(makeVisible ? `Subcategoria "${subName}" visível na Vitrine.` : `Subcategoria "${subName}" marcada como Oculto.`);
+    }
+    function toggleSec2Menu(kind) {
+      const menu = document.getElementById(`mgr-${kind}-dd-menu`);
+      const arrow = document.getElementById(`mgr-${kind}-dd-arrow`);
+      if (!menu) return;
+      const open = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !open);
+      if (arrow) arrow.textContent = open ? 'Fechar' : 'Abrir';
+      if (open) setTimeout(() => document.getElementById(`mgr-${kind}-dd-q`)?.focus(), 30);
+    }
+    function selectSec2Category(catName) {
+      const sel = document.getElementById('manager-category-select');
+      if (sel) sel.value = catName;
+      const sf = document.getElementById('manager-subcat-filter');
+      if (sf && [...sf.options].some(o => o.value === catName)) {
+        sf.value = catName;
+        renderManagerSubcategories();
+      }
+      renderManagerCategories();
+    }
+    function selectSec2Subcat(subName) {
+      const sel = document.getElementById('manager-subcat-select');
+      if (sel) sel.value = subName;
+      renderManagerSubcategories();
+    }
+    function selectSec2Weight(wName) {
+      const sel = document.getElementById('manager-weight-select');
+      if (sel) sel.value = wName;
+      renderManagerWeights();
+    }
+
     function renderManagerCategories() {
       const sel = document.getElementById('manager-category-select');
       const cntEl = document.getElementById('manager-cat-count');
+      const lblEl = document.getElementById('mgr-cat-dd-label');
+      const itemsEl = document.getElementById('mgr-cat-dd-items');
       const validCats = categories.filter(c => c !== "Todos");
+      const hiddenSet = new Set(getHiddenClientCategories().map(normLabelKey));
       if (cntEl) cntEl.textContent = validCats.length;
       if (sel) {
         const prev = sel.value;
@@ -5852,6 +5961,31 @@
           : '<option value="">Nenhuma categoria</option>';
         if (validCats.includes(prev)) sel.value = prev;
         updateManagerCategoryInfo();
+      }
+      const curVal = sel ? sel.value : '';
+      if (lblEl) {
+        const cntCur = curVal ? products.filter(p => p.category === curVal).length : 0;
+        lblEl.textContent = curVal ? `${curVal} (${cntCur} prod.)` : 'Nenhuma categoria';
+      }
+      if (itemsEl) {
+        const q = (document.getElementById('mgr-cat-dd-q')?.value || '').trim();
+        const rows = validCats.filter(c => !q || (window.smartMatchText ? window.smartMatchText(c, q) : normLabelKey(c).includes(normLabelKey(q))));
+        itemsEl.innerHTML = rows.length ? rows.map(c => {
+          const cnt = products.filter(p => p.category === c).length;
+          const vitCnt = products.filter(p => p.category === c && p.active !== false && p.showInCatalog !== false).length;
+          const isHidden = hiddenSet.has(normLabelKey(c));
+          const isOff = isHidden || vitCnt === 0;
+          const safeC = JSON.stringify(c).replace(/"/g, '&quot;');
+          return `
+            <div onclick="selectSec2Category(${safeC})" class="flex items-center justify-between gap-1.5 px-2.5 py-2 cursor-pointer transition ${c === curVal ? 'bg-blue-50' : (isOff ? 'bg-rose-50/40' : 'bg-white hover:bg-slate-50')}">
+              <span class="text-xs font-extrabold truncate ${isOff ? 'line-through text-rose-800' : 'text-slate-800'}">${escapeHtml(c)} <span class="font-bold text-slate-500">(${cnt})</span></span>
+              <span class="inline-flex items-center gap-1 shrink-0">
+                <button type="button" onclick="event.stopPropagation();toggleCategoryClientVisibility(${safeC}, ${isHidden})" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold cursor-pointer ${isOff ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-emerald-50 border-emerald-300 text-emerald-800'}">${isOff ? 'Oculto' : 'Vitrine'}</button>
+                <button type="button" onclick="event.stopPropagation();editCategoryModal(${safeC})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold cursor-pointer">Editar</button>
+                <button type="button" onclick="event.stopPropagation();deleteCategory(${safeC})" class="px-1.5 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10px] font-extrabold cursor-pointer">Excluir</button>
+              </span>
+            </div>`;
+        }).join('') : '<div class="p-3 text-center text-[11px] font-bold text-slate-400">Nenhuma categoria encontrada.</div>';
       }
       const subFilter = document.getElementById('manager-subcat-filter');
       if (subFilter) {
@@ -5867,9 +6001,11 @@
       const info = document.getElementById('manager-category-info');
       if (!sel || !info) return;
       const val = sel.value;
-      if (!val) { info.textContent = 'Cadastre uma categoria em ➕ Nova.'; return; }
+      if (!val) { info.textContent = 'Cadastre uma categoria em + Nova.'; return; }
       const cnt = products.filter(p => p.category === val).length;
-      info.textContent = `${cnt} produto(s) nesta categoria.`;
+      const vitCnt = products.filter(p => p.category === val && p.active !== false && p.showInCatalog !== false).length;
+      const isHidden = new Set(getHiddenClientCategories().map(normLabelKey)).has(normLabelKey(val));
+      info.textContent = `${cnt} produto(s) nesta categoria · ${isHidden || vitCnt === 0 ? 'Oculto' : 'Vitrine'}.`;
     }
 
     function editSelectedManagerCategory() {
@@ -6223,7 +6359,7 @@
       if (cntEl) cntEl.textContent = `${totalBrands} marcas`;
       if (visCntEl) visCntEl.textContent = `${shownVit.length} na vitrine`;
       if (supCntEl) supCntEl.textContent = `${totalSups} fornecedores`;
-      if (sumEl) sumEl.textContent = `🏷️ ${totalBrands} marcas · 🏭 ${totalSups} fornecedores · 👁️ ${shownVit.length} na vitrine`;
+      if (sumEl) sumEl.textContent = `${totalBrands} marcas · ${totalSups} fornecedores · ${shownVit.length} na vitrine`;
 
       if (sel) {
         sel.innerHTML = brands.length
@@ -6266,11 +6402,11 @@
                   <input type="checkbox" ${e.isSup ? 'checked' : ''} onchange="toggleEntitySupplierRole(${safeName},${e.isBrand},${e.isSup})" class="w-3 h-3 accent-blue-700 cursor-pointer" /> Forn.
                 </label>
                 <button type="button" ${e.isBrand ? '' : 'disabled'} onclick="toggleBrandClientVisibility(${safeName}, ${!isVis})" class="px-1.5 py-0.5 rounded-md border text-[10.5px] font-extrabold shrink-0 ${!e.isBrand ? 'opacity-40 cursor-not-allowed bg-slate-100 border-slate-200 text-slate-400' : (isVis ? 'bg-emerald-50 border-emerald-300 text-emerald-700 cursor-pointer' : 'bg-slate-100 border-slate-300 text-slate-600 cursor-pointer')}" title="${e.isBrand ? 'Mostrar ou ocultar na Vitrine' : 'Só marcas podem aparecer na Vitrine'}">
-                  ${isVis ? '👁️ Vitrine' : '🙈 Oculta'}
+                  ${isVis ? 'Vitrine' : 'Oculto'}
                 </button>
                 ${isEd
                   ? `<button type="button" onclick="saveInlineBrandEdit(${safeName},${e.isBrand},${e.isSup})" class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black cursor-pointer shrink-0" title="Salvar">✓</button><button type="button" onclick="cancelInlineBrandEdit()" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-black cursor-pointer shrink-0" title="Cancelar">✕</button>`
-                  : `<button type="button" onclick="startInlineBrandEdit(${safeKey})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] cursor-pointer shrink-0" title="Editar nome aqui mesmo">✏️</button><button type="button" onclick="deleteBrandOrSupplierEntity(${safeName},${e.isBrand},${e.isSup})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-rose-50 text-[11px] cursor-pointer shrink-0" title="Excluir">🗑️</button>`}
+                  : `<button type="button" onclick="startInlineBrandEdit(${safeKey})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] cursor-pointer shrink-0" title="Editar nome aqui mesmo" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10.5px] font-extrabold cursor-pointer shrink-0">Editar</button><button type="button" onclick="deleteBrandOrSupplierEntity(${safeName},${e.isBrand},${e.isSup})" class="px-1.5 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10.5px] font-extrabold cursor-pointer shrink-0" title="Excluir">Excluir</button>`}
               `}
             </div>`;
         }).join('') : '<div class="col-span-full p-4 text-center text-xs font-bold text-slate-400">Nenhum item encontrado nesse filtro.</div>';
@@ -6292,10 +6428,13 @@
     function renderManagerSubcategories() {
       const sel = document.getElementById('manager-subcat-select');
       const catSelect = document.getElementById('manager-subcat-filter');
+      const lblEl = document.getElementById('mgr-sub-dd-label');
+      const itemsEl = document.getElementById('mgr-sub-dd-items');
       if (!sel || !catSelect) return;
       const cat = catSelect.value;
       const subs = subcategories[cat] || [];
       const prev = sel.value;
+      const hiddenSubSet = new Set(getHiddenClientSubcategories().map(normLabelKey));
       sel.innerHTML = subs.length
         ? subs.map(s => {
             const cnt = products.filter(p => p.category === cat && p.subcategory === s).length;
@@ -6303,6 +6442,32 @@
           }).join('')
         : '<option value="">Nenhuma subcategoria</option>';
       if (subs.includes(prev)) sel.value = prev;
+      const curSub = sel.value;
+      if (lblEl) {
+        const cntCur = curSub ? products.filter(p => p.category === cat && p.subcategory === curSub).length : 0;
+        lblEl.textContent = curSub ? `${curSub} (${cntCur} prod.)` : 'Nenhuma subcategoria';
+      }
+      if (itemsEl) {
+        const q = (document.getElementById('mgr-sub-dd-q')?.value || '').trim();
+        const rows = subs.filter(s => !q || (window.smartMatchText ? window.smartMatchText(s, q) : normLabelKey(s).includes(normLabelKey(q))));
+        const safeCat = JSON.stringify(cat).replace(/"/g, '&quot;');
+        itemsEl.innerHTML = rows.length ? rows.map(s => {
+          const cnt = products.filter(p => p.category === cat && p.subcategory === s).length;
+          const vitCnt = products.filter(p => p.category === cat && p.subcategory === s && p.active !== false && p.showInCatalog !== false).length;
+          const isHidden = hiddenSubSet.has(normLabelKey(cat + '|||' + s));
+          const isOff = isHidden || vitCnt === 0;
+          const safeS = JSON.stringify(s).replace(/"/g, '&quot;');
+          return `
+            <div onclick="selectSec2Subcat(${safeS})" class="flex items-center justify-between gap-1.5 px-2.5 py-2 cursor-pointer transition ${s === curSub ? 'bg-blue-50' : (isOff ? 'bg-rose-50/40' : 'bg-white hover:bg-slate-50')}">
+              <span class="text-xs font-extrabold truncate ${isOff ? 'line-through text-rose-800' : 'text-slate-800'}">${escapeHtml(s)} <span class="font-bold text-slate-500">(${cnt})</span></span>
+              <span class="inline-flex items-center gap-1 shrink-0">
+                <button type="button" onclick="event.stopPropagation();toggleSubcatClientVisibility(${safeCat}, ${safeS}, ${isHidden})" class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold cursor-pointer ${isOff ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-emerald-50 border-emerald-300 text-emerald-800'}">${isOff ? 'Oculto' : 'Vitrine'}</button>
+                <button type="button" onclick="event.stopPropagation();editSubcatModal(${safeCat}, ${safeS})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold cursor-pointer">Editar</button>
+                <button type="button" onclick="event.stopPropagation();deleteSubcat(${safeCat}, ${safeS})" class="px-1.5 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10px] font-extrabold cursor-pointer">Excluir</button>
+              </span>
+            </div>`;
+        }).join('') : '<div class="p-3 text-center text-[11px] font-bold text-slate-400">Nenhuma subcategoria encontrada.</div>';
+      }
       updateManagerSubcatInfo();
     }
 
@@ -6333,12 +6498,31 @@
     function renderManagerWeights() {
       const sel = document.getElementById('manager-weight-select');
       const countEl = document.getElementById('manager-weight-count');
+      const lblEl = document.getElementById('mgr-w-dd-label');
+      const itemsEl = document.getElementById('mgr-w-dd-items');
       if (!sel) return;
       const prev = sel.value;
       const sortedW = sortWeightsNatural(weights);
       sel.innerHTML = sortedW.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
       if (prev && sortedW.includes(prev)) sel.value = prev;
-      if (countEl) countEl.textContent = `${sortedW.length} • A–Z`;
+      if (countEl) countEl.textContent = `${sortedW.length} · A–Z`;
+      const curW = sel.value;
+      if (lblEl) lblEl.textContent = curW || 'Sem peso/medida';
+      if (itemsEl) {
+        const q = (document.getElementById('mgr-w-dd-q')?.value || '').trim();
+        const rows = sortedW.filter(w => !q || (window.smartMatchText ? window.smartMatchText(w, q) : normLabelKey(w).includes(normLabelKey(q))));
+        itemsEl.innerHTML = rows.length ? rows.map(w => {
+          const safeW = JSON.stringify(w).replace(/"/g, '&quot;');
+          return `
+            <div onclick="selectSec2Weight(${safeW})" class="flex items-center justify-between gap-1.5 px-2.5 py-2 cursor-pointer transition ${w === curW ? 'bg-blue-50' : 'bg-white hover:bg-slate-50'}">
+              <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(w)}</span>
+              <span class="inline-flex items-center gap-1 shrink-0">
+                <button type="button" onclick="event.stopPropagation();editWeightModal(${safeW})" class="px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold cursor-pointer">Editar</button>
+                <button type="button" onclick="event.stopPropagation();deleteWeight(${safeW})" class="px-1.5 py-0.5 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10px] font-extrabold cursor-pointer">Excluir</button>
+              </span>
+            </div>`;
+        }).join('') : '<div class="p-3 text-center text-[11px] font-bold text-slate-400">Nenhum peso encontrado.</div>';
+      }
     }
 
     function editSelectedManagerWeight() {
@@ -12650,7 +12834,7 @@
     // para desfazer: apaga os filhos antes dos pais
     const childIds=new Set(products.filter(p=>ids.includes(p.id)&&p.parentProductId).map(p=>p.id));
     ids.sort((a,b)=>(childIds.has(b)?1:0)-(childIds.has(a)?1:0));
-    try{ filterProducts(); renderManagerProducts(); }catch(_){}
+    try{ renderCategoryPills(); filterProducts(); renderManagerProducts(); }catch(_){}
     B.busy=false; B.lote={ids,linked,erro:erro?(erro.message||"erro"):null}; B.step=4; draftClear(); try{ localStorage.setItem(LOTE_KEY(),JSON.stringify({at:Date.now(),ids:ids.slice(),file:B.fileName||""})); }catch(e){} render();
   }
   async function desfazer(){
@@ -12658,7 +12842,7 @@
     const ids=B.lote.ids; let ok=true;
     for(let i=0;i<ids.length;i+=100){ const { error } = await sb.from('products').delete().in('id',ids.slice(i,i+100)); if(error){ ok=false; break; } }
     if(ok){ const set=new Set(ids); for(let i=products.length-1;i>=0;i--) if(set.has(products[i].id)) products.splice(i,1); ids.forEach(id=>delete productCostsMap[String(id)]); }
-    try{ filterProducts(); renderManagerProducts(); }catch(_){}
+    try{ renderCategoryPills(); filterProducts(); renderManagerProducts(); }catch(_){}
     B.busy=false; if(ok){ try{ localStorage.removeItem(LOTE_KEY()); }catch(e){} } B.lote={desfeito:ok,n:ids.length,ids:ok?[]:ids,erro:ok?null:"Não consegui desfazer. Tente de novo."}; render();
   }
 
