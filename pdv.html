@@ -5204,13 +5204,14 @@ const ACTS=[
  {k:'entrada',t:'Entrada de mercadoria'},
  {k:'devolve',t:'Troca: devolver dinheiro, mudar valor, ver relatório'},
  {k:'func',t:'Equipe, PIN e abrir o Gestor'},
+ {k:'trocarLoja',t:'Trocar de loja / filial'},
 ];
 const DEF={
- 1:{entrada:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 2:{entrada:S,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 3:{entrada:S,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N},
- 4:{entrada:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N},
- 5:{entrada:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S},
+ 1:{entrada:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 2:{entrada:S,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 3:{entrada:S,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N,trocarLoja:N},
+ 4:{entrada:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N,trocarLoja:N},
+ 5:{entrada:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S,trocarLoja:S},
 };
 const L2={ready:false,staff:[],lv:JSON.parse(JSON.stringify(DEF)),op:null,tab:'func',logs:[]};
 const active=()=>L2.ready&&L2.staff.some(s=>s.active);
@@ -5325,6 +5326,13 @@ const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const 
 const _crs=window.cancelRecordedSale;window.cancelRecordedSale=function(idx){const s=salesHistory[idx];if(!s||!active()||(s.payments||[]).some(p=>p.troca))return _crs.apply(this,arguments);
   need('cancVenda',0,'cancelar uma venda já feita',async by=>{const tot=s.total;const n0=salesHistory.length;await _crs(idx);if(salesHistory.length<n0)l2log('cancel_venda',`Cancelou venda já feita de ${brl(tot)} (itens voltaram ao estoque)`,by);});};
 const _gm=window.goToManager;window.goToManager=function(){need('func',0,'abrir o Gestor',()=>_gm());};
+const _swStore=window.switchPdvGlobalStore;window.switchPdvGlobalStore=function(newSlug){
+  if(!newSlug||newSlug===storeSlug)return;
+  const sel=document.getElementById('global-store-switcher');
+  if(!active())return _swStore(newSlug);
+  if(sel)sel.value=storeSlug;
+  need('trocarLoja',0,'trocar de loja / filial',()=>{if(sel)sel.value=newSlug;_swStore(newSlug);});
+};
 const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Sangria':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
 const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}`,null);return r;};
 
