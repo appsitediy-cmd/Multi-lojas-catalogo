@@ -1272,11 +1272,30 @@
             fm.pai.stock = newClosed;
           }
         }
+        await pdvSyncAutoPause(fm.kid);
+        await pdvSyncAutoPause(fm.pai);
         return { error: null };
       }
       const res = await sb.rpc('pdv_adjust_stock', { p_product_id: productId, p_delta: +d.toFixed(3) });
       if (res && res.error) console.warn('[Estoque]', res.error);
+      if (prod && prod.stock != null) {
+        prod.stock = Math.max(0, +(Number(prod.stock) + d).toFixed(3));
+        await pdvSyncAutoPause(prod);
+      }
       return res || { error: null };
+    }
+    async function pdvSyncAutoPause(p) {
+      if (!sb || !currentStore || !currentStore.auto_pause_zero_stock || !p || !p.id || p.stock == null) return;
+      try {
+        const st = Number(p.stock);
+        if (st <= 0 && p.active !== false) {
+          p.active = false; p.autoPausedZero = true;
+          await sb.from('products').update({ active: false, auto_paused_zero_stock: true }).eq('id', p.id);
+        } else if (st > 0 && p.active === false && p.autoPausedZero) {
+          p.active = true; p.autoPausedZero = false;
+          await sb.from('products').update({ active: true, auto_paused_zero_stock: false }).eq('id', p.id);
+        }
+      } catch (e) { console.warn('[AutoPause PDV]', e); }
     }
     function smartText(text, q) {
       q = normText(q).trim(); if (!q) return true;
@@ -1556,7 +1575,9 @@
             name: p.name || '',
             plu: String(p.internal_code || '').trim(),
             ean: String(p.barcode || '').trim(),
-            extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => typeof x === 'string' ? x : (x.code || '')).filter(Boolean) : [],
+            active: p.active !== false,
+          autoPausedZero: !!p.auto_paused_zero_stock,
+          extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => typeof x === 'string' ? x : (x.code || '')).filter(Boolean) : [],
             price: parseFloat(p.price) || 0,
             promoPrice: (p.promo && p.promo_price && parseFloat(p.promo_price) > 0) ? parseFloat(p.promo_price) : null,
             unit: (p.unit_type || 'UN').toUpperCase(),
@@ -3098,7 +3119,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         e.preventDefault();
         if (gvChosen) { document.getElementById('gv-amount')?.focus(); return; }
         const raw = (document.getElementById('gv-search')?.value || '').trim();
-        const ex = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw) : [];
+        const ex = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw || (Array.isArray(p.extraEans) && p.extraEans.includes(raw))) : [];
         if (ex.length === 1) { gvList = ex; gvPick(0); return; }
         if (gvList.length) gvPick(gvIdx);
       }

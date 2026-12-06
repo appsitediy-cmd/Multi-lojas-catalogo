@@ -650,7 +650,7 @@
     const s = allStores.find(x => x.id === id); if (!s) return;
     if (!(await salvarConta(id, { account_type: v || null }, ''))) return;
     const patch = {};
-    if (v === 'teste' && !s.plan_expires_at) patch.plan_expires_at = new Date(Date.now() + 30 * dia).toISOString().slice(0, 10) + 'T23:59:59Z';
+    if (v === 'teste' && !s.plan_expires_at) { const _d = new Date(Date.now() + 30 * dia); const _br = _d.getFullYear() + '-' + String(_d.getMonth() + 1).padStart(2, '0') + '-' + String(_d.getDate()).padStart(2, '0'); patch.plan_expires_at = _br + 'T23:59:59-03:00'; }
     if (v === 'cortesia' && s.plan_expires_at) patch.plan_expires_at = null;
     const msg = v === 'cortesia' ? `🎁 ${s.name}: cortesia (não vence, não bloqueia)` : v === 'teste' ? `🧪 ${s.name}: teste grátis` : v === 'pagante' ? `💳 ${s.name}: pagante` : `${s.name}: sem tipo`;
     if (Object.keys(patch).length) await saveStoreUpdate(id, patch, msg); else showToast(msg);

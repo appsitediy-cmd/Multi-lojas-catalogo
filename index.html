@@ -1921,7 +1921,7 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <label for="bulk-default-cat" class="text-[10px] font-extrabold text-[#176E7B]">Categoria padrão do lote</label>
-                <button type="button" onclick="toggleBulkQuickAdd('cat')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button>
+                <span class="inline-flex items-center gap-1"><button type="button" onclick="toggleBulkQuickAdd('cat', undefined, 'new')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button><button type="button" onclick="toggleBulkQuickAdd('cat', true, 'edit')" class="bg-white hover:bg-cyan-50 border border-[#7dd3fc] text-[#176E7B] text-[10px] font-black px-2 py-0.5 rounded-lg transition">✏️ Editar</button></span>
               </div>
               <div id="bulk-qa-cat-box" class="hidden flex gap-1 bg-white p-1 rounded-xl border-2 border-[#2EB4C7] shadow-sm">
                 <input id="bulk-qa-cat-input" type="text" placeholder="Ex: 💊 Farmácia" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmBulkQuickAdd('cat');}" class="flex-1 min-w-0 text-xs font-bold px-2 py-1 focus:outline-none text-slate-800">
@@ -1933,7 +1933,7 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <label for="bulk-default-sub" class="text-[10px] font-extrabold text-[#176E7B]">Subcategoria padrão</label>
-                <button type="button" onclick="toggleBulkQuickAdd('sub')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button>
+                <span class="inline-flex items-center gap-1"><button type="button" onclick="toggleBulkQuickAdd('sub', undefined, 'new')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button><button type="button" onclick="toggleBulkQuickAdd('sub', true, 'edit')" class="bg-white hover:bg-cyan-50 border border-[#7dd3fc] text-[#176E7B] text-[10px] font-black px-2 py-0.5 rounded-lg transition">✏️ Editar</button></span>
               </div>
               <div id="bulk-qa-sub-box" class="hidden flex gap-1 bg-white p-1 rounded-xl border-2 border-[#2EB4C7] shadow-sm">
                 <input id="bulk-qa-sub-input" type="text" placeholder="Ex: Antipulgas" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmBulkQuickAdd('sub');}" class="flex-1 min-w-0 text-xs font-bold px-2 py-1 focus:outline-none text-slate-800">
@@ -1946,7 +1946,7 @@
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <label for="bulk-default-brand" class="text-[10px] font-extrabold text-[#176E7B]">Marca / Fornecedor padrão</label>
-                <button type="button" onclick="toggleBulkQuickAdd('brand')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button>
+                <span class="inline-flex items-center gap-1"><button type="button" onclick="toggleBulkQuickAdd('brand', undefined, 'new')" class="bg-[#176E7B] hover:bg-[#11535D] active:scale-95 text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Nova</button><button type="button" onclick="toggleBulkQuickAdd('brand', true, 'edit')" class="bg-white hover:bg-cyan-50 border border-[#7dd3fc] text-[#176E7B] text-[10px] font-black px-2 py-0.5 rounded-lg transition">✏️ Editar</button></span>
               </div>
               <div id="bulk-qa-brand-box" class="hidden flex gap-1 bg-white p-1 rounded-xl border-2 border-[#2EB4C7] shadow-sm">
                 <input id="bulk-qa-brand-input" type="text" placeholder="Ex: Zoetis" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmBulkQuickAdd('brand');}" class="flex-1 min-w-0 text-xs font-bold px-2 py-1 focus:outline-none text-slate-800">
@@ -1996,6 +1996,14 @@
                   <option value="5">+5% quebra</option>
                 </select>
               </div>
+              <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="bulk-multiblock" checked onchange="parseBulkPreview()" class="w-4 h-4 accent-emerald-600 rounded">
+                <span class="text-[11px] font-bold text-emerald-950">📦 Ler blocos extras (O–Z)</span>
+              </label>
+              <label class="flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1.5 cursor-pointer select-none">
+                <input type="checkbox" id="bulk-multicode" checked onchange="parseBulkPreview()" class="w-4 h-4 accent-indigo-600 rounded">
+                <span class="text-[11px] font-bold text-indigo-950">🧩 Agrupar Multicódigos no PLU</span>
+              </label>
             </div>
           </div>
         </div>
@@ -2004,12 +2012,12 @@
             <span id="bulk-preview-count" class="text-xs font-extrabold text-slate-700">0 itens identificados</span>
             <span id="bulk-detected-cols" class="text-[10px] font-bold text-[#176E7B] bg-[#E8F8FA] px-2 py-0.5 rounded-lg"></span>
           </div>
-          <div id="bulk-preview-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          <div id="bulk-audit-bar" class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2"></div><div id="bulk-new-brands-alert" class="hidden flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-amber-900"></div><div id="bulk-preview-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
       </div>
       <div class="p-4 border-t border-slate-200 bg-slate-50 flex gap-2">
         <button onclick="closeBulkModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancelar</button>
-        <button onclick="processBulkImport()" class="w-2/3 bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 rounded-xl text-xs shadow transition">Importar Produtos para Nuvem</button>
+        <button id="bulk-import-submit-btn" onclick="processBulkImport()" class="w-2/3 bg-slate-800 hover:bg-slate-900 text-white font-extrabold py-2.5 rounded-xl text-xs shadow transition">Importar Produtos para Nuvem</button>
       </div>
     </div>
   </div>
@@ -4767,6 +4775,74 @@
       return dp[a.length][b.length];
     }
 
+    function _smartLevSmall(a, b, maxD = 2) {
+      if (a === b) return 0;
+      const la = a.length, lb = b.length;
+      if (Math.abs(la - lb) > maxD) return maxD + 1;
+      let prev = new Array(lb + 1), curr = new Array(lb + 1);
+      for (let j = 0; j <= lb; j++) prev[j] = j;
+      for (let i = 1; i <= la; i++) {
+        curr[0] = i;
+        let rowMin = curr[0];
+        for (let j = 1; j <= lb; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+          if (curr[j] < rowMin) rowMin = curr[j];
+        }
+        if (rowMin > maxD) return maxD + 1;
+        const tmp = prev; prev = curr; curr = tmp;
+      }
+      return prev[lb];
+    }
+
+    function smartMatchText(haystack, query) {
+      const qNorm = normalizeSearchText(query);
+      if (!qNorm) return true;
+      const full = normalizeSearchText(haystack);
+      if (!full) return false;
+      if (full.includes(qNorm)) return true;
+      const qCompact = qNorm.replace(/[^a-z0-9]/g, '');
+      const fCompact = full.replace(/[^a-z0-9]/g, '');
+      if (qCompact.length >= 2 && fCompact.includes(qCompact)) return true;
+      const qPhon = phoneticSearchText(qNorm).replace(/[^a-z0-9]/g, '');
+      const fPhon = phoneticSearchText(full).replace(/[^a-z0-9]/g, '');
+      if (qPhon.length >= 3 && fPhon.includes(qPhon)) return true;
+      const qTokens = qNorm.split(/[^a-z0-9]+/).filter(Boolean);
+      const fTokens = full.split(/[^a-z0-9]+/).filter(Boolean);
+      if (!qTokens.length) return true;
+      return qTokens.every(qt => {
+        if (full.includes(qt)) return true;
+        const qtPhon = phoneticSearchText(qt);
+        const maxD = qt.length >= 6 ? 2 : (qt.length >= 3 ? 1 : 0);
+        return fTokens.some(ft => {
+          if (ft.includes(qt) || (qt.length >= 3 && ft.startsWith(qt.slice(0, 3)) && qt.length <= ft.length + 1 && _smartLevSmall(qt, ft.slice(0, qt.length), 1) <= 1)) return true;
+          if (qtPhon.length >= 3 && phoneticSearchText(ft).includes(qtPhon)) return true;
+          return maxD > 0 && _smartLevSmall(qt, ft, maxD) <= maxD;
+        });
+      });
+    }
+
+    function smartScoreText(haystack, query) {
+      const qNorm = normalizeSearchText(query);
+      const full = normalizeSearchText(haystack);
+      if (!qNorm || !full) return 0;
+      let score = 0;
+      if (full === qNorm) score += 100;
+      else if (full.startsWith(qNorm)) score += 60;
+      else if (full.includes(qNorm)) score += 40;
+      const qTokens = qNorm.split(/[^a-z0-9]+/).filter(w => w.length >= 2);
+      const fTokens = full.split(/[^a-z0-9]+/).filter(Boolean);
+      qTokens.forEach(qt => {
+        if (fTokens.includes(qt)) score += 18;
+        else if (fTokens.some(ft => ft.startsWith(qt))) score += 12;
+        else if (full.includes(qt)) score += 8;
+        else if (qt.length >= 3 && fTokens.some(ft => _smartLevSmall(qt, ft, qt.length >= 6 ? 2 : 1) <= (qt.length >= 6 ? 2 : 1))) score += 5;
+      });
+      return score;
+    }
+    window.smartMatchText = smartMatchText;
+    window.smartScoreText = smartScoreText;
+
     function smartMatchProduct(product, query) {
       const qNorm = normalizeSearchText(query);
       if (!qNorm) return true;
@@ -6158,7 +6234,7 @@
       if (listEl) {
         const q = normLabelKey(document.getElementById('mgr-brand-search')?.value || '');
         const rows = allEntities.filter(e => {
-          if (q && !e.key.includes(q)) return false;
+          if (q && !smartMatchText(e.name + ' ' + e.key, q)) return false;
           const isVis = e.isBrand && !hiddenSet.has(e.name);
           const cnt = e.pids.size;
           if (mgrBrandFilter === 'brand') return e.isBrand;
@@ -6609,21 +6685,49 @@
       return best;
     }
 
-    function getBulkParentCandidates(row) {
+    let _bulkAuditFilter = 'all';
+    function setBulkAuditFilter(f) { _bulkAuditFilter = f || 'all'; renderBulkPreview(); }
+    function toggleBulkCasarPanel(idx) {
+      const r = bulkRows[idx];
+      if (!r) return;
+      r._casarOpen = !r._casarOpen;
+      renderBulkPreview();
+      if (r._casarOpen) setTimeout(() => document.getElementById(`bulk-casar-q-${idx}`)?.focus(), 30);
+    }
+    function filterBulkCasarList(idx, q) {
+      const sel = document.getElementById(`bulk-casar-sel-${idx}`);
+      const r = bulkRows[idx];
+      if (!sel || !r) return;
+      const cands = getBulkParentCandidates(r, q);
+      const curVal = r.parentLink ? (r.parentLink.type === 'batch' ? `batch:${r.parentLink.batchIdx}` : `existing:${r.parentLink.id}`) : '';
+      sel.innerHTML = `<option value="">-- Escolha o Saco Pai (${cands.length} encontrados) --</option>` + cands.slice(0, 80).map((c, ci) =>
+        `<option value="${c.val}" ${c.val === curVal ? 'selected' : ''}>${ci === 0 && c.score > 10 ? '⭐ ' : ''}${escapeHtml(c.name)} (÷ ${c.kg}kg)</option>`
+      ).join('');
+    }
+    function getBulkParentCandidates(row, query = '') {
       const list = [];
+      const refTxt = `${row?.name || ''} ${row?.brand || ''}`.replace(/\b(GRANEL|AVULSO|FRACIONADO|KG)\b/gi, ' ').trim();
+      const qTrim = String(query || '').trim();
       products.forEach(p => {
-        const kg = extractKgFromProductName(p.name);
-        if (kg && kg >= 2 && !/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(p.name)) {
-          list.push({ val: `existing:${p.id}`, type: 'existing', id: p.id, name: p.name, kg });
+        const kg = extractKgFromProductName(p.name) || 15;
+        if (!/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(p.name)) {
+          const hay = `${p.name} ${p.brand || ''} ${p.internalCode || ''} ${p.barcode || ''}`;
+          if (qTrim && !smartMatchText(hay, qTrim)) return;
+          const score = (qTrim ? smartScoreText(hay, qTrim) * 2 : 0) + smartScoreText(hay, refTxt) + (extractKgFromProductName(p.name) >= 2 ? 10 : 0);
+          list.push({ val: `existing:${p.id}`, type: 'existing', id: p.id, name: p.name, kg, score });
         }
       });
       bulkRows.forEach((o, idx) => {
-        if (o === row) return;
-        const kg = extractKgFromProductName(o.name);
-        if (kg && kg >= 2 && !/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(o.name)) {
-          list.push({ val: `batch:${idx}`, type: 'batch', batchIdx: idx, name: o.name, kg });
+        if (o === row || o._batchDupOf !== null) return;
+        const kg = extractKgFromProductName(o.name) || 15;
+        if (!/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(o.name)) {
+          const hay = `${o.name} ${o.brand || ''} ${o.internalCode || ''} ${o.barcode || ''}`;
+          if (qTrim && !smartMatchText(hay, qTrim)) return;
+          const score = (qTrim ? smartScoreText(hay, qTrim) * 2 : 0) + smartScoreText(hay, refTxt) + (extractKgFromProductName(o.name) >= 2 ? 10 : 0);
+          list.push({ val: `batch:${idx}`, type: 'batch', batchIdx: idx, name: o.name, kg, score });
         }
       });
+      list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'pt-BR'));
       return list;
     }
 
@@ -6898,7 +7002,7 @@
           const softHits = allWords.filter(w => n.includes(w)).length;
           return { prod: o, score: strongHits * 3 + softHits, isSimilar: strongHits >= 1 || softHits >= 2 };
         })
-        .filter(x => !q || norm(x.prod.name).includes(norm(q)) || String(x.prod.barcode || '').includes(q))
+        .filter(x => !q || smartMatchProduct(x.prod, q) || smartMatchText([x.prod.name, x.prod.barcode, x.prod.internalCode, ...(x.prod.extraBarcodes || [])].join(' '), q))
         .sort((a, b) => (selSet.has(Number(b.prod.id)) ? 1 : 0) - (selSet.has(Number(a.prod.id)) ? 1 : 0) || b.score - a.score || a.prod.name.localeCompare(b.prod.name, 'pt-BR'))
         .slice(0, 40);
 
@@ -9317,7 +9421,9 @@
       updateBulkSubHint();
     }
 
-    function toggleBulkQuickAdd(type, force) {
+    let _bulkQaMode = { cat: 'new', sub: 'new', brand: 'new' };
+    let _bulkQaOldVal = { cat: '', sub: '', brand: '' };
+    function toggleBulkQuickAdd(type, force, mode = 'new') {
       ['cat', 'sub', 'brand'].forEach(t => {
         const b = document.getElementById(`bulk-qa-${t}-box`);
         if (b && t !== type) b.classList.add('hidden');
@@ -9325,10 +9431,18 @@
       const box = document.getElementById(`bulk-qa-${type}-box`);
       if (!box) return;
       const show = typeof force === 'boolean' ? force : box.classList.contains('hidden');
+      const sel = document.getElementById(`bulk-default-${type}`);
+      const curVal = (sel?.value || '').trim();
+      if (show && mode === 'edit' && !curVal) {
+        showToast('⚠️ Selecione um item na lista abaixo para editar.');
+        return;
+      }
+      _bulkQaMode[type] = mode;
+      _bulkQaOldVal[type] = mode === 'edit' ? curVal : '';
       box.classList.toggle('hidden', !show);
       if (show) {
         const inp = document.getElementById(`bulk-qa-${type}-input`);
-        if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 30); }
+        if (inp) { inp.value = mode === 'edit' ? curVal : ''; setTimeout(() => { inp.focus(); if (mode === 'edit') inp.select(); }, 30); }
       }
     }
 
@@ -9337,6 +9451,41 @@
       const clean = (inp?.value || '').trim();
       if (!clean) {
         showToast('⚠️ Digite um nome antes de salvar.');
+        return;
+      }
+      if (_bulkQaMode[type] === 'edit' && _bulkQaOldVal[type]) {
+        const oldVal = _bulkQaOldVal[type];
+        if (oldVal !== clean) {
+          if (type === 'cat') {
+            const ci = categories.indexOf(oldVal);
+            if (ci !== -1) categories[ci] = clean;
+            if (subcategories[oldVal]) { subcategories[clean] = subcategories[oldVal]; delete subcategories[oldVal]; }
+            bulkRows.forEach(r => { if (r.category === oldVal) r.category = clean; });
+            await saveStoreMetaToCloud();
+            renderCategoryPills(); renderManagerCategories(); updateManagerDropdowns(); syncEditProductSelects(true);
+          } else if (type === 'sub') {
+            const curCat = document.getElementById('bulk-default-cat')?.value || '';
+            if (curCat && Array.isArray(subcategories[curCat])) {
+              const si = subcategories[curCat].indexOf(oldVal);
+              if (si !== -1) subcategories[curCat][si] = clean;
+            }
+            bulkRows.forEach(r => { if (r.subcategory === oldVal) r.subcategory = clean; });
+            await saveStoreMetaToCloud();
+            renderManagerSubcategories(); updateManagerDropdowns(); syncEditProductSelects(true);
+          } else if (type === 'brand') {
+            const bi = brands.indexOf(oldVal);
+            if (bi !== -1) brands[bi] = clean;
+            bulkRows.forEach(r => { if (r.brand === oldVal) r.brand = clean; });
+            await saveStoreMetaToCloud();
+            renderManagerBrands(); updateManagerDropdowns(); syncEditProductSelects(true);
+          }
+          syncBulkDropdowns(true);
+          const sel = document.getElementById(`bulk-default-${type}`);
+          if (sel) sel.value = clean;
+          renderBulkPreview();
+          showToast(`✏️ Renomeado "${oldVal}" → "${clean}"!`);
+        }
+        toggleBulkQuickAdd(type, false);
         return;
       }
       if (type === 'cat') {
@@ -9487,12 +9636,13 @@
     function classifyBulkHeaderCell(cell) {
       const k = String(cell || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!k) return null;
-      if (/^(plu|codinterno|codigointerno|codigo|cod|ref|referencia|sku|proidproduto|idproduto)$/.test(k)) return 'internal_code';
+      if (/^(plu|codinterno|codigointerno|ref|referencia|sku|proidproduto|idproduto)$/.test(k)) return 'internal_code';
+      if (/^(codigo|cod)$/.test(k)) return arguments[1] ? 'barcode' : 'internal_code';
       if (/^(procodproduto|ean|gtin|barcode|codbarras|codigobarras|codigodebarras|codproduto)$/.test(k)) return 'barcode';
       if (/^(eansextras|codigosextras|extrabarcodes|barrasextras|outroseans)$/.test(k)) return 'extra_barcodes';
       if (/^(procodncm|ncm|codncm)$/.test(k)) return 'ncm';
       if (/^(prodescproduto|descproduto|descricao|produto|nome|item|desc)$/.test(k)) return 'name';
-      if (/^(provprod|vprod|preco|precovenda|valor|valorvenda|vlr|price|venda)$/.test(k)) return 'price';
+      if (/^(provprod|vprod|preco|precovenda|valor|valorvenda|valorfinal|vlr|price|venda)$/.test(k)) return 'price';
       if (/^(custo|precocusto|precodecusto|vlrcusto|valorcusto|custounit|cost|costprice|provcompra|vcustoprod|provcusto)$/.test(k)) return 'cost_price';
       if (/^(qsaldo|saldo|estoque|qtd|quantidade|qtde|stock)$/.test(k)) return 'stock';
       if (/^(estoquemin|estoqueminimo|minstock|qtdmin|minimo)$/.test(k)) return 'min_stock';
@@ -9578,10 +9728,11 @@
       if (rawLines.length === 0) { bulkRows = []; if (wrap) wrap.classList.add('hidden'); return; }
 
       const firstParts = splitBulkLine(rawLines[0]);
+      const _hasIdProdHeader = firstParts.some(c => /^(proidproduto|idproduto|plu|codinterno|codigointerno)$/.test(String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')));
       const headerMap = {};
       let headerMatchCount = 0;
       firstParts.forEach((cell, idx) => {
-        const role = classifyBulkHeaderCell(cell);
+        const role = classifyBulkHeaderCell(cell, _hasIdProdHeader);
         if (role) {
           headerMap[idx] = role;
           headerMatchCount++;
@@ -9589,7 +9740,24 @@
       });
 
       const hasHeader = headerMatchCount >= 2;
-      const dataLines = hasHeader ? rawLines.slice(1) : rawLines;
+      const _readMultiBlock = !!document.getElementById('bulk-multiblock')?.checked;
+      const _rawDataLines = hasHeader ? rawLines.slice(1) : rawLines;
+      const dataLines = [];
+      const _maxHdrIdx = hasHeader ? Math.max(...Object.keys(headerMap).map(Number), 0) : 0;
+      _rawDataLines.forEach(line => {
+        dataLines.push(line);
+        if (_readMultiBlock && hasHeader && _maxHdrIdx >= 6) {
+          const pts = splitBulkLine(line);
+          // Detecta bloco espelhado O–Z (ex.: cols 14..25 na Tabela 1 Saurus, separadas por 2 colunas vazias)
+          const off = _maxHdrIdx + 3;
+          if (pts.length > off + 3) {
+            const extraSlice = pts.slice(off, off + _maxHdrIdx + 1);
+            if (extraSlice.some(v => String(v || '').trim() !== '')) {
+              dataLines.push(extraSlice.join(' | '));
+            }
+          }
+        }
+      });
       if (colsBadge) {
         if (hasHeader) {
           const labels = {
@@ -9835,24 +10003,39 @@
     // _dupId = produto que já existe no cadastro (por código de barras, PLU ou nome).
     function computeBulkRowStatus() {
       const seen = [];
+      const mergeMulti = !!document.getElementById('bulk-multicode')?.checked;
       bulkRows.forEach((r, idx) => {
         r._batchDupOf = null;
+        r._mergedInto = null;
         const bKey = normalizeBarcodeKey(r.barcode);
         const pluKey = String(r.internalCode || '').trim().toLowerCase();
         const nKey = normalizeProductNameKey(r.name);
         if (r.checked) {
           const prev = seen.find(s =>
-            (bKey && s.bKey === bKey) ||
-            (pluKey && s.pluKey === pluKey) ||
-            (nKey && s.nKey === nKey && !(bKey && s.bKey && s.bKey !== bKey))
+            (pluKey && s.pluKey && s.pluKey === pluKey) ||
+            (bKey && s.bKey && s.bKey === bKey && (!pluKey || !s.pluKey || pluKey === s.pluKey)) ||
+            (nKey && s.nKey === nKey && !(bKey && s.bKey && s.bKey !== bKey) && !(pluKey && s.pluKey && s.pluKey !== pluKey))
           );
-          if (prev) r._batchDupOf = prev.idx;
-          else seen.push({ idx, bKey, pluKey, nKey });
+          if (prev) {
+            if (mergeMulti && pluKey && prev.pluKey === pluKey && bKey && bKey !== prev.bKey) {
+              const target = bulkRows[prev.idx];
+              if (target) {
+                target.extraBarcodes = Array.isArray(target.extraBarcodes) ? target.extraBarcodes : [];
+                if (!target.extraBarcodes.includes(bKey)) target.extraBarcodes.push(bKey);
+                r._mergedInto = prev.idx;
+              }
+            }
+            r._batchDupOf = prev.idx;
+          } else {
+            seen.push({ idx, bKey, pluKey, nKey });
+          }
         }
         const dup = findDuplicateProduct(r.name, r.barcode, null, r.internalCode);
         r._dupId = dup ? dup.match.id : null;
         r._dupReason = dup ? dup.reason : null;
         r._similarMatch = !dup ? findSimilarExistingProduct(r.name) : null;
+        const existingProd = r._dupId ? products.find(p => p.id === r._dupId) : null;
+        r._isFamilyRow = !!(r.parentLink || (existingProd && (existingProd.parentProductId || products.some(c => c.parentProductId === existingProd.id))));
       });
     }
 
@@ -9878,8 +10061,44 @@
       });
       const activeCount = bulkRows.filter(r => r.checked && r._batchDupOf === null && !(dupMode === 'skip' && r._dupId)).length;
       count.textContent = `${activeCount} a processar (${newCount} novos • ${dupCount} já cadastrados${batchDupCount ? ` • ${batchDupCount} repetidos na lista` : ''})`;
+      const existingBrandSet = new Set(brands.map(b => String(b).toLowerCase()));
+      const multiCnt = bulkRows.filter(r => r._batchDupOf === null && Array.isArray(r.extraBarcodes) && r.extraBarcodes.length > 0).length;
+      const famCnt = bulkRows.filter(r => r._batchDupOf === null && (r.parentLink || r._isFamilyRow)).length;
+      const zeroCnt = bulkRows.filter(r => r._batchDupOf === null && (!r.price || r.price <= 0)).length;
+      const newBrandList = [...new Set(bulkRows.filter(r => r._batchDupOf === null && r.brand && r.brand !== 'Sem Marca' && !existingBrandSet.has(String(r.brand).toLowerCase())).map(r => r.brand))];
+      const newBrandCnt = bulkRows.filter(r => r._batchDupOf === null && r.brand && r.brand !== 'Sem Marca' && !existingBrandSet.has(String(r.brand).toLowerCase())).length;
+      const auditBar = document.getElementById('bulk-audit-bar');
+      if (auditBar) {
+        const chips = [
+          ['all', `Todos (${bulkRows.length})`],
+          ['new', `🆕 Novos (${newCount})`],
+          ['upd', `🔄 Atualizar (${dupCount})`],
+          ['multi', `🎨 Multicódigos (${multiCnt})`],
+          ['fam', `🔗 Pai/Filho (${famCnt})`],
+          ['zero', `⚠️ Preço R$ 0 (${zeroCnt})`],
+          ['newbrand', `🏷️ Marcas novas (${newBrandCnt})`],
+          ['rep', `🔁 Repetidos (${batchDupCount})`]
+        ];
+        auditBar.innerHTML = chips.map(([k, lbl]) => `<button type="button" onclick="setBulkAuditFilter('${k}')" class="px-2.5 py-1 rounded-full text-[10px] font-black border transition ${_bulkAuditFilter === k ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${lbl}</button>`).join('');
+      }
+      const nbAlert = document.getElementById('bulk-new-brands-alert');
+      if (nbAlert) {
+        if (newBrandList.length) {
+          nbAlert.classList.remove('hidden');
+          nbAlert.innerHTML = `<span>🏷️ ${newBrandList.length} marca(s) nova(s): <b>${escapeHtml(newBrandList.slice(0, 8).join(', '))}${newBrandList.length > 8 ? '…' : ''}</b></span><button type="button" onclick="setBulkAuditFilter('newbrand')" class="bg-amber-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-black">Filtrar</button>`;
+        } else {
+          nbAlert.classList.add('hidden');
+        }
+      }
       const validCats = categories.filter(c => c !== "Todos");
       list.innerHTML = bulkRows.map((r, i) => {
+        if (_bulkAuditFilter === 'new' && (r._batchDupOf !== null || r._dupId)) return '';
+        if (_bulkAuditFilter === 'upd' && (r._batchDupOf !== null || !r._dupId)) return '';
+        if (_bulkAuditFilter === 'multi' && !(r._batchDupOf === null && Array.isArray(r.extraBarcodes) && r.extraBarcodes.length > 0)) return '';
+        if (_bulkAuditFilter === 'fam' && !(r._batchDupOf === null && (r.parentLink || r._isFamilyRow))) return '';
+        if (_bulkAuditFilter === 'zero' && !(r._batchDupOf === null && (!r.price || r.price <= 0))) return '';
+        if (_bulkAuditFilter === 'newbrand' && !(r._batchDupOf === null && r.brand && r.brand !== 'Sem Marca' && !existingBrandSet.has(String(r.brand).toLowerCase()))) return '';
+        if (_bulkAuditFilter === 'rep' && r._batchDupOf === null) return '';
         const isDup = !!r._dupId;
         const isBatchDup = r._batchDupOf !== null;
         const skipped = isBatchDup || (isDup && dupMode === 'skip');
@@ -9900,11 +10119,13 @@
         const similarWarn = r._similarMatch
           ? `<div class="bg-amber-50 border border-amber-300 rounded-lg px-2 py-1 text-[10px] font-extrabold text-amber-900">⚠️ Parecido com já cadastrado: <strong>${escapeHtml(r._similarMatch.name)}</strong> — desmarque acima se for o mesmo produto!</div>`
           : '';
-        const isGranelPrev = r.unitType === 'KG' || /\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(r.name);
-        const pCands = isGranelPrev ? getBulkParentCandidates(r) : [];
         const curParentVal = r.parentLink ? (r.parentLink.type === 'batch' ? `batch:${r.parentLink.batchIdx}` : `existing:${r.parentLink.id}`) : '';
-        const parentBar = (isGranelPrev && pCands.length)
-          ? `<div class="flex flex-wrap items-center justify-between gap-1.5 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1 text-[10px] font-bold text-indigo-900"><span>🔗 Saco Pai (Granel):</span><select onchange="setBulkRowParent(${i}, this.value)" class="flex-1 min-w-[160px] bg-white border border-indigo-300 rounded px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-950 cursor-pointer"><option value="">Sem vínculo</option>${pCands.map(c => `<option value="${c.val}" ${c.val === curParentVal ? 'selected' : ''}>${escapeHtml(c.name)} (÷ ${c.kg}kg)</option>`).join('')}</select></div>`
+        const marginPct = (r.price > 0 && r.costPrice > 0) ? (((r.price - r.costPrice) / r.price) * 100) : null;
+        if (marginPct !== null) metaParts.push(`📊 Margem: ${marginPct.toFixed(1).replace('.', ',')}%`);
+        const casarBtn = `<button type="button" onclick="toggleBulkCasarPanel(${i})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border transition ${curParentVal ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'}">${curParentVal ? `🔗 Filho de ${escapeHtml(String(r.parentLink.name || '').slice(0, 18))}…` : '🔗 Casar Pai/Filho'}</button>`;
+        const pCands = r._casarOpen ? getBulkParentCandidates(r) : [];
+        const parentBar = r._casarOpen
+          ? `<div class="flex flex-wrap items-center gap-1.5 bg-indigo-50 border border-indigo-300 rounded-lg p-1.5 text-[10px] font-bold text-indigo-900"><input id="bulk-casar-q-${i}" type="text" placeholder="🔎 Buscar Saco Pai (nome, erro digitação, PLU)..." oninput="filterBulkCasarList(${i}, this.value)" class="w-full sm:w-56 bg-white border border-indigo-300 rounded px-2 py-1 text-[10px] font-bold text-slate-800"><select id="bulk-casar-sel-${i}" onchange="setBulkRowParent(${i}, this.value)" class="flex-1 min-w-[180px] bg-white border border-indigo-300 rounded px-1.5 py-1 text-[10px] font-extrabold text-indigo-950 cursor-pointer"><option value="">Sem vínculo</option>${pCands.slice(0, 80).map((c, ci) => `<option value="${c.val}" ${c.val === curParentVal ? 'selected' : ''}>${ci === 0 && c.score > 10 ? '⭐ ' : ''}${escapeHtml(c.name)} (÷ ${c.kg}kg)</option>`).join('')}</select></div>`
           : '';
         return `
         <div class="border rounded-xl p-2 space-y-1.5 text-[11px] ${skipped ? 'bg-slate-100 border-slate-200 opacity-60' : 'bg-slate-50 border-slate-200'}">
@@ -9913,8 +10134,9 @@
               <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="bulkRows[${i}].checked = this.checked; renderBulkPreview();" class="w-4 h-4 accent-[#2EB4C7]">
               ${statusBadge}
             </div>
-            <div class="text-[10px] font-semibold text-slate-500">
-              ${metaParts.join(' • ')}
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+              <span>${metaParts.join(' • ')}</span>
+              ${!isBatchDup ? casarBtn : ''}
             </div>
           </div>
           <div class="grid grid-cols-12 gap-1.5 items-center">
@@ -9933,8 +10155,14 @@
       `; }).join('');
     }
 
+    let _bulkImporting = false;
     async function processBulkImport() {
-      if (!sb || !currentStoreId) return;
+      if (!sb || !currentStoreId || _bulkImporting) return;
+      _bulkImporting = true;
+      const _impBtn = document.getElementById('bulk-import-submit-btn');
+      const _origBtnTxt = _impBtn ? _impBtn.textContent : '';
+      if (_impBtn) { _impBtn.disabled = true; _impBtn.textContent = '⏳ Importando...'; }
+      try {
       const dupMode = document.getElementById('bulk-duplicate-mode')?.value || 'update';
       const pauseZeroStock = !!document.getElementById('bulk-pause-zero-stock')?.checked;
       const pauseAllImported = !!document.getElementById('bulk-pause-all')?.checked;
@@ -10178,6 +10406,10 @@
       if (skippedRepeats) extras.push(`${skippedRepeats} repetido(s) na lista ignorado(s)`);
       if (pausedNoPrice) extras.push(`${pausedNoPrice} sem preço entraram pausados`);
       showToast(`✅ ${insertedCount} novo(s) importado(s) e ${updatedCount} atualizado(s)!${extras.length ? ` (${extras.join(' • ')})` : ''}`);
+      } finally {
+        _bulkImporting = false;
+        if (_impBtn) { _impBtn.disabled = false; _impBtn.textContent = _origBtnTxt || 'Importar Produtos para Nuvem'; }
+      }
     }
 
     function exportJSON() {
@@ -10383,7 +10615,7 @@
       });
 
       let clients = buildGroupedCustomers(filteredOrders).filter(c => {
-        const matchQ = !q || [c.name, c.phone, c.address, c.notes, ...c.orders.map(o => o.items)].some(v => (v || '').toLowerCase().includes(q));
+        const matchQ = !q || smartMatchText([c.name, c.phone, c.address, c.notes, ...c.orders.map(o => o.items)].join(' '), q);
         if (!matchQ) return false;
         if (onlyMissingClients) {
           const days = getDaysSinceOrder(c.latestOrder.date, c.latestOrder.orderDateIso);
@@ -11053,7 +11285,7 @@
         people: Math.max(1, x.visitors.size),
         lastAt: x.lastAt
       }));
-      if (searchQ) items = items.filter(x => x.name.toLowerCase().includes(searchQ));
+      if (searchQ) items = items.filter(x => smartMatchText(x.name, searchQ));
 
       if (sortMode === 'asc') items.sort((a, b) => a.clicks - b.clicks || a.lastAt - b.lastAt);
       else if (sortMode === 'recent') items.sort((a, b) => b.lastAt - a.lastAt);
@@ -14780,7 +15012,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       if (!ids.some(function (s) { return !!r.st[s]; })) return false;
       if (sup && supOfRow(r) !== sup) return false;
       if (brand && r.brand !== brand) return false;
-      if (q && !(nk(r.name).indexOf(q) >= 0 || r.ean.indexOf(q.replace(/\D/g, '') || '\u0000') >= 0 || nk(r.plu).indexOf(q) >= 0)) return false;
+      if (q && !(window.smartMatchText ? window.smartMatchText([r.name, r.ean, r.plu, r.brand].join(' '), $('rp-fsearch').value) : (nk(r.name).indexOf(q) >= 0 || r.ean.indexOf(q.replace(/\D/g, '') || '\u0000') >= 0 || nk(r.plu).indexOf(q) >= 0))) return false;
       if (below && !belowMin(r)) return false;
       if (withQ && totalQty(r) < 1) return false;
       return true;
