@@ -1,4 +1,4 @@
-const CACHE_NAME = 'multiloja-catalogo-v92';
+const CACHE_NAME = 'multiloja-catalogo-v94';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

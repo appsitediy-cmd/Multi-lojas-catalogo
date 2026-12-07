@@ -1329,7 +1329,7 @@
       const rawClean = String(rawQuery || '').trim();
       if (p.ean && p.ean.includes(rawClean)) return true;
       if (p.plu && p.plu.toLowerCase() === rawClean.toLowerCase()) return true;
-      if (p.extraEans && p.extraEans.some(x => x.includes(rawClean))) return true;
+      const _rcNoZ = rawClean.replace(/^0+/, ''); if (p.extraEans && p.extraEans.some(x => { const sx = String(x || '').trim(); return sx.includes(rawClean) || (!!_rcNoZ && sx.replace(/^0+/, '') === _rcNoZ); })) return true;
       const hay = normText(`${p.name} ${p.plu || ''} ${p.ean || ''}`);
       if (hay.includes(q)) return true;
       const tokens = q.split(/\s+/).filter(Boolean);
@@ -1577,7 +1577,7 @@
             ean: String(p.barcode || '').trim(),
             active: p.active !== false,
           autoPausedZero: !!p.auto_paused_zero_stock,
-          extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => typeof x === 'string' ? x : (x.code || '')).filter(Boolean) : [],
+          extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => String(typeof x === 'string' ? x : (x?.code || '')).trim()).filter(Boolean) : [],
             price: parseFloat(p.price) || 0,
             promoPrice: (p.promo && p.promo_price && parseFloat(p.promo_price) > 0) ? parseFloat(p.promo_price) : null,
             unit: (p.unit_type || 'UN').toUpperCase(),
@@ -1762,10 +1762,15 @@
       const c = String(code || '').trim();
       if (!c) return null;
       const cLow = c.toLowerCase();
+      const cNoZ = cLow.replace(/^0+/, '');
+      const eq = (v) => {
+        if (!v) return false;
+        const s = String(v).trim().toLowerCase();
+        if (s === cLow) return true;
+        return !!cNoZ && s.replace(/^0+/, '') === cNoZ;
+      };
       return catalog.find(p =>
-        (p.ean && p.ean === c) ||
-        (p.plu && p.plu.toLowerCase() === cLow) ||
-        (Array.isArray(p.extraEans) && p.extraEans.includes(c))
+        eq(p.ean) || eq(p.plu) || (Array.isArray(p.extraEans) && p.extraEans.some(eq))
       ) || null;
     }
 
@@ -1777,7 +1782,7 @@
         const score = (p) => {
           const nm = normText(p.name);
           if (p.plu && p.plu.toLowerCase() === q) return 0;
-          if (p.ean && p.ean === queryStr.trim()) return 0;
+          if (p.ean && p.ean === queryStr.trim()) return 0; if (Array.isArray(p.extraEans) && p.extraEans.some(x => String(x).trim() === queryStr.trim() || String(x).trim().replace(/^0+/, '') === queryStr.trim().replace(/^0+/, ''))) return 0;
           if (nm.startsWith(q)) return 1;
           if (nm.split(/\s+/).some(w => w.startsWith(q))) return 2;
           if (nm.includes(q)) return 3;

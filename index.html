@@ -966,13 +966,22 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 bg-white p-2.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-600 mb-1">Código de Barras / EAN <span class="text-slate-400 font-normal">(só Gestor)</span></label>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <label class="block text-[10px] font-bold text-slate-600">Código de Barras / EAN <span class="text-slate-400 font-normal">(só Gestor)</span></label>
+              <button type="button" onclick="toggleExtraEanBox('new')" class="bg-[#176E7B] hover:bg-[#11535D] text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Código</button>
+            </div>
             <div class="flex items-center gap-1.5">
               <input type="text" inputmode="numeric" id="new-barcode" placeholder="Ex: 7896048906755" class="w-full min-w-0 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-slate-400">
               <button type="button" onclick="openBarcodeScanner('new-barcode', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-2 py-1.5 rounded-lg text-xs font-bold shrink-0" title="Ler código de barras pela câmera ou foto">📷</button>
               <button type="button" onclick="openCosmosByInput('new-barcode', 'new-name')" class="bg-[#1A8E99] hover:opacity-90 text-white px-2 py-1.5 rounded-lg text-xs font-bold shrink-0" title="Consultar Nome, NCM e Foto na Cosmos">⚡</button>
             </div>
+            <div id="new-extra-ean-wrap" class="hidden grid grid-cols-12 gap-1 bg-cyan-50 border border-cyan-200 rounded-lg p-1.5">
+              <input id="new-extra-ean-code" type="text" inputmode="numeric" placeholder="2º código..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('new');}" class="col-span-6 bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-mono font-bold">
+              <input id="new-extra-ean-tag" type="text" placeholder="Cor/Lote" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('new');}" class="col-span-4 bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-bold">
+              <button type="button" onclick="addDraftExtraEan('new')" class="col-span-2 bg-[#176E7B] text-white text-[10px] font-black rounded-md py-1">Add</button>
+            </div>
+            <div id="new-extra-eans-list" class="flex flex-wrap gap-1"></div>
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-1">NCM <span class="text-slate-400 font-normal">(ou escolha)</span></label>
@@ -1030,7 +1039,7 @@
               <select id="new-adv-picker" onchange="toggleProdAdvSection('new', this.value)" class="flex-1 min-w-[180px] bg-slate-900 text-[#FCD40F] font-black text-[11px] rounded-xl px-2.5 py-1.5 cursor-pointer focus:outline-none">
                 <option value="none">Selecione uma opção avançada...</option>
                 <option value="cost">🔐 Preço de Custo, Markup &amp; Margem (privado)</option>
-                <option value="eans">🏷️ Códigos de Barras Extras (várias cores/lotes)</option>
+                
                 <option value="frac">🔗 Fracionamento / Granel (Pai ↔ Filho)</option>
                 <option value="fiscal">🧾 Dados Fiscais (CFOP, CSOSN) &amp; Validade</option>
                 <option value="vis">👁️ Visibilidade (App Cliente / Só PDV / Serviço)</option>
@@ -1067,16 +1076,7 @@
               </div>
             </div>
 
-            <!-- Múltiplos EANs -->
-            <div id="new-sec-eans" class="hidden bg-slate-50 border border-slate-300 rounded-xl p-2.5 space-y-2">
-              <div class="text-[10px] font-black text-slate-800">🏷️ Códigos de Barras Extras (ex.: bandeja em várias cores)</div>
-              <div class="grid grid-cols-12 gap-1">
-                <input id="new-extra-ean-code" type="text" inputmode="numeric" placeholder="EAN extra..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('new');}" class="col-span-6 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold">
-                <input id="new-extra-ean-tag" type="text" placeholder="Cor/Lote" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('new');}" class="col-span-4 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
-                <button type="button" onclick="addDraftExtraEan('new')" class="col-span-2 bg-slate-900 text-[#FCD40F] text-[10px] font-black rounded-lg py-1">+ Add</button>
-              </div>
-              <div id="new-extra-eans-list" class="flex flex-wrap gap-1"></div>
-            </div>
+
 
             <!-- Fracionamento Pai <-> Filho -->
             <div id="new-sec-frac" class="hidden bg-slate-50 border border-slate-300 rounded-xl p-2.5 space-y-2">
@@ -1395,7 +1395,6 @@
     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
     <span>Topo</span>
   </button>
-  <button id="scroll-float-cart" type="button" onclick="openCart()" class="fixed right-3 bottom-3.5 z-30 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs px-3.5 py-2.5 rounded-full shadow-xl flex items-center gap-1.5 transition-all duration-200 translate-y-24 opacity-0 pointer-events-none"><span>🛒</span><span id="scroll-float-cart-txt">0</span></button>
 
   <!-- RODAPÉ FIXO (ACESSO SECRETO DO GESTOR POR 5 TOQUES OU ?gestor=1) -->
   <footer id="store-footer" class="bg-white border-t border-slate-200 py-3 px-4 shadow-lg sticky bottom-0 z-20">
@@ -1575,13 +1574,22 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">EAN / Cód. Barras</label>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <label class="block text-[10px] font-bold text-slate-600">EAN / Cód. Barras</label>
+              <button type="button" onclick="toggleExtraEanBox('edit')" class="bg-[#176E7B] hover:bg-[#11535D] text-white text-[10px] font-black px-2 py-0.5 rounded-lg transition">+ Código</button>
+            </div>
             <div class="flex items-center gap-1">
               <input type="text" inputmode="numeric" id="edit-product-barcode" placeholder="789..." class="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800">
               <button type="button" onclick="openBarcodeScanner('edit-product-barcode', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-2 py-1.5 rounded-lg text-xs font-bold shrink-0" title="Ler código de barras pela câmera ou foto">📷</button>
               <button type="button" onclick="openCosmosByInput('edit-product-barcode', 'edit-product-name')" class="bg-[#1A8E99] hover:opacity-90 text-white px-2 py-1.5 rounded-lg text-xs font-bold shrink-0" title="Consultar Nome, NCM e Foto na Cosmos">⚡</button>
             </div>
+            <div id="edit-extra-ean-wrap" class="hidden grid grid-cols-12 gap-1 bg-cyan-50 border border-cyan-200 rounded-lg p-1.5">
+              <input id="edit-extra-ean-code" type="text" inputmode="numeric" placeholder="2º código..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('edit');}" class="col-span-6 bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-mono font-bold">
+              <input id="edit-extra-ean-tag" type="text" placeholder="Cor/Lote" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('edit');}" class="col-span-4 bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-bold">
+              <button type="button" onclick="addDraftExtraEan('edit')" class="col-span-2 bg-[#176E7B] text-white text-[10px] font-black rounded-md py-1">Add</button>
+            </div>
+            <div id="edit-extra-eans-list" class="flex flex-wrap gap-1"></div>
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-0.5">NCM</label>
@@ -1641,7 +1649,7 @@
               <select id="edit-adv-picker" onchange="toggleProdAdvSection('edit', this.value)" class="flex-1 min-w-[180px] bg-slate-900 text-[#FCD40F] font-black text-[11px] rounded-xl px-2.5 py-1.5 cursor-pointer focus:outline-none">
                 <option value="none">Selecione uma opção avançada...</option>
                 <option value="cost">🔐 Preço de Custo, Markup &amp; Margem (privado)</option>
-                <option value="eans">🏷️ Códigos de Barras Extras (várias cores/lotes)</option>
+                
                 <option value="frac">🔗 Fracionamento / Granel (Pai ↔ Filho)</option>
                 <option value="fiscal">🧾 Dados Fiscais (CFOP, CSOSN) &amp; Validade</option>
                 <option value="vis">👁️ Visibilidade (App Cliente / Só PDV / Serviço)</option>
@@ -1678,16 +1686,7 @@
               </div>
             </div>
 
-            <!-- Múltiplos EANs -->
-            <div id="edit-sec-eans" class="hidden bg-slate-50 border border-slate-300 rounded-xl p-2.5 space-y-2">
-              <div class="text-[10px] font-black text-slate-800">🏷️ Códigos de Barras Extras (ex.: bandeja em várias cores)</div>
-              <div class="grid grid-cols-12 gap-1">
-                <input id="edit-extra-ean-code" type="text" inputmode="numeric" placeholder="EAN extra..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('edit');}" class="col-span-6 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold">
-                <input id="edit-extra-ean-tag" type="text" placeholder="Cor/Lote" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftExtraEan('edit');}" class="col-span-4 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
-                <button type="button" onclick="addDraftExtraEan('edit')" class="col-span-2 bg-slate-900 text-[#FCD40F] text-[10px] font-black rounded-lg py-1">+ Add</button>
-              </div>
-              <div id="edit-extra-eans-list" class="flex flex-wrap gap-1"></div>
-            </div>
+
 
             <!-- Fracionamento Pai <-> Filho -->
             <div id="edit-sec-frac" class="hidden bg-slate-50 border border-slate-300 rounded-xl p-2.5 space-y-2">
@@ -7032,6 +7031,14 @@
       }) || null;
     }
 
+    function toggleExtraEanBox(prefix) {
+      const box = document.getElementById(`${prefix}-extra-ean-wrap`);
+      if (!box) return;
+      const open = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !open);
+      if (open) setTimeout(() => document.getElementById(`${prefix}-extra-ean-code`)?.focus(), 30);
+    }
+
     function addDraftExtraEan(prefix) {
       const codeInp = document.getElementById(`${prefix}-extra-ean-code`);
       const tagInp = document.getElementById(`${prefix}-extra-ean-tag`);
@@ -7068,7 +7075,7 @@
       const arr = draftExtraEans[prefix] || [];
       box.innerHTML = arr.length
         ? arr.map((x, i) => `<span class="inline-flex items-center gap-1 bg-white border border-slate-300 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-lg"><span>${escapeHtml(x.tag)}:</span><span class="font-mono">${escapeHtml(x.code)}</span><button type="button" onclick="removeDraftExtraEan('${prefix}', ${i})" class="text-rose-600 font-black">✕</button></span>`).join('')
-        : `<span class="text-[10px] text-slate-400 font-semibold">Nenhum EAN extra adicionado.</span>`;
+        : '';
     }
 
     function renderProdAdvPills(prefix) {
@@ -7077,7 +7084,7 @@
       const pills = [];
       const cost = parsePriceBR(document.getElementById(`${prefix}-cost-price`)?.value || '') || 0;
       if (cost > 0) pills.push({ sec: 'cost', txt: `🔐 Custo R$ ${cost.toFixed(2).replace('.', ',')}` });
-      if ((draftExtraEans[prefix] || []).length) pills.push({ sec: 'eans', txt: `🏷️ +${draftExtraEans[prefix].length} EAN(s)` });
+      
       if (document.getElementById(`${prefix}-parent-id`)?.value) pills.push({ sec: 'frac', txt: `🔗 Vinculado a Pai` });
 
       if (document.getElementById(`${prefix}-expiry-date`)?.value) pills.push({ sec: 'fiscal', txt: `📅 Validade` });
@@ -7089,6 +7096,25 @@
     function readStage2Fields(prefix, excludeId = null) {
       const internalCode = (document.getElementById(`${prefix}-internal-code`)?.value || '').trim();
       const unitType = (document.getElementById(`${prefix}-unit-type`)?.value || 'UN').toUpperCase();
+      // Auto-incorpora código extra deixado digitado na caixinha sem clicar em Add
+      const pendingExtraInp = document.getElementById(`${prefix}-extra-ean-code`);
+      if (pendingExtraInp && normalizeBarcodeKey(pendingExtraInp.value || '')) {
+        addDraftExtraEan(prefix);
+      }
+      // Se o usuário digitou 2+ códigos separados no campo principal, divide automaticamente
+      const mainEanInp = document.getElementById(prefix === 'new' ? 'new-barcode' : 'edit-product-barcode');
+      if (mainEanInp && /[\s,;/|]+/.test((mainEanInp.value || '').trim())) {
+        const parts = mainEanInp.value.trim().split(/[\s,;/|]+/).map(normalizeBarcodeKey).filter(Boolean);
+        if (parts.length > 1) {
+          mainEanInp.value = parts[0];
+          parts.slice(1).forEach(code => {
+            if (code !== parts[0] && !(draftExtraEans[prefix] || []).some(x => normalizeBarcodeKey(x.code) === code)) {
+              draftExtraEans[prefix].push({ code, tag: 'Extra' });
+            }
+          });
+          renderDraftExtraEans(prefix);
+        }
+      }
       const extraBarcodes = [...(draftExtraEans[prefix] || [])];
       const parentRaw = document.getElementById(`${prefix}-parent-id`)?.value || '';
       const parentProductId = parentRaw ? parseInt(parentRaw, 10) : null;
@@ -7561,7 +7587,7 @@
       const fSup = document.getElementById('manager-filter-supplier')?.value || 'Todos';
       return products.filter(p => {
         const supName = (productCostsMap[String(p.id)]?.supplier || '').trim();
-        const matchQ = !q || smartMatchProduct(p, qRaw) || supName.toLowerCase().includes(q) || [p.barcode, p.ncm, p.internalCode].some(v => (v || '').toLowerCase().includes(q)) || (p.extraBarcodes || []).some(e => (typeof e === 'string' ? e : (e.code || '')).toLowerCase().includes(q));
+        const _qNoZ = q.replace(/^0+/, ''); const _codeHit = (v) => { const sv = String(v || '').trim().toLowerCase(); return sv.includes(q) || (!!_qNoZ && sv.replace(/^0+/, '') === _qNoZ); }; const matchQ = !q || smartMatchProduct(p, qRaw) || supName.toLowerCase().includes(q) || [p.barcode, p.ncm, p.internalCode].some(_codeHit) || (p.extraBarcodes || []).some(e => _codeHit(typeof e === 'string' ? e : (e?.code || '')));
         const matchC = fCat === 'Todos' || p.category === fCat;
         const matchS = fSub === 'Todos' || p.subcategory === fSub;
         const matchB = fBrand === 'Todos' || p.brand === fBrand;
@@ -16138,8 +16164,8 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
    if(c)c.textContent='\uD83C\uDFEA '+((h&&h.textContent)||'').trim();}catch(e){} return r;};})();
 </script>
 <style id="vit-autohide-css">
-  #store-header, #store-footer {
-    transition: transform .24s cubic-bezier(.4,0,.2,1), opacity .2s ease;
+  #store-header, #store-footer, #floating-cart-bar {
+    transition: transform .24s cubic-bezier(.4,0,.2,1), opacity .2s ease, bottom .24s ease;
     will-change: transform;
   }
   body.vit-scroll-hide #store-header {
@@ -16152,13 +16178,14 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     opacity: 0;
     pointer-events: none;
   }
+  body.vit-scroll-hide #floating-cart-bar:not(.hidden) {
+    bottom: 12px !important;
+  }
   body.vit-scroll-hide #scroll-top-btn {
     bottom: 14px !important;
   }
-  body.vit-scroll-hide #scroll-float-cart.has-items {
-    transform: translateY(0) !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
+  body.vit-scroll-hide.vit-has-cart #scroll-top-btn {
+    bottom: 72px !important;
   }
 </style>
 <script>
@@ -16167,20 +16194,9 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   let ticking = false;
   let isHidden = false;
 
-  function syncFloatCart() {
-    const btn = document.getElementById('scroll-float-cart');
-    const txt = document.getElementById('scroll-float-cart-txt');
-    const badge = document.getElementById('cart-badge');
-    if (!btn || !txt) return;
-    const count = parseInt((badge?.textContent || '0').trim(), 10) || 0;
-    let total = 0;
-    try {
-      if (typeof cart !== 'undefined' && Array.isArray(cart)) {
-        total = cart.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.qty || 1)), 0);
-      }
-    } catch (_) {}
-    btn.classList.toggle('has-items', count > 0);
-    txt.textContent = total > 0 ? `${count} · R$ ${total.toFixed(2).replace('.', ',')}` : String(count);
+  function syncHasCartClass() {
+    const fc = document.getElementById('floating-cart-bar');
+    document.body.classList.toggle('vit-has-cart', !!(fc && !fc.classList.contains('hidden')));
   }
 
   function isVitrineActive() {
@@ -16195,7 +16211,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     if (isHidden === val) return;
     isHidden = val;
     document.body.classList.toggle('vit-scroll-hide', val);
-    if (val) syncFloatCart();
+    syncHasCartClass();
   }
 
   window.addEventListener('scroll', () => {
@@ -16210,7 +16226,6 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
         lastY = Math.max(0, y);
         return;
       }
-      // Ignora bounce elástico no fundo da tela (iOS/Android)
       if (maxY > 0 && y >= maxY - 20) {
         lastY = y;
         return;
@@ -16223,13 +16238,12 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     });
   }, { passive: true });
 
-  // Observa mudanças no badge do carrinho para manter a pílula sincronizada
-  const badgeEl = document.getElementById('cart-badge');
-  if (badgeEl && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(syncFloatCart).observe(badgeEl, { childList: true, characterData: true, subtree: true, attributes: true });
+  const fcEl = document.getElementById('floating-cart-bar');
+  if (fcEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncHasCartClass).observe(fcEl, { attributes: true, attributeFilter: ['class'] });
   }
   window.addEventListener('resize', () => { if (!isVitrineActive()) setHidden(false); }, { passive: true });
-  syncFloatCart();
+  syncHasCartClass();
 })();
 </script>
 </body>
