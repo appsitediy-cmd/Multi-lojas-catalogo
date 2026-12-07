@@ -7,8 +7,8 @@
   <title>TESTE · PDV Loja Teste</title>
   <link rel="icon" type="image/svg+xml" href="icon-pdv.svg" />
   <link rel="preconnect" href="https://pimqhnjyahykpewbzpum.supabase.co" crossorigin>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     :root {
       --pdv-primary: #334155;
@@ -31,6 +31,7 @@
     }
     .pay-btn:hover { filter: brightness(1.08); }
     .pay-btn:active { transform: scale(0.98); }
+    [data-gvsel="1"], [data-sesel="1"] { border-color: var(--pdv-primary) !important; background-color: var(--pdv-soft) !important; }
     .pay-btn-primary {
       background: linear-gradient(180deg, var(--pdv-primary) 0%, var(--pdv-primary-dark) 100%);
     }
@@ -123,81 +124,8 @@
       transform: translateY(-0.5px);
     }
   </style>
-<style>
-#pdv-sc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
-#pdv-sc-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border-radius:14px;background:#fff;color:#0f172a;border:0;cursor:pointer;min-width:0}
-#pdv-sc-grid button:hover{background:#f1f5f9}
-#pdv-sc-grid .i{font-size:15px;line-height:1}
-#pdv-sc-grid .t{font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#pdv-sc-grid kbd{font-family:inherit;font-weight:900;color:var(--pdv-primary-dark)}
-#pdv-bar-logo{display:none}
-body.pdv-selling #pdv-bar-logo:not(.hidden){display:block}
-#pdv-free-ini{display:none}
-@media (max-width:1023px){main>section{order:1}main>aside{order:2;min-height:0!important}}
-</style>
-<style id="sel-forte">
-body.kbnav #f3-results [data-f3sel="1"],
-body:not(.kbnav) #f3-results:not(:hover) [data-f3sel="1"],
-body:not(.kbnav) #f3-results > div:hover,
-body.kbnav #main-search-dropdown [data-ddsel="1"],
-body:not(.kbnav) #main-search-dropdown:not(:hover) [data-ddsel="1"],
-body:not(.kbnav) #main-search-dropdown button:hover,
-body.kbnav #tr-list [data-trsel="1"],
-body:not(.kbnav) #tr-list:not(:hover) [data-trsel="1"],
-body:not(.kbnav) #tr-list button:hover,
-body.kbnav #txr [data-txsel="1"],
-body:not(.kbnav) #txr:not(:hover) [data-txsel="1"],
-body:not(.kbnav) #txr button:hover,
-body.kbnav #famres [data-fmsel="1"],
-body:not(.kbnav) #famres:not(:hover) [data-fmsel="1"],
-body:not(.kbnav) #famres button:hover,
-body.kbnav #fsres [data-fmsel="1"],
-body:not(.kbnav) #fsres:not(:hover) [data-fmsel="1"],
-body:not(.kbnav) #fsres button:hover,
-body.kbnav #se-res [data-sesel="1"],
-body:not(.kbnav) #se-res:not(:hover) [data-sesel="1"],
-body:not(.kbnav) #se-res button:hover,
-body.kbnav #flAddRes [data-fmsel="1"],
-body:not(.kbnav) #flAddRes:not(:hover) [data-fmsel="1"],
-body:not(.kbnav) #flAddRes button:hover,
-body.kbnav #gv-res [data-gvsel="1"],
-body:not(.kbnav) #gv-res:not(:hover) [data-gvsel="1"],
-body:not(.kbnav) #gv-res button:hover {
-  background: var(--pdv-primary-dark, #0f172a) !important; border-color: #facc15 !important;
-  box-shadow: inset 7px 0 0 #facc15, 0 0 0 2px #facc15 !important; color: #fff !important; }
-body.kbnav #f3-results [data-f3sel="1"] *,
-body:not(.kbnav) #f3-results:not(:hover) [data-f3sel="1"] *,
-body:not(.kbnav) #f3-results > div:hover *,
-body.kbnav #main-search-dropdown [data-ddsel="1"] *,
-body:not(.kbnav) #main-search-dropdown:not(:hover) [data-ddsel="1"] *,
-body:not(.kbnav) #main-search-dropdown button:hover *,
-body.kbnav #tr-list [data-trsel="1"] *,
-body:not(.kbnav) #tr-list:not(:hover) [data-trsel="1"] *,
-body:not(.kbnav) #tr-list button:hover *,
-body.kbnav #txr [data-txsel="1"] *,
-body:not(.kbnav) #txr:not(:hover) [data-txsel="1"] *,
-body:not(.kbnav) #txr button:hover *,
-body.kbnav #famres [data-fmsel="1"] *,
-body:not(.kbnav) #famres:not(:hover) [data-fmsel="1"] *,
-body:not(.kbnav) #famres button:hover *,
-body.kbnav #fsres [data-fmsel="1"] *,
-body:not(.kbnav) #fsres:not(:hover) [data-fmsel="1"] *,
-body:not(.kbnav) #fsres button:hover *,
-body.kbnav #se-res [data-sesel="1"] *,
-body:not(.kbnav) #se-res:not(:hover) [data-sesel="1"] *,
-body:not(.kbnav) #se-res button:hover *,
-body.kbnav #flAddRes [data-fmsel="1"] *,
-body:not(.kbnav) #flAddRes:not(:hover) [data-fmsel="1"] *,
-body:not(.kbnav) #flAddRes button:hover *,
-body.kbnav #gv-res [data-gvsel="1"] *,
-body:not(.kbnav) #gv-res:not(:hover) [data-gvsel="1"] *,
-body:not(.kbnav) #gv-res button:hover * { color: #fff !important; }
-</style>
-<script>(function(){window.addEventListener('keydown',function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp')document.body&&document.body.classList.add('kbnav');},true);
-var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly)<3)return;lx=e.clientX;ly=e.clientY;if(document.body&&document.body.classList.contains('kbnav'))document.body.classList.remove('kbnav');},true);})();</script>
 </head>
 <body class="min-h-screen flex flex-col select-none">
-  <div style="background:#fde047;color:#422006;font:800 12px system-ui;text-align:center;padding:4px">🧪 ARQUIVO DE TESTE · só abre a Loja Teste · as lojas de verdade não são afetadas</div>
   <!-- BARRA FIXA UNIFICADA DO GESTOR (MESMA DA VITRINE E PAINEL GESTOR) -->
   <nav id="manager-global-topbar" class="hidden sticky top-0 z-[60] bg-slate-950 text-white border-b border-slate-800 shadow-lg">
     <div class="w-full px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-x-auto" style="scrollbar-width:none;">
@@ -252,7 +180,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
   <!-- FAIXA 1: TOPO FINO (VENDEDOR, CLIENTE + 3 BOTÕES FIXOS) -->
   <div style="background-color: var(--pdv-primary-mid);" class="text-white px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex flex-wrap items-center gap-3 sm:gap-4 font-semibold">
-      <strong id="top-store-name" hidden>Carregando...</strong>
+      <span>👤 Loja: <strong id="top-store-name" class="font-black">Carregando...</strong></span>
       <span>👤 Cliente: <strong id="top-client-name" class="font-black">Consumidor</strong></span>
       <label class="inline-flex items-center gap-1 bg-white/15 rounded-lg px-2 py-0.5 text-[11px]">
         <span>🪪 CPF:</span>
@@ -282,7 +210,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       </button>
     </div>
     <div id="pv-sc-bubble" class="hidden" style="position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:6px;z-index:40;background:#fff;border:2px solid var(--pdv-primary);border-radius:16px;padding:8px 14px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:13px;color:#0f172a;white-space:nowrap"></div>
-    <div id="main-search-dropdown" class="hidden absolute left-3 right-3 sm:left-5 sm:right-5 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden max-h-[380px] overflow-y-auto scroll-slim"></div>
+    <div id="main-search-dropdown" style="width:min(67%, 820px); max-width:calc(100% - 24px); left:50%; transform:translateX(-50%);" class="hidden absolute top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden max-h-[380px] overflow-y-auto scroll-slim"></div>
   </div>
 
   <!-- ÁREA PRINCIPAL EM 2 COLUNAS -->
@@ -299,24 +227,36 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
             <button onclick="loadAppOrders()" title="Atualizar pedidos" class="text-xs text-slate-500 hover:text-slate-900 cursor-pointer">🔄</button>
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+          <button onclick="openMotoboyModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">🛵 <kbd class="font-black">M</kbd> Painel</button>
+          <button onclick="openClientsModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">👥 <kbd class="font-black">C</kbd> Clientes</button>
+        </div>
 
         <div id="left-orders-list" class="space-y-2 flex-1 overflow-y-auto scroll-slim pr-0.5"></div>
       </div>
 
-      <!-- UMA barra de atalhos (Lote 4) -->
-      <div id="pdv-sc-grid" style="background-color: var(--pdv-primary-mid);">
-        <button type="button" onclick="openF3Modal()" title="Atalho: F3"><span class="i">📦</span><span class="t"><kbd>F3</kbd> Produtos</span></button>
-        <button type="button" onclick="openDiversos()" title="Atalho: N1"><span class="i">➕</span><span class="t"><kbd>N1</kbd> Diversos</span></button>
-        <button type="button" onclick="openGranelValueModal()" title="Atalho: G"><span class="i">⚖️</span><span class="t"><kbd>G</kbd> Granel</span></button>
-        <button type="button" onclick="openTrocaModal()" title="Atalho: T"><span class="i">🔄</span><span class="t"><kbd>T</kbd> Troca</span></button>
-        <button type="button" onclick="openReportModal()" title="Atalho: R"><span class="i">📋</span><span class="t"><kbd>R</kbd> Relatório</span></button>
-        <button type="button" onclick="openF12Modal()" title="Atalho: F12"><span class="i">📊</span><span class="t"><kbd>F12</kbd> Fechar</span></button>
-        <button type="button" onclick="reprintLastSale()" title="Atalho: I"><span class="i">🖨️</span><span class="t"><kbd>I</kbd> Imprimir</span></button>
-        <button type="button" onclick="openCaixaMoveModal()" title="Atalho: S"><span class="i">💵</span><span class="t"><kbd>S</kbd> Sangria</span></button>
-        <button type="button" onclick="openMotoboyModal()" title="Atalho: M"><span class="i">🛵</span><span class="t"><kbd>M</kbd> Entregas</span></button>
-        <button type="button" onclick="openClientsModal()" title="Atalho: C"><span class="i">👥</span><span class="t"><kbd>C</kbd> Clientes</span></button>
-        <button type="button" onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)"><span class="i">🗃️</span><span class="t">Estoque</span></button>
-        <button type="button" onclick="syncOfflineQueue(true)" title="Atalho: F5"><span class="i">☁️</span><span class="t"><kbd>F5</kbd> Sincronizar</span></button>
+      <!-- Barra inferior de ícones rápidos (Padrão White Pill) -->
+      <div style="background-color: var(--pdv-primary-mid);grid-template-columns:repeat(5,minmax(0,1fr))" class="p-2 grid grid-cols-5 gap-1 text-center">
+        <button onclick="openF3Modal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: F3">
+          <span class="text-sm leading-none">📦</span>
+          <span class="text-[9px] font-black mt-1">F3 Prod.</span>
+        </button>
+        <button onclick="openDiversos()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: N1">
+          <span class="text-sm leading-none">➕</span>
+          <span class="text-[9px] font-black mt-1">N1 Div.</span>
+        </button>
+        <button onclick="openReportModal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: R">
+          <span class="text-sm leading-none">📋</span>
+          <span class="text-[9px] font-black mt-1">R Relat.</span>
+        </button>
+        <button onclick="openF12Modal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Atalho: F12">
+          <span class="text-sm leading-none">📊</span>
+          <span class="text-[9px] font-black mt-1">F12 Fech.</span>
+        </button>
+        <button onclick="openTrocaModal()" class="flex flex-col items-center justify-center py-1.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-900 shadow-xs cursor-pointer transition" title="Troca, Devolução e Vale-Troca">
+          <span class="text-sm leading-none">🔄</span>
+          <span class="text-[9px] font-black mt-1">T Troca</span>
+        </button>
       </div>
     </aside>
 
@@ -325,13 +265,25 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
 
       <!-- ESTADO 1: CAIXA LIVRE -->
       <div id="state-caixa-livre" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
-        <div id="pdv-free-ini" style="display:none;width:110px;height:110px;border-radius:28px;background:var(--pdv-soft);color:var(--pdv-primary-dark);font:900 56px system-ui;align-items:center;justify-content:center;margin-bottom:12px;border:3px solid var(--pdv-primary)"></div>
         <img id="pdv-free-logo" alt="" class="hidden object-contain rounded-3xl bg-white p-2 shadow-md" style="width:140px;height:140px;margin-bottom:14px;border:3px solid var(--pdv-primary)" />
-        <div id="pdv-free-name" style="color: var(--pdv-primary-dark);" class="text-xl sm:text-2xl font-black mb-1"></div>
         <div style="color: var(--pdv-primary-dark);" class="text-5xl sm:text-7xl font-black tracking-tight">Caixa Livre</div>
         <div id="live-clock" style="color: var(--pdv-primary-mid);" class="text-3xl sm:text-4xl font-extrabold mt-3 tabular-nums">00:00:00</div>
-        <div class="mt-4 text-xs font-bold text-slate-400">Use a barra de atalhos ou digite a letra na busca</div>
-        <button type="button" class="vqr-free-btn" onclick="openVitrineQr()" title="Atalho: letra V na busca">📲 QR da vitrine para o cliente <kbd style="border:1px solid #cbd5e1;border-radius:6px;padding:0 6px;font-size:11px;background:#f8fafc">V</kbd></button>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <button onclick="openF3Modal()" class="btn-pill-white px-3.5 py-2">📦 <kbd class="font-black">F3</kbd> Produtos</button>
+          <button onclick="openDiversos()" class="btn-pill-white px-3.5 py-2">➕ <kbd class="font-black">N1</kbd> Diversos</button>
+          <button onclick="openGranelValueModal()" class="btn-pill-white px-3.5 py-2">⚖️ <kbd class="font-black">G</kbd> Granel por Valor</button>
+          <button onclick="openReportModal()" class="btn-pill-white px-3.5 py-2">📋 <kbd class="font-black">R</kbd> Relatório</button>
+          <button onclick="openF12Modal()" class="btn-pill-white px-3.5 py-2">📊 <kbd class="font-black">F12</kbd> Fechamento</button>
+          <button onclick="reprintLastSale()" class="btn-pill-white px-3.5 py-2">🖨️ <kbd class="font-black">I</kbd> Imprimir Última</button>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <button onclick="openMotoboyModal()" class="btn-pill-white px-3.5 py-2">🛵 <kbd class="font-black">M</kbd> Painel Entregas</button>
+          <button onclick="openClientsModal()" class="btn-pill-white px-3.5 py-2">👥 <kbd class="font-black">C</kbd> Clientes</button>
+          <button onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)" class="btn-pill-white px-3.5 py-2">🗃️ <kbd class="font-black">E</kbd> Estoque</button>
+          <button onclick="openTrocaModal()" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">T</kbd> Troca</button>
+          <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Sangria / Suprimento</button>
+          <button onclick="syncOfflineQueue(true)" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">F5</kbd> Sincronizar</button>
+        </div>
       </div>
 
       <!-- ESTADO 2: CUPOM EM ANDAMENTO -->
@@ -490,14 +442,14 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
   </div>
 
   <!-- ==================== MODAL: F3 CONSULTA DE PRODUTOS ==================== -->
-  <div id="modal-f3" class="hidden fixed inset-0 z-50 bg-slate-900/70 items-center justify-center p-3">
-    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 shadow-2xl space-y-3" style="max-height:96vh;display:flex;flex-direction:column">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+  <div id="modal-f3" class="hidden fixed inset-0 z-50 bg-slate-900/60 items-start justify-center pt-12 sm:pt-16 px-3 pb-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-2.5 border border-slate-200" style="max-height:82vh;display:flex;flex-direction:column">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">📦 F3 — Consulta de Produtos (1 clique = detalhes • 2 cliques = lançar)</h3>
-        <button onclick="closeModal('modal-f3')" class="font-black text-slate-400 cursor-pointer">✕</button>
+        <button onclick="closeModal('modal-f3')" class="font-black text-slate-400 hover:text-slate-700 cursor-pointer px-1">✕</button>
       </div>
-      <input id="f3-search" type="text" oninput="f3SelectedIdx=0; renderF3List();" onkeydown="handleF3SearchKey(event)" placeholder="Buscar por nome, parte do nome, código ou PLU... (use ↑/↓ e Enter)" class="w-full bg-slate-50 border-2 border-slate-400 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none" />
-      <div id="f3-results" class="space-y-1.5 overflow-y-auto scroll-slim" style="height:min(600px,calc(96vh - 250px));min-height:200px;flex:none"></div>
+      <input id="f3-search" type="text" oninput="f3SelectedIdx=0; renderF3List();" onkeydown="handleF3SearchKey(event)" placeholder="Buscar por nome, parte do nome, código ou PLU... (use ↑/↓ e Enter)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none" />
+      <div id="f3-results" class="space-y-1 overflow-y-auto scroll-slim" style="max-height:min(420px,52vh);min-height:110px"></div>
       <div id="f3-detail" style="background-color: var(--pdv-soft); border-color: var(--pdv-border);" class="hidden border rounded-2xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <img id="f3-det-img" onclick="openPdvPhotoZoom(this.src, document.getElementById('f3-det-name').textContent)" title="Clique para dar zoom na foto" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden cursor-zoom-in hover:scale-105 transition" />
@@ -822,7 +774,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
               <input id="se-cost" type="text" inputmode="numeric" oninput="maskBrlCents(this)" placeholder="0,00" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-black" />
             </div>
             <div class="col-span-3 flex items-end">
-              <button onclick="addStockEntryItem()" style="background-color: var(--pdv-primary);" class="w-full py-2 rounded-xl text-white font-black cursor-pointer">➕ Pôr na lista (Enter)</button>
+              <button onclick="addStockEntryItem()" style="background-color: var(--pdv-primary);" class="w-full py-2 rounded-xl text-white font-black cursor-pointer">➕ Pôr na lista</button>
             </div>
           </div>
         </div>
@@ -1214,15 +1166,10 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
     const SUPABASE_URL = 'https://pimqhnjyahykpewbzpum.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Zrf-FIwgM87vZTbN8ybmcA_UUTAi2eQ';
     const SUPER_ADMIN_EMAILS = ['leonardomouras@gmail.com'];
-    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'pdv-teste-auth' } }) : null;
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
     const urlParams = new URLSearchParams(window.location.search);
     let storeSlug = 'teste'; // ARQUIVO DE TESTE: sempre a Loja Teste
-    if (!storeSlug) {
-      const asked = prompt('Informe o identificador da sua loja (ex: recanto):', '');
-      storeSlug = String(asked || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
-    }
-
 
     let currentUser = null;
     let currentStore = null;
@@ -1272,7 +1219,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d)[.,](\d)/g, '$1,$2');
     }
     const PV_STOPW = new Set(['de','da','do','das','dos','para','pra','com','e','a','o','racao','racoes']);
-    // ===== Estoque da família: um número só, na menor unidade (kg do granel, un do sachê) =====
+    function fmtQ(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : (v ?? ''); }
     const FAM_W = { PCT: ['saco', 'sacos'], CX: ['caixa', 'caixas'], FD: ['fardo', 'fardos'], DP: ['display', 'displays'], UN: ['un', 'un'], KG: ['kg', 'kg'], G: ['g', 'g'], L: ['L', 'L'], ML: ['ml', 'ml'], M: ['m', 'm'], PC: ['peça', 'peças'], PAR: ['par', 'pares'] };
     function famW(u, n) { const w = FAM_W[String(u || '').toUpperCase()] || [String(u || '').toLowerCase(), String(u || '').toLowerCase()]; return Math.abs(Number(n)) === 1 ? w[0] : w[1]; }
     function famKid(p) { return p ? catalog.find(k => k.parentId === p.id && k.factor > 0) : null; }
@@ -1283,26 +1230,106 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       const tot = +kid.stock || 0, f = kid.factor, s = famSplit(tot, f);
       const sF = `${fmtQ(s.fe)} ${famW(pai.unit, s.fe)}`, sA = `${fmtQ(s.av)} ${famW(kid.unit, s.av)}`, sT = `${fmtQ(tot)} ${famW(kid.unit, tot)}`;
       if (tot < 0) return `${sT} ⚠️`;
-      if (s.fe > 0 && s.av > 0) return `${sF} + ${sA} (${sT})`;
+      if (s.av > 0) return `${sF} + ${sA} (${sT})`;
       if (s.fe > 0) return `${sF} (${sT})`;
-      return sA;
+      return `${sF} (${sT})`;
     }
     function estTxt(p, livre) {
-      if (!p || p.stock == null) return livre || '—';
+      if (!p) return livre || '—';
       const fm = famOf(p); if (fm && fm.kid.stock != null) return famTxt(fm.pai, fm.kid);
+      if (p.stock == null) return livre || '—';
       return `${fmtQ(p.stock)} ${p.unit}`;
     }
-    // baixa na memória do caixa (o banco faz a mesma conta): tudo sai do estoque da família
-    function famBaixaLocal(p, qty) {
-      if (!p || p.stock == null) return;
-      const fm = famOf(p);
-      if (fm && fm.kid.stock != null) { const base = fm.kid === p ? qty : qty * fm.kid.factor;
-        fm.kid.stock = +(fm.kid.stock - base).toFixed(3); fm.pai.stock = famSplit(fm.kid.stock, fm.kid.factor).fe; return; }
-      p.stock = Math.max(0, +(p.stock - qty).toFixed(3));
+    function famEntradaTxt(it) {
+      const p = catalog.find(x => x.id === it.product_id), fm = famOf(p);
+      if (!fm) return '';
+      const base = fm.kid === p ? it.qty : it.qty * fm.kid.factor;
+      return ` → +${fmtQ(base)} ${famW(fm.kid.unit, base)} no estoque da família`;
     }
-    function famEntradaTxt(it) { const p = catalog.find(x => x.id === it.product_id), fm = famOf(p); if (!fm) return '';
-      const base = fm.kid === p ? it.qty : it.qty * fm.kid.factor; return ` → +${fmtQ(base)} ${famW(fm.kid.unit, base)} no estoque da família`; }
-    function fmtQ(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : (v ?? ''); }
+    function pdvPromoAtiva(flag, start, end) {
+      const agora = Date.now();
+      const ini = start ? new Date(start).getTime() : null;
+      const fim = end ? new Date(end).getTime() : null;
+      if (ini || fim) {
+        if (ini && !isNaN(ini) && agora < ini) return false;
+        if (fim && !isNaN(fim) && agora > fim) return false;
+        return true;
+      }
+      return !!flag;
+    }
+    function pdvPromoPrecoAgora(p) {
+      const pr = parseFloat(p.promo_price);
+      return (pr > 0 && pdvPromoAtiva(p.promo, p.promo_start, p.promo_end)) ? pr : null;
+    }
+    function pdvPromoRefresh() {
+      if (typeof catalog === 'undefined' || !Array.isArray(catalog)) return;
+      catalog.forEach(x => {
+        if (x.promoRaw) x.promoPrice = (x.promoRaw.price > 0 && pdvPromoAtiva(x.promoRaw.flag, x.promoRaw.start, x.promoRaw.end)) ? x.promoRaw.price : null;
+      });
+    }
+    function pdvNovoCodigoVale() {
+      let n;
+      try { n = crypto.getRandomValues(new Uint32Array(1))[0] % 900000; } catch (e) { n = Math.floor(Math.random() * 900000); }
+      return 'VT-' + (100000 + n);
+    }
+    async function pdvAdjustFamilyStock(productId, delta) {
+      let r;
+      try { r = await _pdvAdjustFamilyStockRaw(productId, delta); } catch (e) { r = { error: e }; }
+      if (r && r.error) {
+        const prod = (typeof catalog !== 'undefined' && Array.isArray(catalog)) ? catalog.find(x => x.id == productId) : null;
+        const nome = prod ? prod.name : ('produto ' + productId);
+        const msg = String(r.error.message || r.error);
+        try { showToast('⚠️ O estoque de "' + nome + '" NÃO foi atualizado (' + msg + '). Confira em Estoque.'); } catch (e2) {}
+        try { if (window.l2log) window.l2log('estoque_falhou', 'Estoque não atualizado: ' + nome + ' (' + delta + ')', null, { erro: msg }); } catch (e3) {}
+      }
+      return r;
+    }
+    async function _pdvAdjustFamilyStockRaw(productId, delta) {
+      const d = Number(delta);
+      if (!sb || !productId || !isFinite(d) || d === 0) return { error: null };
+      const prod = catalog.find(x => x.id == productId);
+      const fm = prod ? famOf(prod) : null;
+      if (fm && fm.kid && fm.pai && fm.kid.factor > 0) {
+        const isPai = prod.id === fm.pai.id;
+        const kidDelta = isPai ? +(d * fm.kid.factor).toFixed(3) : +d.toFixed(3);
+        const rKid = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.kid.id, p_delta: kidDelta });
+        if (rKid && rKid.error) { console.warn('[Estoque família kid]', rKid.error); return rKid; }
+        if (fm.kid.stock != null) fm.kid.stock = Math.max(0, +(Number(fm.kid.stock) + kidDelta).toFixed(3));
+        const newClosed = fm.kid.stock != null ? Math.floor(fm.kid.stock / fm.kid.factor + 1e-9) : null;
+        if (newClosed != null) {
+          const paiCur = fm.pai.stock != null ? Number(fm.pai.stock) : 0;
+          const paiDelta = +(newClosed - paiCur).toFixed(3);
+          if (paiDelta !== 0) {
+            const rPai = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.pai.id, p_delta: paiDelta });
+            if (rPai && rPai.error) { console.warn('[Estoque família pai]', rPai.error); return rPai; }
+            fm.pai.stock = newClosed;
+          }
+        }
+        await pdvSyncAutoPause(fm.kid);
+        await pdvSyncAutoPause(fm.pai);
+        return { error: null };
+      }
+      const res = await sb.rpc('pdv_adjust_stock', { p_product_id: productId, p_delta: +d.toFixed(3) });
+      if (res && res.error) console.warn('[Estoque]', res.error);
+      if (prod && prod.stock != null) {
+        prod.stock = Math.max(0, +(Number(prod.stock) + d).toFixed(3));
+        await pdvSyncAutoPause(prod);
+      }
+      return res || { error: null };
+    }
+    async function pdvSyncAutoPause(p) {
+      if (!sb || !currentStore || !currentStore.auto_pause_zero_stock || !p || !p.id || p.stock == null) return;
+      try {
+        const st = Number(p.stock);
+        if (st <= 0 && p.active !== false) {
+          p.active = false; p.autoPausedZero = true;
+          await sb.from('products').update({ active: false, auto_paused_zero_stock: true }).eq('id', p.id);
+        } else if (st > 0 && p.active === false && p.autoPausedZero) {
+          p.active = true; p.autoPausedZero = false;
+          await sb.from('products').update({ active: true, auto_paused_zero_stock: false }).eq('id', p.id);
+        }
+      } catch (e) { console.warn('[AutoPause PDV]', e); }
+    }
     function smartText(text, q) {
       q = normText(q).trim(); if (!q) return true;
       const hay = normText(text); const digits = String(text || '').replace(/\D/g, '');
@@ -1335,7 +1362,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       const rawClean = String(rawQuery || '').trim();
       if (p.ean && p.ean.includes(rawClean)) return true;
       if (p.plu && p.plu.toLowerCase() === rawClean.toLowerCase()) return true;
-      if (p.extraEans && p.extraEans.some(x => x.includes(rawClean))) return true;
+      const _rcNoZ = rawClean.replace(/^0+/, ''); if (p.extraEans && p.extraEans.some(x => { const sx = String(x || '').trim(); return sx.includes(rawClean) || (!!_rcNoZ && sx.replace(/^0+/, '') === _rcNoZ); })) return true;
       const hay = normText(`${p.name} ${p.plu || ''} ${p.ean || ''}`);
       if (hay.includes(q)) return true;
       const tokens = q.split(/\s+/).filter(Boolean);
@@ -1392,8 +1419,6 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
     function updateStoreLogo() {
       const url = (typeof currentStore !== 'undefined' && currentStore && currentStore.logo_url) || '';
       ['pdv-bar-logo', 'pdv-free-logo'].forEach(id => { const im = document.getElementById(id); if (!im) return; if (url) { im.src = url; im.classList.remove('hidden'); } else im.classList.add('hidden'); });
-      const nm = document.getElementById('pdv-free-name'); if (nm) nm.textContent = (typeof currentStore !== 'undefined' && currentStore && currentStore.name) || '';
-      const ini = document.getElementById('pdv-free-ini'); if (ini) { ini.textContent = ((currentStore && currentStore.name) || 'PDV').trim().charAt(0).toUpperCase(); ini.style.display = url ? 'none' : ''; }
     }
 
     function showToast(msg) {
@@ -1468,7 +1493,11 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         return;
       }
 
-      const { data: st, error: stErr } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock,scale_config').eq('slug', storeSlug).maybeSingle();
+      const _stCols = 'id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock';
+      let { data: st, error: stErr } = await sb.from('stores').select(_stCols + ',scale_config').eq('slug', storeSlug).maybeSingle();
+      if (stErr && /scale_config/i.test(String(stErr.message || ''))) {
+        ({ data: st, error: stErr } = await sb.from('stores').select(_stCols).eq('slug', storeSlug).maybeSingle());
+      }
       if (stErr || !st) {
         showGateBlocked(`Loja "${storeSlug}" não encontrada no sistema.`);
         return;
@@ -1502,6 +1531,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       document.getElementById('footer-operator').textContent = `Operador: ${currentUser.email}`;
 
       await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
+      startPdvProductsRealtime();
       await syncOfflineQueue(false);
       updateOnlineStatusUI();
       initPdvGlobalTopbar();
@@ -1537,35 +1567,69 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       bootPdv();
     }
 
+    let _pdvProductsRtChannel = null;
+    let _pdvProductsRtTimer = null;
+    function startPdvProductsRealtime() {
+      if (!sb || !currentStore || !currentStore.id) return;
+      try {
+        if (_pdvProductsRtChannel) { sb.removeChannel(_pdvProductsRtChannel); _pdvProductsRtChannel = null; }
+        _pdvProductsRtChannel = sb.channel('pdv-products-' + currentStore.id)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + currentStore.id }, () => {
+            clearTimeout(_pdvProductsRtTimer);
+            _pdvProductsRtTimer = setTimeout(() => { loadCatalog().catch(() => {}); }, 1500);
+          })
+          .subscribe();
+      } catch (e) { console.warn('Realtime products indisponível:', e); }
+    }
+
     async function loadCatalog() {
       if (!currentStore) return;
       try {
-        const { data, error } = await sb.from('products').select('*').eq('store_id', currentStore.id).order('name');
+        const fetchAll = async (makeQ) => {
+          const out = [];
+          for (let from = 0; ; from += 1000) {
+            const res = await makeQ().range(from, from + 999);
+            if (res.error) return { data: out, error: res.error };
+            const chunk = Array.isArray(res.data) ? res.data : [];
+            out.push(...chunk);
+            if (chunk.length < 1000) break;
+          }
+          return { data: out, error: null };
+        };
+        const [prodRes, costRes] = await Promise.all([
+          fetchAll(() => sb.from('products').select('*').eq('store_id', currentStore.id).order('name').order('id')),
+          fetchAll(() => sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id).order('product_id'))
+        ]);
+        const data = prodRes.data;
+        const error = prodRes.error;
         if (!error && Array.isArray(data)) {
           catalog = data.map(p => ({
             id: p.id,
             name: p.name || '',
             plu: String(p.internal_code || '').trim(),
             ean: String(p.barcode || '').trim(),
-            extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => typeof x === 'string' ? x : (x.code || '')).filter(Boolean) : [],
+            active: p.active !== false,
+          autoPausedZero: !!p.auto_paused_zero_stock,
+          extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => String(typeof x === 'string' ? x : (x?.code || '')).trim()).filter(Boolean) : [],
             price: parseFloat(p.price) || 0,
-            promoPrice: (p.promo && p.promo_price && parseFloat(p.promo_price) > 0) ? parseFloat(p.promo_price) : null,
+            promoPrice: pdvPromoPrecoAgora(p),
+            promoRaw: { flag: !!p.promo, price: parseFloat(p.promo_price) || 0, start: p.promo_start || '', end: p.promo_end || '' },
             unit: (p.unit_type || 'UN').toUpperCase(),
             stock: p.stock_qty != null ? parseFloat(p.stock_qty) : null,
             minStock: p.min_stock != null ? parseFloat(p.min_stock) : null,
-            whQty: p.wholesale_qty ? parseInt(p.wholesale_qty, 10) : null,
-            whPrice: p.wholesale_price ? parseFloat(p.wholesale_price) : null,
+            parentId: p.parent_product_id || null,
+            factor: p.conversion_factor != null ? (parseFloat(p.conversion_factor) || null) : null,
+            whQty: (p.wholesale_qty && (!p.wholesale_start || Date.now() >= Date.parse(p.wholesale_start)) && (!p.wholesale_end || Date.now() <= Date.parse(p.wholesale_end))) ? parseInt(p.wholesale_qty, 10) : null,
+            whPrice: (p.wholesale_price && (!p.wholesale_start || Date.now() >= Date.parse(p.wholesale_start)) && (!p.wholesale_end || Date.now() <= Date.parse(p.wholesale_end))) ? parseFloat(p.wholesale_price) : null,
             whGroup: String(p.wholesale_group || '').trim(),
             brand: String(p.brand || '').trim(),
             category: String(p.category || '').trim(),
             subcategory: String(p.subcategory || '').trim(),
             supplier: '',
-            image: p.image_url || '',
-            parentId: p.parent_product_id || null,
-            factor: p.conversion_factor != null ? (parseFloat(p.conversion_factor) || null) : null
+            image: p.image_url || ''
           }));
           try {
-            const { data: costRows } = await sb.from('product_costs').select('product_id,supplier,cost_price').eq('store_id', currentStore.id);
+            const costRows = Array.isArray(costRes && costRes.data) ? costRes.data : [];
             if (Array.isArray(costRows)) {
               const supMap = {};
               const costMap = {};
@@ -1732,10 +1796,15 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       const c = String(code || '').trim();
       if (!c) return null;
       const cLow = c.toLowerCase();
+      const cNoZ = cLow.replace(/^0+/, '');
+      const eq = (v) => {
+        if (!v) return false;
+        const s = String(v).trim().toLowerCase();
+        if (s === cLow) return true;
+        return !!cNoZ && s.replace(/^0+/, '') === cNoZ;
+      };
       return catalog.find(p =>
-        (p.ean && p.ean === c) ||
-        (p.plu && p.plu.toLowerCase() === cLow) ||
-        (Array.isArray(p.extraEans) && p.extraEans.includes(c))
+        eq(p.ean) || eq(p.plu) || (Array.isArray(p.extraEans) && p.extraEans.some(eq))
       ) || null;
     }
 
@@ -1747,7 +1816,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         const score = (p) => {
           const nm = normText(p.name);
           if (p.plu && p.plu.toLowerCase() === q) return 0;
-          if (p.ean && p.ean === queryStr.trim()) return 0;
+          if (p.ean && p.ean === queryStr.trim()) return 0; if (Array.isArray(p.extraEans) && p.extraEans.some(x => String(x).trim() === queryStr.trim() || String(x).trim().replace(/^0+/, '') === queryStr.trim().replace(/^0+/, ''))) return 0;
           if (nm.startsWith(q)) return 1;
           if (nm.split(/\s+/).some(w => w.startsWith(q))) return 2;
           if (nm.includes(q)) return 3;
@@ -1764,13 +1833,12 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       g: ['⚖️', 'Granel por Valor', () => openGranelValueModal()],
       r: ['📋', 'Relatório', () => openReportModal()],
       i: ['🖨️', 'Imprimir a última venda', () => reprintLastSale()],
-      e: ['📥', 'Entrada de mercadoria', () => openStockEntryModal(false)],
+      e: ['📦', 'Estoque', () => window.openEstoqueMenu ? openEstoqueMenu() : openStockEntryModal(false)],
       t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
       s: ['💵', 'Sangria / Suprimento', () => openCaixaMoveModal()],
-      d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()],
-      v: ['📲', 'QR da vitrine para o cliente', () => openVitrineQr()]
+      d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
     };
     function pvScUpdate() {
       const inp = document.getElementById('main-barcode-input'), b = document.getElementById('pv-sc-bubble');
@@ -1822,7 +1890,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
               ${thumb}
               <div class="min-w-0">
                 <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-[10px] font-bold text-slate-500">${p.plu ? 'PLU ' + escapeHtml(p.plu) + ' · ' : ''}${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${estTxt(p)}</div>
+                <div class="text-[10px] font-bold text-slate-500 flex flex-wrap items-center gap-1"><span>${p.plu ? 'PLU ' + escapeHtml(p.plu) + ' · ' : ''}${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}</span><span class="px-1.5 py-0.5 rounded-md border ${(() => { const fm = famOf(p); const st = fm && fm.kid.stock != null ? fm.kid.stock : p.stock; return st == null ? 'bg-slate-100 text-slate-600 border-slate-200' : (st <= 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'); })()} font-extrabold">Est: ${escapeHtml(estTxt(p, '—'))}</span></div>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-xs font-black shrink-0">${brl(unitPrice)}</span>
@@ -1883,7 +1951,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       document.getElementById('main-barcode-input').value = '';
     }
 
-    // ===== Etiqueta de balança =====
+    // ===== Etiqueta de balança (granel EAN-13 tipo 2) =====
     function pvEan13Ok(s) {
       if (!/^\d{13}$/.test(s)) return false;
       let t = 0;
@@ -1893,21 +1961,53 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
     function pvBalancaCfg() {
       const c = currentStore && currentStore.scale_config;
       if (!c || typeof c !== 'object' || c.enabled === false) return null;
+      const prefix = String(c.prefix || '').trim();
       const codeLen = parseInt(c.codeLen, 10), valLen = parseInt(c.valLen, 10);
-      if (!c.prefix || !(codeLen > 0) || !(valLen > 0) || (c.type !== 'total' && c.type !== 'peso')) return null;
-      if (1 + codeLen + valLen + 1 !== 13) return null;
-      return { prefix: String(c.prefix), codeLen, valLen, type: c.type };
+      if (!prefix || !(codeLen > 0) || !(valLen > 0) || (c.type !== 'total' && c.type !== 'peso')) return null;
+      if (prefix.length + codeLen + valLen + 1 !== 13) return null;
+      return { prefix, codeLen, valLen, type: c.type };
     }
     function pvBalancaDecode(code, cfg) {
-      const body = code.slice(1, 1 + cfg.codeLen);
-      const val = parseInt(code.slice(1 + cfg.codeLen, 1 + cfg.codeLen + cfg.valLen), 10);
+      const pLen = cfg.prefix.length;
+      const body = code.slice(pLen, pLen + cfg.codeLen);
+      const val = parseInt(code.slice(pLen + cfg.codeLen, pLen + cfg.codeLen + cfg.valLen), 10);
       const cands = [];
+      if (/00$/.test(body)) {
+        const b = body.slice(0, -2).replace(/^0+/, '');
+        if (b) cands.push(b);
+      }
       const a = body.replace(/^0+/, '');
-      if (a) cands.push(a);
-      if (/00$/.test(body)) { const b = body.slice(0, -2).replace(/^0+/, ''); if (b && !cands.includes(b)) cands.push(b); }
-      return { cands, val };
+      if (a && !cands.includes(a)) cands.push(a);
+      return { body, cands, val };
     }
-    function pvBalancaTry(code) {
+    function pvBalancaFindProd(cands) {
+      const sameCode = (val, cdLow) => {
+        if (!val) return false;
+        const vLow = String(val).trim().toLowerCase();
+        if (!vLow) return false;
+        if (vLow === cdLow) return true;
+        const vTrim = vLow.replace(/^0+/, '');
+        return !!vTrim && vTrim === cdLow;
+      };
+      const matchCode = (p, cd) => {
+        const cdLow = String(cd || '').toLowerCase();
+        if (sameCode(p.plu, cdLow)) return true;
+        if (sameCode(p.ean, cdLow)) return true;
+        if (Array.isArray(p.extraEans) && p.extraEans.some(x => sameCode(x, cdLow))) return true;
+        return false;
+      };
+      for (const cd of cands) {
+        const prodKg = catalog.find(p => String(p.unit || '').toUpperCase() === 'KG' && matchCode(p, cd));
+        if (prodKg) return prodKg;
+      }
+      for (const cd of cands) {
+        const prodAny = catalog.find(p => matchCode(p, cd));
+        if (prodAny) return prodAny;
+      }
+      return null;
+    }
+    function pvBalancaTry(rawCode, mult = 1) {
+      const code = String(rawCode || '').replace(/\s+/g, '');
       if (!/^2\d{12}$/.test(code)) return false;
       if (!pvEan13Ok(code)) {
         if (pvBalancaCfg()) { showToast('⚠️ Leitura da etiqueta falhou (número incompleto ou errado). Bipe de novo.'); return true; }
@@ -1915,18 +2015,14 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       }
       const cfg = pvBalancaCfg();
       if (!cfg) {
-        showToast('⚖️ Etiqueta de balança reconhecida, mas esta loja ainda não tem a balança configurada. Configure no Gestor.');
+        showToast('⚖️ Etiqueta de balança reconhecida, mas esta loja ainda não tem a balança configurada. Ative em "1. Minha loja" no Gestor.');
         return true;
       }
-      if (code[0] !== cfg.prefix) return false;
+      if (!code.startsWith(cfg.prefix)) return false;
       const d = pvBalancaDecode(code, cfg);
-      let prod = null, via = '';
-      for (const cd of d.cands) {
-        prod = catalog.find(p => p.plu && p.plu.toLowerCase() === cd.toLowerCase());
-        if (prod) { via = cd; break; }
-      }
+      const prod = pvBalancaFindProd(d.cands);
       if (!prod) {
-        showToast(`⚠️ Produto não cadastrado nesta loja: o código da etiqueta é ${d.cands[d.cands.length - 1] || '?'}. Cadastre o granel com esse código interno.`);
+        showToast(`⚠️ Produto não cadastrado nesta loja: o código da etiqueta é ${d.cands[0] || '?'}. Cadastre o granel com esse código interno.`);
         return true;
       }
       const basePrice = prod.promoPrice || prod.price;
@@ -1935,13 +2031,16 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       if (cfg.type === 'total') { reais = +(d.val / 100).toFixed(2); kg = +(reais / basePrice).toFixed(3); }
       else { kg = +(d.val / 1000).toFixed(3); reais = +(kg * basePrice).toFixed(2); }
       if (!(reais > 0) || !(kg > 0)) { showToast('⚠️ Etiqueta com valor zerado. Pese de novo.'); return true; }
+      const qMult = (Number(mult) > 0) ? Number(mult) : 1;
+      const totKg = +(kg * qMult).toFixed(3);
+      const totReais = +(reais * qMult).toFixed(2);
       cupom.push({
-        product_id: prod.id, name: `${prod.name} (${kg.toFixed(3)} ${prod.unit})`,
-        qty: kg, base_unit: basePrice, unit_price: basePrice, subtotal: reais,
-        unit_type: prod.unit, custom_total: reais, is_diversos: false
+        product_id: prod.id, name: `${prod.name} (${totKg.toFixed(3)} ${prod.unit})`,
+        qty: totKg, base_unit: basePrice, unit_price: basePrice, subtotal: totReais,
+        unit_type: prod.unit, custom_total: totReais, is_diversos: false
       });
       renderCupom();
-      showToast(`⚖️ ${prod.name}: ${kg.toFixed(3).replace('.', ',')} ${prod.unit} = ${brl(reais)}`);
+      showToast(`⚖️ ${prod.name}: ${totKg.toFixed(3).replace('.', ',')} ${prod.unit} = ${brl(totReais)}`);
       return true;
     }
 
@@ -1986,8 +2085,8 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         return;
       }
 
-      // Etiqueta de balança (granel): 13 dígitos começando com a marca da balança
-      if (pvBalancaTry(code)) return;
+      // Etiqueta de balança (granel): 13 dígitos começando com 2
+      if (pvBalancaTry(code, mult)) return;
 
       // 2º: Busca por nome / trecho -> se 1 resultado único, lança; se 2+, abre F3 já filtrado!
       const matches = rankSearchMatches(code);
@@ -2054,7 +2153,6 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       recalcCupomPricing();
       const hasItems = cupom.length > 0;
       document.getElementById('state-caixa-livre').classList.toggle('hidden', hasItems);
-      document.body.classList.toggle('pdv-selling', hasItems);
       document.getElementById('state-cupom-aberto').classList.toggle('hidden', !hasItems);
       if (!hasItems) return;
 
@@ -2182,7 +2280,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
               ${thumb}
               <div class="min-w-0">
                 <div class="text-xs font-black text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-[11px] font-bold text-slate-500">Est: ${estTxt(p)} · ${brl(base)} → <strong class="text-emerald-700">${brl(pWUnit)}</strong></div>
+                <div class="text-[11px] font-bold text-slate-500">Est: ${p.stock != null ? fmtQ(p.stock) + ' ' + p.unit : '—'} · ${brl(base)} → <strong class="text-emerald-700">${brl(pWUnit)}</strong></div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2265,8 +2363,12 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
     async function pollPdvPermissionsLive() {
       if (!sb || !storeSlug || !currentStore) return;
       try {
-        const { data, error } = await sb.from('stores').select('active,plan,modules,primary_color,header_styles').eq('slug', storeSlug).maybeSingle();
+        let { data, error } = await sb.from('stores').select('active,plan,modules,primary_color,header_styles,scale_config').eq('slug', storeSlug).maybeSingle();
+        if (error && /scale_config/i.test(String(error.message || ''))) {
+          ({ data, error } = await sb.from('stores').select('active,plan,modules,primary_color,header_styles').eq('slug', storeSlug).maybeSingle());
+        }
         if (error || !data) return;
+        if (Object.prototype.hasOwnProperty.call(data, 'scale_config')) currentStore.scale_config = data.scale_config;
         currentStore.active = data.active;
         currentStore.plan = data.plan;
         currentStore.modules = data.modules || {};
@@ -2318,7 +2420,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         const logoHtml = currentStore?.logo_url
           ? `<img src="${escapeHtml(currentStore.logo_url)}" alt="" class="object-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm" style="width:112px;height:112px" />`
           : `<div style="background-color: var(--pdv-soft); color: var(--pdv-primary-dark);" class="w-16 h-16 rounded-full flex items-center justify-center text-xl font-black">PDV</div>`;
-        el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-6 text-slate-400 space-y-1"><div style="font-size:34px;opacity:.55">🛵</div><div class="text-xs font-bold">Nenhuma entrega ativa</div><div class="text-[10px]">Os pedidos da vitrine aparecem aqui</div></div>`;
+        el.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-8 text-slate-400 space-y-2">${logoHtml}<div class="text-xs font-bold">Nenhuma entrega ativa</div></div>`;
         return;
       }
       const sorted = sortDeliveriesSmart(activeList);
@@ -2526,10 +2628,10 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
         local_uid: `pdv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
       };
 
-      salePayload.items.forEach(it => {
+      if (!navigator.onLine) salePayload.items.forEach(it => {
         if (it.product_id) {
           const p = catalog.find(x => x.id === it.product_id);
-          if (p && p.stock != null) famBaixaLocal(p, +it.qty || 0);
+          if (p && p.stock != null) p.stock = Math.max(0, +(p.stock - it.qty).toFixed(3));
         }
       });
 
@@ -2755,7 +2857,7 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
       el.innerHTML = trList.map((p, i) => {
         const on = i === trIdx;
         return `<button type="button" data-trsel="${on ? 1 : 0}" onmousedown="event.preventDefault(); pickTroca(${i})" class="w-full text-left cursor-pointer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:${on ? '2px solid var(--pdv-primary)' : '1px solid #e2e8f0'};background:${on ? 'var(--pdv-soft)' : '#fff'}">
-          <span style="min-width:0"><span class="font-extrabold text-slate-800" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${estTxt(p)}</span></span>
+          <span style="min-width:0"><span class="font-extrabold text-slate-800" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}Est: ${p.stock != null ? fmtQ(p.stock) + ' ' + p.unit : '—'}</span></span>
           <span class="font-black shrink-0" style="color:var(--pdv-primary-dark)">${brl(p.promoPrice || p.price)}</span></button>`;
       }).join('');
       el.querySelector('[data-trsel="1"]')?.scrollIntoView({ block: 'nearest' });
@@ -2798,24 +2900,39 @@ var lx=-1,ly=-1;window.addEventListener('mousemove',function(e){if(Math.abs(e.cl
     async function confirmTroca(mode) {
       const prodId = Number(document.getElementById('tr-prod')?.value || 0);
       const prod = catalog.find(x => x.id === prodId);
-      { const el = document.getElementById('tr-qty'), v = parseBrNumber(el?.value); if (prod && el && v > 0 && window.qtyGuard) { const g = await qtyGuard(el.value, v, prod.unit); if (g == null) { el.focus(); el.select(); return; } if (g !== v) { el.value = String(g).replace('.', ','); try { recalcTrocaSuggestedValue(); } catch (_) {} } } }
       const qty = parseBrNumber(document.getElementById('tr-qty')?.value) || 0;
       const customAmount = parseBrNumber(document.getElementById('tr-value')?.value);
       const client = (document.getElementById('tr-client')?.value || '').trim() || 'Consumidor';
       const damaged = !!document.getElementById('tr-damaged')?.checked;
       if (!prod || customAmount <= 0) { showToast('⚠️ Informe um valor válido para a troca.'); return; }
+      if (!navigator.onLine || !sb || !currentStore) {
+        showToast('⚠️ Sem internet: vale-troca e estorno só podem ser feitos com conexão, para o registro não se perder.');
+        return;
+      }
 
       const amount = +customAmount.toFixed(2);
-      if (!damaged && qty > 0 && navigator.onLine) {
-        await sb.rpc('pdv_adjust_stock', { p_product_id: prod.id, p_delta: Math.abs(qty) });
+      let code = '';
+      if (mode === 'vale') {
+        let erro = null;
+        for (let tent = 0; tent < 5; tent++) {
+          code = pdvNovoCodigoVale();
+          const r = await sb.from('pdv_vouchers').insert({ store_id: currentStore.id, code, client_name: client, product_name: prod.name, amount, damaged });
+          erro = r.error;
+          if (!erro) break;
+          if (String(erro.code) !== '23505') break;
+        }
+        if (erro) { showToast('⚠️ O vale NÃO foi gerado: ' + (erro.message || 'erro') + '. Nada mudou no estoque. Tente de novo.'); return; }
+      } else {
+        const { error } = await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: storeSlug, move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
+        if (error) { showToast('⚠️ O estorno NÃO foi registrado no caixa: ' + (error.message || 'erro') + '. Nada mudou no estoque. Tente de novo.'); return; }
+      }
+
+      if (!damaged && qty > 0) {
+        await pdvAdjustFamilyStock(prod.id, Math.abs(qty));
         await loadCatalog();
       }
+      closeModal('modal-troca');
       if (mode === 'vale') {
-        const code = 'VT-' + Math.floor(1000 + Math.random() * 9000);
-        if (navigator.onLine) {
-          await sb.from('pdv_vouchers').insert({ store_id: currentStore.id, code, client_name: client, product_name: prod.name, amount, damaged });
-        }
-        closeModal('modal-troca');
         showToast(`🎟️ Vale-Troca ${code} (${brl(amount)}) gerado! ${damaged ? 'Avariado (fora do estoque)' : 'Devolvido ao estoque'}.`);
         if (confirm(`Vale-Troca ${code} (${brl(amount)}) criado!
 
@@ -2823,10 +2940,6 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           printVoucherReceipt(code, client, prod.name, amount);
         }
       } else {
-        if (navigator.onLine) {
-          await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: storeSlug, move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
-        }
-        closeModal('modal-troca');
         showToast(`💵 Estorno de ${brl(amount)} registrado no caixa!`);
       }
     }
@@ -2850,11 +2963,12 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const amount = parseBrNumber(document.getElementById('mv-val')?.value);
       const note = (document.getElementById('mv-note')?.value || '').trim();
       if (amount <= 0) return;
-      if (navigator.onLine) {
+      if (!navigator.onLine) { showToast('⚠️ Sem internet: sangria e suprimento só podem ser registrados com conexão.'); return; }
+      {
         const { error } = await sb.from('pdv_cash_movements').insert({
           store_id: currentStore.id, unit_code: storeSlug, move_type: cashMoveType, amount, note, operator_email: currentUser?.email || ''
         });
-        if (error) { showToast('⚠️ Erro: rode o SQL da Etapa 4C no Supabase.'); return; }
+        if (error) { showToast('⚠️ Não foi possível registrar: ' + (error.message || 'erro') + '. Nada foi lançado no caixa.'); return; }
       }
       closeModal('modal-caixa-move');
       showToast(`✅ ${cashMoveType === 'sangria' ? 'Sangria' : 'Suprimento'} de ${brl(amount)} registrado!`);
@@ -2877,7 +2991,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (error) throw error;
         for (const it of salePayload.items) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
           }
         }
         return data;
@@ -2905,7 +3019,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           if (Array.isArray(upData) && upData.length > 0) {
             for (const it of (sale.items || [])) {
               if (it.product_id && Number(it.qty) > 0) {
-                await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+                await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
               }
             }
           }
@@ -2973,7 +3087,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             ${p.image ? `<img src="${escapeHtml(p.image)}" onclick="event.stopPropagation(); openPdvPhotoZoom(this.src, '${escapeHtml(p.name).replace(/'/g, '')}');" title="Zoom na foto" class="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0 cursor-zoom-in" />` : ''}
             <div class="min-w-0">
               <div class="text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
-              <div class="text-[10px] font-semibold text-slate-500">${p.ean ? `EAN: ${escapeHtml(p.ean)} • ` : ''}Est: ${estTxt(p, 'Livre')}</div>
+              <div class="text-[10px] font-semibold text-slate-500 flex flex-wrap items-center gap-1"><span>${p.ean ? `EAN: ${escapeHtml(p.ean)} • ` : ''}</span><span class="px-1.5 py-0.5 rounded-md border ${(() => { const fm = famOf(p); const st = fm && fm.kid.stock != null ? fm.kid.stock : p.stock; return st == null ? 'bg-slate-100 text-slate-600 border-slate-200' : (st <= 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'); })()} font-extrabold">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></div>
             </div>
           </div>
           <span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}</span>
@@ -3010,10 +3124,9 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       document.getElementById('f3-det-stock').textContent = `Estoque atual (${currentStore?.name || 'esta loja'}): ${estTxt(p, 'Sem controle numérico')}`;
     }
 
-    async function confirmF3Launch() {
+    function confirmF3Launch() {
       const p = catalog.find(x => x.id === f3SelectedProdId) || f3FilteredList[f3SelectedIdx];
       if (!p) return;
-      { const el = document.getElementById('f3-det-qty'), v = parseBrNumber(el?.value); if (el && v > 0 && window.qtyGuard) { const g = await qtyGuard(el.value, v, p.unit); if (g == null) { el.focus(); el.select(); return; } if (g !== v) el.value = String(g).replace('.', ','); } }
       const qty = parseBrNumber(document.getElementById('f3-det-qty')?.value);
       const finalQty = qty > 0 ? qty : 1;
       addToCupom(p, finalQty);
@@ -3022,7 +3135,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       showToast(`✅ ${finalQty}x ${p.name} lançado no caixa!`);
     }
 
-    // GRANEL POR VALOR (CLICÁVEL)
+    // GRANEL POR VALOR (CLICÁVEL + BUSCA/TECLADO ↑ ↓ Enter)
     function openGranelValueModal() {
       gvChosen = null; gvIdx = 0;
       document.getElementById('gv-search').value = '';
@@ -3042,7 +3155,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const ch = gvChosen ? catalog.find(x => x.id === gvChosen) : null, res = document.getElementById('gv-res');
       document.getElementById('gv-prod').innerHTML = ch ? `<option value="${ch.id}" selected></option>` : '';
       if (ch) {
-        res.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(ch.name)}</div><div class="text-[10px] font-bold text-slate-500">${brl(ch.promoPrice || ch.price)}/${escapeHtml(ch.unit)}</div></div><button type="button" onclick="gvChosen=null; renderGranelValueOptions(); document.getElementById('gv-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
+        res.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(ch.name)}</div><div class="text-[10px] font-bold text-slate-500">${brl(ch.promoPrice || ch.price)}/${escapeHtml(ch.unit)} · Est: ${escapeHtml(estTxt(ch, 'Livre'))}</div></div><button type="button" onclick="gvChosen=null; renderGranelValueOptions(); document.getElementById('gv-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
       } else {
         res.innerHTML = gvList.length ? gvList.map((p, i) => `<button type="button" data-gvsel="${i === gvIdx ? 1 : 0}" onmousedown="event.preventDefault()" onclick="gvPick(${i})" class="w-full text-left border-2 border-slate-200 bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"><span class="min-w-0"><span class="block text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></span><span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}/${escapeHtml(p.unit)}</span></button>`).join('')
           : '<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800;font-size:12px">Nenhum produto com esse nome ou código.</div>';
@@ -3054,7 +3167,14 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function gvKey(e) {
       if (e.key === 'ArrowDown' && gvList.length && !gvChosen) { e.preventDefault(); gvIdx = (gvIdx + 1) % gvList.length; renderGranelValueOptions(); }
       else if (e.key === 'ArrowUp' && gvList.length && !gvChosen) { e.preventDefault(); gvIdx = gvIdx <= 0 ? gvList.length - 1 : gvIdx - 1; renderGranelValueOptions(); }
-      else if (e.key === 'Enter') { e.preventDefault(); if (gvChosen) { document.getElementById('gv-amount')?.focus(); return; } const raw = (document.getElementById('gv-search')?.value || '').trim(); const ex = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw) : []; if (ex.length === 1) { gvList = ex; gvPick(0); return; } if (gvList.length) gvPick(gvIdx); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (gvChosen) { document.getElementById('gv-amount')?.focus(); return; }
+        const raw = (document.getElementById('gv-search')?.value || '').trim();
+        const ex = raw ? catalog.filter(p => String(p.ean || '') === raw || String(p.plu || '') === raw || (Array.isArray(p.extraEans) && p.extraEans.includes(raw))) : [];
+        if (ex.length === 1) { gvList = ex; gvPick(0); return; }
+        if (gvList.length) gvPick(gvIdx);
+      }
     }
 
     function previewGranelWeight() {
@@ -3062,7 +3182,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const p = catalog.find(x => x.id === pid);
       const val = parseBrNumber(document.getElementById('gv-amount')?.value);
       const el = document.getElementById('gv-weight-preview');
-      if (!p || !el) return;
+      if (!el) return;
+      if (!p) { el.textContent = 'Peso calculado: 0,000 kg'; return; }
       const base = p.promoPrice || p.price;
       if (val <= 0 || base <= 0) { el.textContent = `Preço: ${brl(base)} / ${p.unit}`; return; }
       const kg = +(val / base).toFixed(3);
@@ -3269,7 +3390,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         await sb.from('pdv_sales').update({ status: 'cancelled' }).eq('id', s.id);
         for (const it of (s.items || [])) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
           }
         }
         await loadCatalog();
@@ -3729,7 +3850,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         qty, from_unit: fromUnit, to_unit: currentStore.name || storeSlug, stage: 1,
         operator_email: currentUser?.email || ''
       });
-      if (error) { showToast('⚠️ Rode o SQL da Etapa 4D no Supabase para pedir transferências.'); return; }
+      if (error) { showToast('⚠️ Não foi possível pedir a transferência: ' + (error.message || 'erro') + '.'); return; }
       await loadTransfers();
       showToast(`📩 Transferência de ${qty}x ${p.name} solicitada!`);
     }
@@ -3746,7 +3867,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         .select('id');
       if (error || !upd || !upd.length) return;
       if (nextStage === 3 && tr.product_id && Number(tr.qty) > 0) {
-        await sb.rpc('pdv_adjust_stock', { p_product_id: tr.product_id, p_delta: Math.abs(Number(tr.qty)) });
+        await pdvAdjustFamilyStock(tr.product_id, Math.abs(Number(tr.qty)));
         await loadCatalog();
         renderRepoTable();
       }
@@ -3758,11 +3879,11 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     let stockEntryAllowCost = false;
     function openStockEntryModal(allowCost = false) {
       stockEntryAllowCost = !!allowCost;
-      if (!Array.isArray(stockEntryDraft)) stockEntryDraft = [];
+      stockEntryDraft = [];
+      seChosen = null; seIdx = 0;
       document.getElementById('se-search').value = '';
       document.getElementById('se-qty').value = '1';
       document.getElementById('se-cost').value = '';
-      seChosen = null; seIdx = 0;
       const cw = document.getElementById('se-cost-wrap');
       if (cw) cw.classList.toggle('hidden', !stockEntryAllowCost);
       renderStockEntryOptions();
@@ -3780,28 +3901,35 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const p0 = seChosen ? catalog.find(x => x.id === seChosen) : null;
       document.getElementById('se-prod').innerHTML = p0 ? `<option value="${p0.id}" selected>${escapeHtml(p0.name)}</option>` : '';
       if (p0) {
-        res.innerHTML = '';
-        ch.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(p0.name)}</div><div class="text-[10px] font-bold text-slate-500">Est: ${escapeHtml(estTxt(p0, 'Livre'))}</div></div><button type="button" onclick="seChosen=null; renderStockEntryOptions(); document.getElementById('se-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
+        if (res) res.innerHTML = '';
+        if (ch) ch.innerHTML = `<div class="flex items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-500 rounded-xl px-3 py-2"><div class="min-w-0"><div class="font-black text-slate-800 truncate">✅ ${escapeHtml(p0.name)}</div><div class="text-[10px] font-bold text-slate-500">Est: ${escapeHtml(estTxt(p0, 'Livre'))}</div></div><button type="button" onclick="seChosen=null; renderStockEntryOptions(); document.getElementById('se-search').focus();" class="text-[11px] font-black text-slate-500 underline cursor-pointer shrink-0">trocar</button></div>`;
         return;
       }
-      ch.innerHTML = '';
-      res.innerHTML = seList.length ? seList.map((p, i) => `<button type="button" data-sesel="${i === seIdx ? 1 : 0}" onmousedown="event.preventDefault()" onclick="sePick(${i})" class="w-full text-left border-2 border-slate-200 bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"><span class="min-w-0"><span class="block text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></span><span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}</span></button>`).join('')
-        : (rawQ ? '<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800;font-size:12px">Nenhum produto com esse nome ou código. Digite o nome do <b>produto</b> (ex: golden granel), não da loja.</div>' : '<div class="text-center py-1 text-[11px] text-slate-400 font-bold">Digite o nome ou bipe o código. Use ↑ ↓ e Enter.</div>');
-      res.querySelector('[data-sesel="1"]')?.scrollIntoView({ block: 'nearest' });
+      if (ch) ch.innerHTML = '';
+      if (res) {
+        res.innerHTML = seList.length ? seList.map((p, i) => `<button type="button" data-sesel="${i === seIdx ? 1 : 0}" onmousedown="event.preventDefault()" onclick="sePick(${i})" class="w-full text-left border-2 border-slate-200 bg-white rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer"><span class="min-w-0"><span class="block text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</span><span class="text-[10px] font-semibold text-slate-500">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></span><span style="color: var(--pdv-primary-dark);" class="text-xs font-black shrink-0">${brl(p.promoPrice || p.price)}</span></button>`).join('')
+          : (rawQ ? '<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800;font-size:12px">Nenhum produto com esse nome ou código.</div>' : '<div class="text-center py-1 text-[11px] text-slate-400 font-bold">Digite o nome ou bipe o código. Use ↑ ↓ e Enter.</div>');
+        res.querySelector('[data-sesel="1"]')?.scrollIntoView({ block: 'nearest' });
+      }
     }
+
     function seFica(i) {
       const it = stockEntryDraft[i], p = catalog.find(x => x.id === it.product_id); if (!p) return '—';
-      const fm = famOf(p), key = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f ? 'f' + f.kid.id : 'p' + x.product_id; }, k0 = key(it);
+      const fm = famOf(p);
+      const key = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f ? 'f' + f.kid.id : 'p' + x.product_id; };
+      const k0 = key(it);
       const conv = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f && f.kid !== q ? x.qty * f.kid.factor : x.qty; };
       let add = 0; for (let j = 0; j <= i; j++) if (key(stockEntryDraft[j]) === k0) add += conv(stockEntryDraft[j]);
       if (fm) return famTxt(fm.pai, { ...fm.kid, stock: +((+fm.kid.stock || 0) + add).toFixed(3) });
       const t = +((+p.stock || 0) + add).toFixed(3); return `${fmtQ(t)} ${famW(p.unit, t)}`;
     }
+
     function sePick(i) {
       const p = seList[i]; if (!p) return;
       seChosen = p.id; renderStockEntryOptions();
       const q = document.getElementById('se-qty'); if (q) { q.value = '1'; q.focus(); q.select(); }
     }
+
     function seKey(e) {
       if (e.key === 'ArrowDown' && seList.length && !seChosen) { e.preventDefault(); seIdx = (seIdx + 1) % seList.length; renderStockEntryOptions(); }
       else if (e.key === 'ArrowUp' && seList.length && !seChosen) { e.preventDefault(); seIdx = seIdx <= 0 ? seList.length - 1 : seIdx - 1; renderStockEntryOptions(); }
@@ -3817,18 +3945,27 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     async function addStockEntryItem() {
       const _p = catalog.find(x => x.id === Number(document.getElementById('se-prod')?.value || 0)), _el = document.getElementById('se-qty');
-      if (_p && _el && window.qtyGuard) { const v = parseBrNumber(_el.value); if (v > 0) { const g = await qtyGuard(_el.value, v, _p.unit); if (g == null) { _el.focus(); _el.select(); return; } if (g !== v) _el.value = String(g).replace('.', ','); } }
+      if (_p && _el && window.qtyGuard) {
+        const v = parseBrNumber(_el.value);
+        if (v > 0) {
+          const g = await qtyGuard(_el.value, v, _p.unit);
+          if (g == null) { _el.focus(); _el.select(); return; }
+          if (g !== v) _el.value = String(g).replace('.', ',');
+        }
+      }
       return _addStockEntryItem();
     }
+
     function _addStockEntryItem() {
       const prodId = Number(document.getElementById('se-prod')?.value || 0);
       const p = catalog.find(x => x.id === prodId);
       const qty = parseBrNumber(document.getElementById('se-qty')?.value);
       const cost = stockEntryAllowCost ? parseBrNumber(document.getElementById('se-cost')?.value) : 0;
-      if (!p) { showToast('⚠️ Escolha o produto na lista (setas ↑ ↓ e Enter, ou clique).'); document.getElementById('se-search')?.focus(); return; }
+      if (!p) { showToast('⚠️ Escolha o produto na lista (↑ ↓ e Enter, ou clique).'); document.getElementById('se-search')?.focus(); return; }
       if (qty <= 0) { showToast('⚠️ Informe uma quantidade válida.'); return; }
       const _old = stockEntryDraft.find(x => x.product_id === p.id && !x.cost && !(cost > 0));
-      if (_old) _old.qty = +(_old.qty + qty).toFixed(3); else stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
+      if (_old) _old.qty = +(_old.qty + qty).toFixed(3);
+      else stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
       document.getElementById('se-qty').value = '1';
       document.getElementById('se-cost').value = '';
       seChosen = null; seIdx = 0; document.getElementById('se-search').value = '';
@@ -3839,7 +3976,9 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     function renderStockEntryDraft() {
       const el = document.getElementById('se-list');
-      document.getElementById('se-summary').textContent = `📋 Lista da entrada: ${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'}`; { const b = document.getElementById('se-save'); if (b && !b.disabled) b.textContent = `📥 Salvar entrada de tudo (${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'})`; }
+      document.getElementById('se-summary').textContent = `📋 Lista da entrada: ${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'}`;
+      const b = document.getElementById('se-save');
+      if (b && !b.disabled) b.textContent = `📥 Salvar entrada de tudo (${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'})`;
       el.innerHTML = stockEntryDraft.length ? stockEntryDraft.map((it, i) => `
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
@@ -3854,37 +3993,44 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function confirmStockEntryBatch() {
       if (!stockEntryDraft.length) { showToast('⚠️ Adicione ao menos 1 produto antes de confirmar.'); return; }
       if (!navigator.onLine || !sb) { showToast('🟠 Conecte à internet para dar entrada no estoque.'); return; }
-      if (window.__seBusy) return; window.__seBusy = true;
-      const _btn = document.getElementById('se-save'); if (_btn) { _btn.disabled = true; _btn.textContent = 'Salvando...'; }
+      if (window.__seBusy) return;
+      window.__seBusy = true;
+      const _btn = document.getElementById('se-save');
+      if (_btn) { _btn.disabled = true; _btn.textContent = 'Salvando...'; }
       try {
-      const costsToUpsert = [];
-      let _ok = 0;
-      for (const it of stockEntryDraft.slice()) {
-        const p = catalog.find(x => x.id === it.product_id);
-        const _r = (p && p.stock == null && !famOf(p))
-          ? await sb.from('products').update({ stock_qty: it.qty }).eq('id', it.product_id)
-          : await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(it.qty) });
-        if (_r && _r.error) { if (costsToUpsert.length) { try { await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' }); } catch (_) {} } await loadCatalog(); renderStockEntryDraft(); showToast(`❌ Parou no meio: ${_ok} ${_ok === 1 ? 'item salvo' : 'itens salvos'}. Não salvou ${it.name}: ${_r.error.message}. O que falta continua na lista.`); return; }
-        stockEntryDraft.splice(stockEntryDraft.indexOf(it), 1); _ok++;
-        if (it.cost) {
-          costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
-          const k = famKid(p);
-          if (k) costsToUpsert.push({ store_id: currentStore.id, product_id: k.id, cost_price: +(it.cost / k.factor).toFixed(2), updated_at: new Date().toISOString() });
+        const costsToUpsert = [];
+        for (const it of stockEntryDraft.slice()) {
+          const p = catalog.find(x => x.id === it.product_id);
+          if (p && p.stock == null && !famOf(p)) {
+            const { error } = await sb.from('products').update({ stock_qty: it.qty }).eq('id', it.product_id);
+            if (error) throw error;
+          } else {
+            const rAdj = await pdvAdjustFamilyStock(it.product_id, Math.abs(it.qty));
+            if (rAdj && rAdj.error) throw rAdj.error;
+          }
+          if (it.cost) {
+            costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
+          }
         }
+        if (costsToUpsert.length) {
+          const { error } = await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' });
+          if (error) console.warn('[Entrada custo]', error);
+        }
+        const totalItems = stockEntryDraft.length;
+        stockEntryDraft = [];
+        await loadCatalog();
+        closeModal('modal-stock-entry');
+        showToast(`✅ Entrada de ${totalItems} produto(s) lançada no estoque!`);
+      } catch (err) {
+        showToast('⚠️ Erro ao salvar entrada: ' + ((err && err.message) || err));
+      } finally {
+        window.__seBusy = false;
+        if (_btn) { _btn.disabled = false; renderStockEntryDraft(); }
       }
-      if (costsToUpsert.length) {
-        await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' });
-      }
-      const totalItems = _ok;
-      stockEntryDraft = [];
-      await loadCatalog();
-      closeModal('modal-stock-entry');
-      showToast(`✅ Entrada salva: ${totalItems} ${totalItems === 1 ? 'item' : 'itens'}.`);
-      } finally { window.__seBusy = false; const b2 = document.getElementById('se-save'); if (b2) b2.disabled = false; try { renderStockEntryDraft(); } catch (_) {} }
     }
 
     // INSTALAÇÃO TRADICIONAL NO WINDOWS (BAIXA INSTALADOR EM DOWNLOADS -> 2 CLIQUES -> ÍCONE NA ÁREA DE TRABALHO)
-    if (false && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       let _pdvSwReloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (_pdvSwReloaded) return;
@@ -3898,20 +4044,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     if (window.matchMedia('(display-mode: standalone)').matches) {
       document.getElementById('btn-install-pdv-pc')?.classList.add('hidden');
     }
-    async function pdvMakeIcoB64() {
-      const url = (currentStore && currentStore.logo_url) || '';
-      if (!/^https:\/\//.test(url)) return '';
-      const img = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url + (url.includes('?') ? '&' : '?') + 'ico=1'; setTimeout(ko, 6000); });
-      const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-      g.fillStyle = '#ffffff'; g.beginPath(); if (g.roundRect) g.roundRect(0, 0, S, S, 26); else g.rect(0, 0, S, S); g.fill();
-      const r = Math.min((S - 12) / img.width, (S - 12) / img.height), w = img.width * r, hh = img.height * r;
-      g.drawImage(img, (S - w) / 2, (S - hh) / 2, w, hh);
-      const png = atob(c.toDataURL('image/png').split(',')[1]), n = png.length;
-      const hd = [0,0,1,0,1,0, 128,128,0,0,1,0,32,0, n & 255,(n >> 8) & 255,(n >> 16) & 255,(n >>> 24) & 255, 22,0,0,0];
-      return btoa(String.fromCharCode.apply(null, hd) + png);
-    }
-    async function installPdvDesktop() {
-      let icoB64 = ''; try { icoB64 = await pdvMakeIcoB64(); } catch (e) { icoB64 = ''; }
+    function installPdvDesktop() {
       const rawName = (currentStore?.name || storeSlug || 'Loja').trim();
       const safeLabel = rawName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[<>:"/\\|?*]+/g, '').replace(/\s+/g, ' ').trim() || 'PDV';
       const fileSafe = safeLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32) || 'PDV';
@@ -3928,31 +4061,20 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         'echo ====================================================',
         'echo.',
         'set "BROWSER="',
-        'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "BROWSER=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
-        'if not defined BROWSER if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
-        'if not defined BROWSER if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" set "BROWSER=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
-        'if not defined BROWSER if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" set "BROWSER=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
-        'if not defined BROWSER if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" set "BROWSER=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
-        'set "PDV_URL=' + pdvUrl.replace(/%/g, '%%') + '"',
-        'set "ICON="',
-        ...(icoB64 ? [
-          'set "ICODIR=%LocalAppData%\\PDV"',
-          'if not exist "%ICODIR%" mkdir "%ICODIR%"',
-          'set "B64=%TEMP%\\pdv_icone_' + fileSafe + '.b64"',
-          'del "%B64%" >nul 2>&1',
-          ...(icoB64.match(/.{1,1500}/g) || []).map(ch => '>> "%B64%" echo ' + ch),
-          'powershell -NoProfile -ExecutionPolicy Bypass -Command "[IO.File]::WriteAllBytes($env:LOCALAPPDATA + \'\\PDV\\' + fileSafe + '.ico\', [Convert]::FromBase64String((Get-Content -Raw ($env:TEMP + \'\\pdv_icone_' + fileSafe + '.b64\'))))"',
-          'del "%B64%" >nul 2>&1',
-          'if exist "%ICODIR%\\' + fileSafe + '.ico" set "ICON=%ICODIR%\\' + fileSafe + '.ico"'
-        ] : []),
-        'set "VBS=%TEMP%\\instalar_pdv_' + fileSafe + '.vbs"',
+        'if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"',
+        'if not defined BROWSER if exist "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"',
+        'if not defined BROWSER if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" set "BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"',
+        'if not defined BROWSER if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"',
+        'if not defined BROWSER if exist "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"',
+        'set "PDV_URL=' + pdvUrl + '"',
+        'set "VBS=%TEMP%\instalar_pdv_' + fileSafe + '.vbs"',
         '> "%VBS%" echo Set oWS = WScript.CreateObject("WScript.Shell")',
         '>> "%VBS%" echo sDesktop = oWS.SpecialFolders("Desktop")',
-        '>> "%VBS%" echo Set oLink = oWS.CreateShortcut(sDesktop ^& "\\PDV - ' + safeLabel + '.lnk")',
+        '>> "%VBS%" echo Set oLink = oWS.CreateShortcut(sDesktop ^& "\PDV - ' + safeLabel + '.lnk")',
         'if defined BROWSER (',
         '  >> "%VBS%" echo oLink.TargetPath = "%BROWSER%"',
         '  >> "%VBS%" echo oLink.Arguments = "--app=%PDV_URL%"',
-        '  if defined ICON ( >> "%VBS%" echo oLink.IconLocation = "%ICON%,0" ) else ( >> "%VBS%" echo oLink.IconLocation = "%BROWSER%,0" )',
+        '  >> "%VBS%" echo oLink.IconLocation = "%BROWSER%,0"',
         ') else (',
         '  >> "%VBS%" echo oLink.TargetPath = "%PDV_URL%"',
         ')',
@@ -4269,7 +4391,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       // Baixa / reserva estoque 1 única vez
       for (const it of itemsJson) {
         if (it.product_id && it.qty > 0) {
-          await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(it.qty) });
+          await pdvAdjustFamilyStock(it.product_id, -Math.abs(it.qty));
         }
       }
 
@@ -4576,7 +4698,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (o.stock_deducted) {
           for (const it of (parseOrderItems(o.items))) {
             if (it.product_id && Number(it.qty) > 0) {
-              await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: Math.abs(Number(it.qty)) });
+              await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
             }
           }
         }
@@ -4635,7 +4757,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (!stockDed) {
         for (const it of itemsJson) {
           if (it.product_id && Number(it.qty) > 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: it.product_id, p_delta: -Math.abs(Number(it.qty)) });
+            await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
           }
         }
         stockDed = true;
@@ -4995,8 +5117,8 @@ window.pvOpenTroca=async function(){
   if(currentPayments.some(p=>p.troca))return toast('Esta venda já tem uma troca. Para mudar, use 🔄 Refazer Pagamentos.','bad');
   if(txRemaining()<=0.001)return toast('A venda já está paga. Use 🔄 Refazer Pagamentos para pôr a troca.','bad');
   TX={items:[],res:[],ri:0,phone:'',name:'',addr:'',cust:null,looked:'',sales:[],manual:null,manualBy:null};
-  try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);TX.sales=r.data||[];}catch(e){}
-  try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id);TX.custs=r.data||[];}catch(e){TX.custs=[];}
+  try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);TX.sales=r.data||[];}catch(e){}
+  try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id).order('updated_at',{ascending:false}).limit(1000);TX.custs=r.data||[];}catch(e){TX.custs=[];}
   openModal('🔄 Troca · cliente devolveu um produto',renderTx);
 };
 function renderTx(){
@@ -5026,7 +5148,7 @@ function renderTx(){
 function drawTxR(raw){
   const el=$('#txr');if(!el)return;
   if(!TX.res.length){if(raw&&raw!=='x'){el.innerHTML='<div style="padding:10px;color:var(--mut);font-weight:700;font-size:13px">Nenhum produto encontrado.</div>';el.style.display='block';}else{el.innerHTML='';el.style.display='none';}return;}
-  el.innerHTML=TX.res.map((p,i)=>`<button type="button" data-txp="${i}" data-txsel="${i===TX.ri?1:0}" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;padding:7px 10px;margin:0 0 3px;border-radius:9px;font-size:13px;${i===TX.ri?'border:2px solid var(--pdv-primary);background:var(--pdv-soft)':'border:1px solid transparent;background:#fff'}"><span style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><span style="font-size:11px;color:var(--mut);font-weight:700">${p.ean?'Código '+esc(p.ean)+' · ':''}Est: ${esc(estTxt(p))}</span></span><b style="flex:none">${brl(p.promoPrice||p.price)}</b></button>`).join('');
+  el.innerHTML=TX.res.map((p,i)=>`<button type="button" data-txp="${i}" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;padding:7px 10px;margin:0 0 3px;border-radius:9px;font-size:13px;${i===TX.ri?'border:2px solid var(--pdv-primary);background:var(--pdv-soft)':'border:1px solid transparent;background:#fff'}"><span style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><span style="font-size:11px;color:var(--mut);font-weight:700">${p.ean?'Código '+esc(p.ean)+' · ':''}Est: ${p.stock!=null?fq(p.stock)+' '+esc(p.unit):'—'}</span></span><b style="flex:none">${brl(p.promoPrice||p.price)}</b></button>`).join('');
   el.style.display='block';
   el.querySelectorAll('[data-txp]').forEach(b=>{b.onmousedown=e=>{e.preventDefault();};b.onclick=()=>txPick(+b.dataset.txp);b.onmouseenter=()=>{};});
   const sel=el.querySelector(`[data-txp="${TX.ri}"]`);if(sel){const t=sel.offsetTop,bt=t+sel.offsetHeight;if(t<el.scrollTop)el.scrollTop=t-4;else if(bt>el.scrollTop+el.clientHeight)el.scrollTop=bt-el.clientHeight+4;}
@@ -5136,7 +5258,7 @@ function txGo(mode){
     const t={items:TX.items.filter(i=>i.qty>0).map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,damaged:i.damaged,orig:i.orig})),
       phone:TX.phone,name:String(TX.name).trim(),addr:String(TX.addr).trim(),newCust:!TX.cust,custId:TX.cust?TX.cust.id:null,
       total:T,used,extra,extraMode:extra>0?mode:null,manual:TX.manual!=null?TX.manualBy:null,op:op.name,by:by?by.name:null,
-      vale:extra>0&&mode==='vale'?'VT-'+Math.floor(1000+Math.random()*9000):null};
+      vale:extra>0&&mode==='vale'?pdvNovoCodigoVale():null};
     currentPayments.push({method:'Troca',amount:used,voucher:'',troca:t});
     log('troca',{prod:t.items.map(i=>i.name).join(', '),what:`Troca de ${brl(T)} · ${t.name} ${t.phone}`+(extra>0?(mode==='vale'?` · vale ${brl(extra)}`:` · devolveu ${brl(extra)} em dinheiro`):''),by:t.by&&t.by!==op.name?t.by:undefined});
     closeModal();renderPaymentState();
@@ -5157,12 +5279,12 @@ window.finalizeConfirmedSale=async function(){
   const r=await _finTx.apply(this,arguments);
   if(cupom.length)return r;
   const msgs=[];
-  if(vrow&&+vrow.amount>vp[0].used+0.004){const rest=+(+vrow.amount-vp[0].used).toFixed(2),code='VT-'+Math.floor(1000+Math.random()*9000);
+  if(vrow&&+vrow.amount>vp[0].used+0.004){const rest=+(+vrow.amount-vp[0].used).toFixed(2),code=pdvNovoCodigoVale();
     const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code,client_name:vrow.client_name,product_name:'Resto do vale '+vrow.code,amount:rest,damaged:false,used:false});
     if(error)toast('⚠️ Não consegui guardar o resto do vale: '+error.message,'bad');else{msgs.push(`🎟️ Sobrou ${brl(rest)} no vale: novo vale ${code}`);log('troca',{what:`Resto do vale ${vrow.code}: novo vale ${code} de ${brl(rest)}`});}}
   if(!txs.length){if(msgs.length)toast(msgs.join(' · '),'ok');return r;}
   for(const t of txs){
-    for(const i of t.items){if(!i.damaged&&i.qty>0){try{await sb.rpc('pdv_adjust_stock',{p_product_id:i.pid,p_delta:Math.abs(i.qty)});}catch(e){}}}
+    for(const i of t.items){if(!i.damaged&&i.qty>0){try{await pdvAdjustFamilyStock(i.pid, Math.abs(i.qty));}catch(e){}}}
     if(t.extra>0&&t.extraMode==='dinheiro'){const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name} ${t.phone}`,operator_email:currentUser?.email||''});if(error)toast('⚠️ Não consegui registrar a saída de dinheiro: '+error.message,'bad');else msgs.push(`💵 Saíram ${brl(t.extra)} do caixa`);}
     if(t.extra>0&&t.extraMode==='vale'){const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code:t.vale,client_name:t.name,product_name:t.items.map(i=>i.name).join(', '),amount:t.extra,damaged:t.items.some(i=>i.damaged),used:false});if(error)toast('⚠️ Não consegui criar o vale: '+error.message,'bad');else msgs.push(`🎟️ Vale ${t.vale} de ${brl(t.extra)}`);}
     if(t.newCust){try{await upsertStoreCustomer(t.phone,t.name,t.addr,[]);}catch(e){}}
@@ -5176,7 +5298,7 @@ window.finalizeConfirmedSale=async function(){
 let TXR={f:'all',rows:[]};
 async function openTxReport(){
   need('devolve',0,'ver o relatório de trocas',async()=>{
-    let rows=[];try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id);rows=r.data||[];}catch(e){}
+    let rows=[];try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);rows=r.data||[];}catch(e){}
     TXR.rows=[];rows.forEach(v=>(v.payments||[]).forEach(p=>{if(p.troca)TXR.rows.push({when:new Date(v.created_at||Date.now()),t:p.troca,newItems:v.items||[],pays:(v.payments||[]).filter(q=>!q.troca)});}));
     TXR.rows.sort((a,b)=>b.when-a.when);TXR.f='all';
     openModal('📋 Relatório de trocas',renderTxRep);
@@ -5273,16 +5395,17 @@ const ACTS=[
  {k:'cancVenda',t:'Cancelar venda inteira'},
  {k:'sangria',t:'Sangria / suprimento'},
  {k:'entrada',t:'Entrada de mercadoria'},
- {k:'estoque',t:'Saída por perda e Contagem de estoque'},
+ {k:'estoque',t:'Saída e contagem de estoque'},
  {k:'devolve',t:'Troca: devolver dinheiro, mudar valor, ver relatório'},
  {k:'func',t:'Equipe, PIN e abrir o Gestor'},
+ {k:'trocarLoja',t:'Trocar de loja / filial'},
 ];
 const DEF={
- 1:{estoque:C,entrada:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 2:{estoque:C,entrada:S,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N},
- 3:{estoque:C,entrada:S,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N},
- 4:{estoque:S,entrada:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N},
- 5:{estoque:S,entrada:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S},
+ 1:{entrada:N,estoque:N,desconto:N,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 2:{entrada:S,estoque:C,desconto:S,descontoLim:5,cancItem:C,cancVenda:C,sangria:N,devolve:C,func:N,trocarLoja:N},
+ 3:{entrada:S,estoque:C,desconto:S,descontoLim:5,cancItem:S,cancVenda:C,sangria:S,devolve:C,func:N,trocarLoja:N},
+ 4:{entrada:S,estoque:S,desconto:S,descontoLim:15,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:N,trocarLoja:N},
+ 5:{entrada:S,estoque:S,desconto:S,descontoLim:0,cancItem:S,cancVenda:S,sangria:S,devolve:S,func:S,trocarLoja:S},
 };
 const L2={ready:false,staff:[],lv:JSON.parse(JSON.stringify(DEF)),op:null,tab:'func',logs:[]};
 const active=()=>L2.ready&&L2.staff.some(s=>s.active);
@@ -5397,6 +5520,13 @@ const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const 
 const _crs=window.cancelRecordedSale;window.cancelRecordedSale=function(idx){const s=salesHistory[idx];if(!s||!active()||(s.payments||[]).some(p=>p.troca))return _crs.apply(this,arguments);
   need('cancVenda',0,'cancelar uma venda já feita',async by=>{const tot=s.total;const n0=salesHistory.length;await _crs(idx);if(salesHistory.length<n0)l2log('cancel_venda',`Cancelou venda já feita de ${brl(tot)} (itens voltaram ao estoque)`,by);});};
 const _gm=window.goToManager;window.goToManager=function(){need('func',0,'abrir o Gestor',()=>_gm());};
+const _swStore=window.switchPdvGlobalStore;window.switchPdvGlobalStore=function(newSlug){
+  if(!newSlug||newSlug===storeSlug)return;
+  const sel=document.getElementById('global-store-switcher');
+  if(!active())return _swStore(newSlug);
+  if(sel)sel.value=storeSlug;
+  need('trocarLoja',0,'trocar de loja / filial',()=>{if(sel)sel.value=newSlug;_swStore(newSlug);});
+};
 const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Sangria':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
 const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}`,null);return r;};
 
@@ -5438,8 +5568,8 @@ const _seb=window.confirmStockEntryBatch;window.confirmStockEntryBatch=async fun
   const draft=(stockEntryDraft||[]).map(x=>({id:x.product_id,name:x.name,unit:x.unit,qty:x.qty,cost:x.cost}));
   const r=await _seb.apply(this,arguments);
   if(draft.length&&document.getElementById('modal-stock-entry').classList.contains('hidden')){
-    const items=draft.map(d=>{const p=catalog.find(c=>c.id===d.id);return Object.assign(d,{after:p&&p.stock!=null?estTxt(p):null});});
-    l2log('entrada',items.map(d=>`+${fq(d.qty)} ${d.unit||''} ${d.name}${d.after!=null?` (ficou ${d.after})`:''}`).join(' · '),null,{items});}
+    const items=draft.map(d=>{const p=catalog.find(c=>c.id===d.id);return Object.assign(d,{after:p&&p.stock!=null?p.stock:null});});
+    l2log('entrada',items.map(d=>`+${fq(d.qty)} ${d.unit||''} ${d.name}${d.after!=null?` (ficou ${fq(d.after)})`:''}`).join(' · '),null,{items});}
   return r;};
 
 /* ----- tela da equipe ----- */
@@ -5524,8 +5654,8 @@ function rNiv(){
     l2log('equipe','Mudou as permissões dos níveis',ovBy);nMsg='<div class="note ok">✅ Níveis salvos. Já valem neste caixa.</div>';renderOv();};
 }
 function rNivKeep(){const y=$('#l2-body').scrollTop;renderOv();$('#l2-body').scrollTop=y;}
-const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',saida:'➖ Saída',contagem:'🔢 Acerto',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado'};
-let dFil='',dQ='';const STK=['entrada','saida','contagem','troca','venda','cancel_venda','cancel_item'];
+const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado'};
+let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item'];
 const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rDia(){
   body().innerHTML=tabs()+'<div class="note">Carregando...</div>';
@@ -5541,7 +5671,6 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 })();
 </script>
 
-<!-- ===== Estoque: Saída e Contagem (estoque por família) ===== -->
 <div id="famModalC" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#134e4a">
  <div style="background:#fff;width:500px;max-width:94vw;max-height:88vh;overflow:auto;border-radius:18px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:6px solid #0f766e">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:17px;color:#2563eb">🔢 Acerto de estoque</b><button type="button" data-famclose style="border:0;background:#f1f5f9;border-radius:9px;font-size:16px;padding:3px 10px;cursor:pointer">✕</button></div>
@@ -5578,6 +5707,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   <button type="button" data-em="3" style="display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:14px 16px;background:#2563eb;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">🔢</span><span><b style="font-size:17px;display:block">Acerto de estoque</b><small style="opacity:.9">Contar a prateleira · um produto ou por fornecedor</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">3</span></button>
   <div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Clique ou aperte 1, 2 ou 3 · Esc fecha</div>
  </div></div>
+
 <script>
 (function(){
   const $=id=>document.getElementById(id);
@@ -5888,111 +6018,22 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 })();
 </script>
 
-<style id="vqr-css">
-#vqr-modal{position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px}
-#vqr-modal.hidden{display:none}
-#vqr-modal .bx{background:#fff;border-radius:24px;width:100%;max-width:440px;max-height:94vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.4);font-family:system-ui,sans-serif;color:#0f172a}
-#vqr-modal .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--pdv-primary-dark,#0f172a);color:#fff}
-#vqr-modal .hd b{font-size:15px;font-weight:900}
-#vqr-modal .hd button{width:30px;height:30px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:900;cursor:pointer}
-#vqr-modal .bd{padding:16px;text-align:center}
-#vqr-code{width:260px;height:260px;margin:0 auto;display:flex;align-items:center;justify-content:center;background:#fff;border:3px solid var(--pdv-primary,#0f766e);border-radius:18px;padding:10px}
-#vqr-code svg{width:100%;height:100%}
-#vqr-modal .lj{font-size:18px;font-weight:900;margin:10px 0 2px}
-#vqr-modal .dc{font-size:13px;font-weight:700;color:#475569;margin:0 0 6px}
-#vqr-modal .lk{font-size:11px;color:#64748b;word-break:break-all;margin:0 0 12px}
-#vqr-modal .ac{display:grid;gap:8px;text-align:left}
-#vqr-modal .ac button{border:0;border-radius:14px;padding:11px;font-weight:900;font-size:13px;cursor:pointer;background:#f1f5f9;color:#0f172a}
-#vqr-modal .ac button:hover{filter:brightness(.96)}
-#vqr-modal .ac .wa{background:#16a34a;color:#fff}
-#vqr-modal .wrow{display:flex;gap:6px}
-#vqr-modal .wrow input{flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:12px;padding:9px 10px;font-size:14px;font-weight:700}
-#vqr-modal .wrow button{white-space:nowrap}
-#vqr-modal .tip{font-size:11px;color:#64748b;margin-top:10px;text-align:center}
-.vqr-free-btn{margin-top:14px;border:2px solid var(--pdv-primary,#0f766e);background:#fff;color:var(--pdv-primary-dark,#0f172a);border-radius:16px;padding:9px 16px;font-weight:900;font-size:14px;cursor:pointer}
-.vqr-free-btn:hover{background:var(--pdv-soft,#f0fdfa)}
-</style>
-<div id="vqr-modal" class="hidden" role="dialog" aria-modal="true">
-  <div class="bx">
-    <div class="hd"><b>📲 Vitrine da loja</b><button type="button" onclick="closeVitrineQr()" title="Fechar (Esc)">✕</button></div>
-    <div class="bd">
-      <div id="vqr-code"></div>
-      <div class="lj" id="vqr-name"></div>
-      <p class="dc">Aponte a câmera do celular para o quadrado<br>e faça o pedido pelo WhatsApp</p>
-      <p class="lk" id="vqr-link"></p>
-      <div class="ac">
-        <div class="wrow"><input id="vqr-fone" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp do cliente (com DDD)"><button type="button" class="wa" onclick="vqrWhats()">💬 Mandar</button></div>
-        <button type="button" onclick="vqrCopy()">📋 Copiar o link</button>
-        <button type="button" onclick="vqrPrint()">🖨️ Imprimir cartaz para o balcão</button>
-      </div>
-      <div class="tip">Atalho: letra <b>V</b> na busca · <b>Esc</b> fecha</div>
-    </div>
-  </div>
-</div>
-<script id="vqr-js">
-/* vqr-v1: QR code da vitrine no caixa */
-(function(){
-  const $ = id => document.getElementById(id);
-  const LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
-  function link(){
-    const base = window.__vitBase || new URL('./', location.href).href;
-    /* lojas com endereço curto (pasta própria) usam o atalho já divulgado */
-    if (storeSlug === 'recanto' || storeSlug === 'suricata') return base + storeSlug + '/';
-    return base + '?loja=' + encodeURIComponent(storeSlug);
-  }
-  function nome(){ return (typeof currentStore !== 'undefined' && currentStore && currentStore.name) || 'Nossa loja'; }
-  let libP = null;
-  function carregaLib(){
-    if (window.qrcode) return Promise.resolve();
-    if (!libP) libP = new Promise((ok, erro) => { const s = document.createElement('script'); s.src = LIB; s.onload = ok; s.onerror = () => { libP = null; erro(); }; document.head.appendChild(s); });
-    return libP;
-  }
-  function svg(txt){ const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
-  window.openVitrineQr = async function(){
-    const url = link();
-    $('vqr-name').textContent = nome();
-    $('vqr-link').textContent = url;
-    $('vqr-fone').value = '';
-    $('vqr-code').innerHTML = '<span style="font-weight:800;color:#64748b">Gerando…</span>';
-    $('vqr-modal').classList.remove('hidden');
-    try { await carregaLib(); $('vqr-code').innerHTML = svg(url); }
-    catch (_) { $('vqr-code').innerHTML = '<span style="font-weight:800;color:#b91c1c;font-size:13px;padding:8px">Sem internet para gerar o quadrado agora.<br>Use o link abaixo ou o WhatsApp.</span>'; }
-    setTimeout(() => { try { $('vqr-fone').focus(); } catch (_) {} }, 50);
-  };
-  window.closeVitrineQr = function(){ $('vqr-modal').classList.add('hidden'); try { document.getElementById('main-barcode-input')?.focus(); } catch (_) {} };
-  function aviso(m){ try { showToast(m); } catch (_) { alert(m); } }
-  window.vqrCopy = async function(){
-    try { await navigator.clipboard.writeText(link()); aviso('📋 Link copiado'); }
-    catch (_) { const r = document.createRange(); r.selectNodeContents($('vqr-link')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); aviso('Selecionei o link: aperte Ctrl+C'); }
-  };
-  window.vqrWhats = function(){
-    let n = String($('vqr-fone').value || '').replace(/\D/g, '');
-    if (n.length === 10 || n.length === 11) n = '55' + n;
-    if (n.length < 12 || n.length > 13) { aviso('⚠️ Digite o WhatsApp com DDD (ex.: 11 91234-5678)'); $('vqr-fone').focus(); return; }
-    const txt = `Olá! Esta é a vitrine da ${nome()} 🐾\nVeja os produtos e faça seu pedido por aqui:\n${link()}`;
-    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-  };
-  window.vqrPrint = async function(){
-    try { await carregaLib(); } catch (_) { aviso('Sem internet para gerar o quadrado agora.'); return; }
-    const w = window.open('', '_blank');
-    if (!w) { aviso('O navegador bloqueou a janela de impressão.'); return; }
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cartaz da vitrine</title><style>
-      @page{size:A5 portrait;margin:12mm}body{font-family:system-ui,sans-serif;text-align:center;color:#0f172a;margin:0}
-      h1{font-size:30px;margin:4mm 0 2mm}h2{font-size:22px;margin:0 0 6mm;font-weight:800}.q{width:95mm;height:95mm;margin:0 auto}.q svg{width:100%;height:100%}
-      p{font-size:18px;font-weight:700;margin:6mm 0 0}small{display:block;font-size:11px;color:#475569;margin-top:4mm;word-break:break-all}</style></head><body>
-      <h1>${esc(nome())}</h1><h2>📲 Peça pelo celular!</h2><div class="q">${svg(link())}</div>
-      <p>Aponte a câmera para o quadrado,<br>escolha os produtos e mande pelo WhatsApp.</p><small>${esc(link())}</small>
-      <script>setTimeout(function(){print()},300)<\/script></body></html>`);
-    w.document.close();
-  };
-  window.addEventListener('keydown', e => {
-    const m = $('vqr-modal');
-    if (!m || m.classList.contains('hidden')) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeVitrineQr(); }
-    else if (e.key === 'Enter' && document.activeElement === $('vqr-fone')) { e.preventDefault(); vqrWhats(); }
-  }, true);
-  $('vqr-modal').addEventListener('click', e => { if (e.target.id === 'vqr-modal') closeVitrineQr(); });
+<script>
+/* trava de clique duplo nas gravações de dinheiro: fica por último para valer por cima dos outros ajustes */
+(function () {
+  ['finalizeConfirmedSale', 'confirmDeliveryCheckout', 'confirmDeliverySettle', 'saveDeliveryEdit', 'confirmTroca', 'confirmCashMove'].forEach(function (nome) {
+    var orig = window[nome];
+    if (typeof orig !== 'function') return;
+    var ocupado = false;
+    window[nome] = async function () {
+      if (ocupado) return;
+      ocupado = true;
+      var solta = setTimeout(function () { ocupado = false; }, 20000);
+      try { return await orig.apply(this, arguments); }
+      finally { clearTimeout(solta); ocupado = false; }
+    };
+  });
+  setInterval(function () { try { pdvPromoRefresh(); } catch (e) {} }, 30000);
 })();
 </script>
 </body>
