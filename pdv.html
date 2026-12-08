@@ -516,7 +516,16 @@
         </div>
         <button onclick="closeModal('modal-report')" class="font-black text-slate-400 cursor-pointer text-lg">✕</button>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div class="flex gap-1.5">
+        <button id="report-tab-btn-sales" onclick="setReportTab('sales')" class="px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer">🧾 Vendas</button>
+        <button id="report-tab-btn-items" onclick="setReportTab('items')" class="px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer">📦 Itens vendidos hoje</button>
+      </div>
+      <div id="report-items-panel" class="hidden space-y-2">
+        <input id="report-items-search" type="text" autocomplete="off" placeholder="Buscar produto vendido hoje (ex.: sac car u)" oninput="renderReportItems()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold outline-none">
+        <div id="report-items-sum" class="text-[11px] font-bold text-slate-500"></div>
+        <div id="report-items-list" class="space-y-1 max-h-72 overflow-y-auto scroll-slim pr-1"></div>
+      </div>
+      <div id="report-sales-panel" class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <div id="report-list" class="md:col-span-6 space-y-2 max-h-80 overflow-y-auto scroll-slim pr-1"></div>
         <div id="report-detail" style="background-color: var(--pdv-soft); border-color: var(--pdv-border);" class="md:col-span-6 border rounded-2xl p-3.5 flex flex-col justify-between min-h-[240px]">
           <div class="flex-1 flex items-center justify-center text-center text-xs font-bold text-slate-400">
@@ -3265,11 +3274,55 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function openReportModal() {
       await loadTodaySales();
       selectedSaleIdx = salesHistory.length ? 0 : null;
+      setReportTab('sales');
       renderReportModal();
       openModal('modal-report');
     }
 
+    let reportTab = 'sales';
+    function setReportTab(t) {
+      reportTab = t === 'items' ? 'items' : 'sales';
+      const on = 'background-color: var(--pdv-primary); color: white;', off = 'background-color: #f1f5f9; color: #475569;';
+      const bs = document.getElementById('report-tab-btn-sales'), bi = document.getElementById('report-tab-btn-items');
+      if (bs) bs.style.cssText = reportTab === 'sales' ? on : off;
+      if (bi) bi.style.cssText = reportTab === 'items' ? on : off;
+      document.getElementById('report-sales-panel')?.classList.toggle('hidden', reportTab !== 'sales');
+      document.getElementById('report-items-panel')?.classList.toggle('hidden', reportTab !== 'items');
+      if (reportTab === 'items') { renderReportItems(); document.getElementById('report-items-search')?.focus(); }
+    }
+    function renderReportItems() {
+      const listEl = document.getElementById('report-items-list'), sumEl = document.getElementById('report-items-sum');
+      if (!listEl || !sumEl) return;
+      const q = normText(document.getElementById('report-items-search')?.value || '').trim();
+      const map = new Map();
+      salesHistory.forEach(sale => (sale.items || []).forEach(it => {
+        const key = it.product_id ? 'p' + it.product_id : 'n' + normText(it.name);
+        let r = map.get(key);
+        if (!r) { r = { name: it.name, unit: it.unit_type || 'UN', qty: 0, total: 0, times: [], lines: [] }; map.set(key, r); }
+        r.qty += Number(it.qty) || 0; r.total += Number(it.subtotal) || 0;
+        if (!r.times.includes(sale.time)) r.times.unshift(sale.time); r.lines.unshift({ time: sale.time, client: sale.client, qty: Number(it.qty) || 0, total: Number(it.subtotal) || 0 });
+      }));
+      let rows = [...map.values()];
+      const all = rows.length;
+      if (q) rows = rows.filter(r => smartText(r.name, q));
+      const rank = r => { const nm = normText(r.name); if (nm.startsWith(q)) return 1; if (nm.split(/\s+/).some(w => w.startsWith(q))) return 2; if (nm.includes(q)) return 3; return 4; };
+      rows.sort((a, b) => (q ? rank(a) - rank(b) : 0) || b.qty - a.qty || String(a.name).localeCompare(String(b.name), 'pt-BR'));
+      const totQty = rows.reduce((t, r) => t + r.qty, 0), totVal = rows.reduce((t, r) => t + r.total, 0);
+      if (!salesHistory.length) { sumEl.textContent = ''; listEl.innerHTML = '<div class="text-xs text-slate-400 font-bold text-center py-8">Nenhuma venda registrada hoje.</div>'; return; }
+      sumEl.textContent = q ? (rows.length ? `${rows.length} produto(s) encontrado(s) • ${brl(totVal)} vendidos hoje` : 'Nenhuma venda de hoje tem esse produto.') : `${all} produto(s) diferentes • ${brl(totVal)} em itens`;
+      const un = r => r.unit === 'UN' ? 'un' : String(r.unit).toLowerCase();
+      listEl.innerHTML = rows.map(r => `
+        <div class="border rounded-xl px-3 py-2 text-xs bg-white">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black min-w-0 truncate">${escapeHtml(r.name)}</div>
+            <div class="font-black shrink-0">${fmtQ(r.qty)} ${escapeHtml(un(r))} • ${brl(r.total)}</div>
+          </div>
+          <div class="mt-1 space-y-0.5">${r.lines.map(l => `<div class="flex justify-between text-[10px] font-bold text-slate-500"><span>${l.time} • ${escapeHtml(l.client)}</span><span>${fmtQ(l.qty)} ${escapeHtml(un(r))} • ${brl(l.total)}</span></div>`).join('')}</div>
+        </div>`).join('');
+    }
+
     function renderReportModal() {
+      if (reportTab === 'items') renderReportItems();
       const listEl = document.getElementById('report-list');
       const detEl = document.getElementById('report-detail');
       if (!salesHistory.length) {
