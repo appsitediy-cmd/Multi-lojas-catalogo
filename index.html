@@ -13892,7 +13892,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     /* busca: se existem produtos que têm TODAS as palavras digitadas, mostra só esses; senão mostra os parecidos */
     {
       const q0 = (document.getElementById('manager-search')?.value || '').trim();
-      const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(t => t.length >= 3) : [];
+      const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(Boolean) : []; /* conta até pedaços de 1 letra (ex.: U) e números (ex.: 10) */
       if (toks.length) {
         const mk = campos => p => { const ft = normalizeSearchText(campos(p).join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => /\d/.test(t) ? ft.includes(t) : ws.some(w => w.startsWith(t))); };
         /* 1º: palavras no NOME/marca; 2º (se ninguém tiver): também categoria/subcategoria */
@@ -13931,7 +13931,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     }
     /* com busca digitada (e ordem por nome/mais novos): quem tem a palavra digitada mais perto do INÍCIO do nome vem primeiro (1ª palavra, depois 2ª, 3ª...); empate segue a ordem atual */
     if ((s === 'nome' || s === 'novos') && typeof normalizeSearchText === 'function') {
-      const tq = normalizeSearchText((document.getElementById('manager-search')?.value || '').trim()).split(/[^a-z0-9]+/).filter(t => t.length >= 3);
+      const tq = normalizeSearchText((document.getElementById('manager-search')?.value || '').trim()).split(/[^a-z0-9]+/).filter(t => t.length >= 1);
       if (tq.length) {
         const pos = p => { const ws = normalizeSearchText(p.name || '').split(/[^a-z0-9]+/).filter(Boolean); return tq.map(t => { const i = ws.findIndex(w => w.startsWith(t)); return i < 0 ? 99 : i; }); };
         const pm = new Map(list.map(p => [p.id, pos(p)]));
