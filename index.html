@@ -13929,6 +13929,15 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
         list = list.slice().sort((a, b) => (sc.get(b.id) - sc.get(a.id)) || (b.id - a.id));
       }
     }
+    /* com busca digitada (e ordem por nome/mais novos): quem tem a palavra digitada mais perto do INÍCIO do nome vem primeiro (1ª palavra, depois 2ª, 3ª...); empate segue a ordem atual */
+    if ((s === 'nome' || s === 'novos') && typeof normalizeSearchText === 'function') {
+      const tq = normalizeSearchText((document.getElementById('manager-search')?.value || '').trim()).split(/[^a-z0-9]+/).filter(t => t.length >= 3);
+      if (tq.length) {
+        const pos = p => { const ws = normalizeSearchText(p.name || '').split(/[^a-z0-9]+/).filter(Boolean); return tq.map(t => { const i = ws.findIndex(w => w.startsWith(t)); return i < 0 ? 99 : i; }); };
+        const pm = new Map(list.map(p => [p.id, pos(p)]));
+        list = list.slice().sort((a, b) => { const x = pm.get(a.id), y = pm.get(b.id); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+      }
+    }
     return list;
   };
 
