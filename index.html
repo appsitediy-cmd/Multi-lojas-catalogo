@@ -13894,7 +13894,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       const q0 = (document.getElementById('manager-search')?.value || '').trim();
       const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(Boolean) : []; /* conta até pedaços de 1 letra (ex.: U) e números (ex.: 10) */
       if (toks.length) {
-        const mk = campos => p => { const ft = normalizeSearchText(campos(p).join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => /\d/.test(t) ? ft.includes(t) : ws.some(w => w.startsWith(t))); };
+        const mk = campos => p => { const ft = normalizeSearchText(campos(p).join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => ft.includes(t)); }; /* pedaço vale em qualquer parte do nome (como no PDV) */
         /* 1º: palavras no NOME/marca; 2º (se ninguém tiver): também categoria/subcategoria */
         let exatos = list.filter(mk(p => [p.name, p.brand, p.weight]));
         if (!exatos.length) exatos = list.filter(mk(p => [p.name, p.brand, p.category, p.subcategory, p.weight]));
@@ -13933,7 +13933,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     if ((s === 'nome' || s === 'novos') && typeof normalizeSearchText === 'function') {
       const tq = normalizeSearchText((document.getElementById('manager-search')?.value || '').trim()).split(/[^a-z0-9]+/).filter(t => t.length >= 1);
       if (tq.length) {
-        const pos = p => { const ws = normalizeSearchText(p.name || '').split(/[^a-z0-9]+/).filter(Boolean); return tq.map(t => { const i = ws.findIndex(w => w.startsWith(t)); return i < 0 ? 99 : i; }); };
+        const pos = p => { const ws = normalizeSearchText(p.name || '').split(/[^a-z0-9]+/).filter(Boolean); return tq.map(t => { let i = ws.findIndex(w => w.startsWith(t)); if (i >= 0) return i; i = ws.findIndex(w => w.includes(t)); return i < 0 ? 99 : 40 + i; }); };
         const pm = new Map(list.map(p => [p.id, pos(p)]));
         list = list.slice().sort((a, b) => { const x = pm.get(a.id), y = pm.get(b.id); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
       }
