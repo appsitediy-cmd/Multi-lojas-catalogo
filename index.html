@@ -7952,10 +7952,12 @@
         if (semPreco) av.push(`• ${semPreco} sem preço (aparecem com R$ 0,00)`);
         if (zerados) av.push(`• ${zerados} com estoque zerado`);
         if (pausados) av.push(`• ${pausados} pausado(s): serão reativados também no caixa`);
-        if (av.length) {
-          openConfirmModal(`Mostrar ${ids.length} produto(s) na vitrine? Atenção:\n${av.join('\n')}`, () => doBulkSetManagerChannelMode(mode, ids), { title: 'Mostrar na vitrine', confirmText: '🛍️ Mostrar mesmo assim', confirmClass: 'bg-emerald-600 hover:bg-emerald-700 text-white' });
-          return;
-        }
+        openConfirmModal(`Deseja mostrar ${ids.length} produto(s) selecionado(s) na vitrine?` + (av.length ? ` Atenção: ${av.join(' ')}` : ''), () => doBulkSetManagerChannelMode(mode, ids), { title: 'Mostrar na vitrine', confirmText: '🛍️ Mostrar na vitrine', confirmClass: 'bg-emerald-600 hover:bg-emerald-700 text-white' });
+        return;
+      }
+      if (mode === 'pdv') {
+        openConfirmModal(`Deseja tirar da vitrine ${ids.length} produto(s) selecionado(s)? Eles somem para o cliente, mas continuam sendo vendidos no caixa.`, () => doBulkSetManagerChannelMode(mode, ids), { title: 'Tirar da vitrine', confirmText: '🚫 Tirar da vitrine', confirmClass: 'bg-amber-600 hover:bg-amber-700 text-white' });
+        return;
       }
       return doBulkSetManagerChannelMode(mode, ids);
     }
