@@ -8829,8 +8829,10 @@
       if (nor) nor.hidden = true; if (note) note.hidden = false; box.hidden = false;
       const inp = 'w-full bg-white border border-teal-300 rounded-lg px-2 py-1.5 text-sm font-black text-slate-800';
       box.className = 'sm:col-span-3 bg-teal-50 border-2 border-teal-600 rounded-xl p-2';
-      box.innerHTML = `<div class="text-[11px] font-black text-teal-900">📦 Estoque da família · ${escapeHtml(fm.pai.name)} + ${escapeHtml(fm.kid.name)}</div>
-        <div class="text-[10px] font-bold text-slate-500">Cada ${escapeHtml(gW(fm.pai.unitType, 1))} = ${gQ(f)} ${escapeHtml(gW(fm.kid.unitType, f))}. O saco e o granel usam o mesmo estoque.</div>
+      box.innerHTML = `<div class="text-[11px] font-black text-teal-900">📦 Estoque da família</div>
+        <div class="text-[10px] font-bold text-slate-700">Pai (fechado): ${escapeHtml(fm.pai.name)}</div>
+        <div class="text-[10px] font-bold text-slate-700">Filho (fracionado/granel): ${escapeHtml(fm.kid.name)}</div>
+        <div class="text-[10px] font-bold text-slate-500 mt-0.5">Cada ${escapeHtml(gW(fm.pai.unitType, 1))} = ${gQ(f)} ${escapeHtml(gW(fm.kid.unitType, f))}. O saco e o granel usam o mesmo estoque.</div>
         <div class="grid grid-cols-2 gap-1.5 mt-1">
           <label class="text-[10px] font-bold text-slate-700">${escapeHtml(gW(fm.pai.unitType, 2))} fechados<input id="gfam-fe" inputmode="numeric" class="${inp}" value="${s.fe}"></label>
           <label class="text-[10px] font-bold text-slate-700">${escapeHtml(gW(fm.kid.unitType, 2))} ${fm.kid.unitType === 'KG' ? 'no granel' : 'soltos'}<input id="gfam-av" inputmode="decimal" class="${inp}" value="${String(s.av).replace('.', ',')}"></label>
