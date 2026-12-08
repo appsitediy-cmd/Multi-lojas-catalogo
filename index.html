@@ -4938,9 +4938,10 @@
         if (variants.some(v => stemmedWords.includes(v))) return true;
         if (tok.length < 3) return false;
         const maxDist = tok.length >= 7 ? 2 : 1;
-        return variants.some(v => {
-          if (v.length < 4) return false;
+        return variants.some((v, vi) => {
+          if (v.length < 4 || vi > 0) return false; /* erro de digitação só vale para a palavra digitada, não para os sinônimos */
           return words.some((w, idx) => {
+            if (w.length < 4) return false; /* palavra curta (ex.: "ate") não vira "pate" por engano */
             const sw = stemmedWords[idx];
             const pw = phonWords[idx];
             if (editDistance(v, w) <= maxDist || editDistance(v, sw) <= maxDist || editDistance(v, pw) <= maxDist) return true;
@@ -13888,6 +13889,16 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
   const origFilter = window.getFilteredManagerProducts;
   window.getFilteredManagerProducts = function () {
     let list = origFilter.apply(this, arguments);
+    /* busca: se existem produtos que têm TODAS as palavras digitadas, mostra só esses; senão mostra os parecidos */
+    {
+      const q0 = (document.getElementById('manager-search')?.value || '').trim();
+      const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(t => t.length >= 3) : [];
+      if (toks.length) {
+        const lit = p => { const ft = normalizeSearchText([p.name, p.brand, p.category, p.subcategory, p.weight].join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => /\d/.test(t) ? ft.includes(t) : ws.some(w => w.startsWith(t))); };
+        const exatos = list.filter(lit);
+        if (exatos.length) list = exatos;
+      }
+    }
     if (mgrBrandSel.size) list = list.filter(p => mgrBrandSel.has(nk(brandOfP(p))));
     if (mgrSupSel.size) list = list.filter(p => mgrSupSel.has(nk(supOfP(p))));
     if (managerStatusFilters.has('below_cost')) list = list.filter(belowCost);
@@ -13908,6 +13919,14 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     else if (s === 'preco_maior') list = list.slice().sort((a, b) => (b.price || 0) - (a.price || 0));
     else if (s === 'estoque_menor') list = list.slice().sort(byStock(1));
     else if (s === 'estoque_maior') list = list.slice().sort(byStock(-1));
+    else {
+      /* com busca digitada, os mais parecidos vêm primeiro */
+      const qv = (document.getElementById('manager-search')?.value || '').trim();
+      if (qv && typeof smartScoreText === 'function') {
+        const sc = new Map(list.map(p => [p.id, smartScoreText(p.name, qv) * 3 + smartScoreText([p.brand, p.category, p.subcategory].join(' '), qv)]));
+        list = list.slice().sort((a, b) => (sc.get(b.id) - sc.get(a.id)) || (b.id - a.id));
+      }
+    }
     return list;
   };
 

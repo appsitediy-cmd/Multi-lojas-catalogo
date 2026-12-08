@@ -1344,7 +1344,7 @@
       const words = hay.split(/[^a-z0-9,]+/).filter(Boolean);
       return q.split(/\s+/).filter(Boolean).every(tok => {
         if (hay.includes(tok)) return true;
-        if (tok.length >= 4 && /[a-z]/.test(tok)) { const md = tok.length >= 7 ? 2 : 1; return words.some(w => w.length >= 3 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= md); }
+        if (tok.length >= 4 && /[a-z]/.test(tok)) { const md = tok.length >= 7 ? 2 : 1; return words.some(w => w.length >= 4 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= md); }
         return false;
       });
     }
@@ -1378,7 +1378,7 @@
         if (PV_STOPW.has(tok)) return true;
         if (tok.length >= 4) {
           const maxDist = tok.length >= 7 ? 2 : 1;
-          return words.some(w => w.length >= 3 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= maxDist);
+          return words.some(w => w.length >= 4 && levenshteinSmall(tok, w.slice(0, tok.length + 1)) <= maxDist);
         }
         return false;
       });
