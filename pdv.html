@@ -1252,7 +1252,45 @@
       const base = fm.kid === p ? it.qty : it.qty * fm.kid.factor;
       return ` → +${fmtQ(base)} ${famW(fm.kid.unit, base)} no estoque da família`;
     }
+    function pdvPromoAtiva(flag, start, end) {
+      const agora = Date.now();
+      const ini = start ? new Date(start).getTime() : null;
+      const fim = end ? new Date(end).getTime() : null;
+      if (ini || fim) {
+        if (ini && !isNaN(ini) && agora < ini) return false;
+        if (fim && !isNaN(fim) && agora > fim) return false;
+        return true;
+      }
+      return !!flag;
+    }
+    function pdvPromoPrecoAgora(p) {
+      const pr = parseFloat(p.promo_price);
+      return (pr > 0 && pdvPromoAtiva(p.promo, p.promo_start, p.promo_end)) ? pr : null;
+    }
+    function pdvPromoRefresh() {
+      if (typeof catalog === 'undefined' || !Array.isArray(catalog)) return;
+      catalog.forEach(x => {
+        if (x.promoRaw) x.promoPrice = (x.promoRaw.price > 0 && pdvPromoAtiva(x.promoRaw.flag, x.promoRaw.start, x.promoRaw.end)) ? x.promoRaw.price : null;
+      });
+    }
+    function pdvNovoCodigoVale() {
+      let n;
+      try { n = crypto.getRandomValues(new Uint32Array(1))[0] % 900000; } catch (e) { n = Math.floor(Math.random() * 900000); }
+      return 'VT-' + (100000 + n);
+    }
     async function pdvAdjustFamilyStock(productId, delta) {
+      let r;
+      try { r = await _pdvAdjustFamilyStockRaw(productId, delta); } catch (e) { r = { error: e }; }
+      if (r && r.error) {
+        const prod = (typeof catalog !== 'undefined' && Array.isArray(catalog)) ? catalog.find(x => x.id == productId) : null;
+        const nome = prod ? prod.name : ('produto ' + productId);
+        const msg = String(r.error.message || r.error);
+        try { showToast('⚠️ O estoque de "' + nome + '" NÃO foi atualizado (' + msg + '). Confira em Estoque.'); } catch (e2) {}
+        try { if (window.l2log) window.l2log('estoque_falhou', 'Estoque não atualizado: ' + nome + ' (' + delta + ')', null, { erro: msg }); } catch (e3) {}
+      }
+      return r;
+    }
+    async function _pdvAdjustFamilyStockRaw(productId, delta) {
       const d = Number(delta);
       if (!sb || !productId || !isFinite(d) || d === 0) return { error: null };
       const prod = catalog.find(x => x.id == productId);
@@ -1268,7 +1306,8 @@
           const paiCur = fm.pai.stock != null ? Number(fm.pai.stock) : 0;
           const paiDelta = +(newClosed - paiCur).toFixed(3);
           if (paiDelta !== 0) {
-            await sb.rpc('pdv_adjust_stock', { p_product_id: fm.pai.id, p_delta: paiDelta });
+            const rPai = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.pai.id, p_delta: paiDelta });
+            if (rPai && rPai.error) { console.warn('[Estoque família pai]', rPai.error); return rPai; }
             fm.pai.stock = newClosed;
           }
         }
@@ -1579,7 +1618,8 @@
           autoPausedZero: !!p.auto_paused_zero_stock,
           extraEans: Array.isArray(p.extra_barcodes) ? p.extra_barcodes.map(x => String(typeof x === 'string' ? x : (x?.code || '')).trim()).filter(Boolean) : [],
             price: parseFloat(p.price) || 0,
-            promoPrice: (p.promo && p.promo_price && parseFloat(p.promo_price) > 0) ? parseFloat(p.promo_price) : null,
+            promoPrice: pdvPromoPrecoAgora(p),
+            promoRaw: { flag: !!p.promo, price: parseFloat(p.promo_price) || 0, start: p.promo_start || '', end: p.promo_end || '' },
             unit: (p.unit_type || 'UN').toUpperCase(),
             stock: p.stock_qty != null ? parseFloat(p.stock_qty) : null,
             minStock: p.min_stock != null ? parseFloat(p.min_stock) : null,
@@ -2594,7 +2634,7 @@
         local_uid: `pdv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
       };
 
-      salePayload.items.forEach(it => {
+      if (!navigator.onLine) salePayload.items.forEach(it => {
         if (it.product_id) {
           const p = catalog.find(x => x.id === it.product_id);
           if (p && p.stock != null) p.stock = Math.max(0, +(p.stock - it.qty).toFixed(3));
@@ -2871,18 +2911,34 @@
       const client = (document.getElementById('tr-client')?.value || '').trim() || 'Consumidor';
       const damaged = !!document.getElementById('tr-damaged')?.checked;
       if (!prod || customAmount <= 0) { showToast('⚠️ Informe um valor válido para a troca.'); return; }
+      if (!navigator.onLine || !sb || !currentStore) {
+        showToast('⚠️ Sem internet: vale-troca e estorno só podem ser feitos com conexão, para o registro não se perder.');
+        return;
+      }
 
       const amount = +customAmount.toFixed(2);
-      if (!damaged && qty > 0 && navigator.onLine) {
+      let code = '';
+      if (mode === 'vale') {
+        let erro = null;
+        for (let tent = 0; tent < 5; tent++) {
+          code = pdvNovoCodigoVale();
+          const r = await sb.from('pdv_vouchers').insert({ store_id: currentStore.id, code, client_name: client, product_name: prod.name, amount, damaged });
+          erro = r.error;
+          if (!erro) break;
+          if (String(erro.code) !== '23505') break;
+        }
+        if (erro) { showToast('⚠️ O vale NÃO foi gerado: ' + (erro.message || 'erro') + '. Nada mudou no estoque. Tente de novo.'); return; }
+      } else {
+        const { error } = await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: storeSlug, move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
+        if (error) { showToast('⚠️ O estorno NÃO foi registrado no caixa: ' + (error.message || 'erro') + '. Nada mudou no estoque. Tente de novo.'); return; }
+      }
+
+      if (!damaged && qty > 0) {
         await pdvAdjustFamilyStock(prod.id, Math.abs(qty));
         await loadCatalog();
       }
+      closeModal('modal-troca');
       if (mode === 'vale') {
-        const code = 'VT-' + Math.floor(1000 + Math.random() * 9000);
-        if (navigator.onLine) {
-          await sb.from('pdv_vouchers').insert({ store_id: currentStore.id, code, client_name: client, product_name: prod.name, amount, damaged });
-        }
-        closeModal('modal-troca');
         showToast(`🎟️ Vale-Troca ${code} (${brl(amount)}) gerado! ${damaged ? 'Avariado (fora do estoque)' : 'Devolvido ao estoque'}.`);
         if (confirm(`Vale-Troca ${code} (${brl(amount)}) criado!
 
@@ -2890,10 +2946,6 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           printVoucherReceipt(code, client, prod.name, amount);
         }
       } else {
-        if (navigator.onLine) {
-          await sb.from('pdv_cash_movements').insert({ store_id: currentStore.id, unit_code: storeSlug, move_type: 'refund', amount, note: `Estorno troca: ${qty}x ${prod.name}`, operator_email: currentUser?.email || '' });
-        }
-        closeModal('modal-troca');
         showToast(`💵 Estorno de ${brl(amount)} registrado no caixa!`);
       }
     }
@@ -2917,11 +2969,12 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const amount = parseBrNumber(document.getElementById('mv-val')?.value);
       const note = (document.getElementById('mv-note')?.value || '').trim();
       if (amount <= 0) return;
-      if (navigator.onLine) {
+      if (!navigator.onLine) { showToast('⚠️ Sem internet: sangria e suprimento só podem ser registrados com conexão.'); return; }
+      {
         const { error } = await sb.from('pdv_cash_movements').insert({
           store_id: currentStore.id, unit_code: storeSlug, move_type: cashMoveType, amount, note, operator_email: currentUser?.email || ''
         });
-        if (error) { showToast('⚠️ Erro: rode o SQL da Etapa 4C no Supabase.'); return; }
+        if (error) { showToast('⚠️ Não foi possível registrar: ' + (error.message || 'erro') + '. Nada foi lançado no caixa.'); return; }
       }
       closeModal('modal-caixa-move');
       showToast(`✅ ${cashMoveType === 'sangria' ? 'Sangria' : 'Suprimento'} de ${brl(amount)} registrado!`);
@@ -3803,7 +3856,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         qty, from_unit: fromUnit, to_unit: currentStore.name || storeSlug, stage: 1,
         operator_email: currentUser?.email || ''
       });
-      if (error) { showToast('⚠️ Rode o SQL da Etapa 4D no Supabase para pedir transferências.'); return; }
+      if (error) { showToast('⚠️ Não foi possível pedir a transferência: ' + (error.message || 'erro') + '.'); return; }
       await loadTransfers();
       showToast(`📩 Transferência de ${qty}x ${p.name} solicitada!`);
     }
@@ -5211,7 +5264,7 @@ function txGo(mode){
     const t={items:TX.items.filter(i=>i.qty>0).map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,damaged:i.damaged,orig:i.orig})),
       phone:TX.phone,name:String(TX.name).trim(),addr:String(TX.addr).trim(),newCust:!TX.cust,custId:TX.cust?TX.cust.id:null,
       total:T,used,extra,extraMode:extra>0?mode:null,manual:TX.manual!=null?TX.manualBy:null,op:op.name,by:by?by.name:null,
-      vale:extra>0&&mode==='vale'?'VT-'+Math.floor(1000+Math.random()*9000):null};
+      vale:extra>0&&mode==='vale'?pdvNovoCodigoVale():null};
     currentPayments.push({method:'Troca',amount:used,voucher:'',troca:t});
     log('troca',{prod:t.items.map(i=>i.name).join(', '),what:`Troca de ${brl(T)} · ${t.name} ${t.phone}`+(extra>0?(mode==='vale'?` · vale ${brl(extra)}`:` · devolveu ${brl(extra)} em dinheiro`):''),by:t.by&&t.by!==op.name?t.by:undefined});
     closeModal();renderPaymentState();
@@ -5232,7 +5285,7 @@ window.finalizeConfirmedSale=async function(){
   const r=await _finTx.apply(this,arguments);
   if(cupom.length)return r;
   const msgs=[];
-  if(vrow&&+vrow.amount>vp[0].used+0.004){const rest=+(+vrow.amount-vp[0].used).toFixed(2),code='VT-'+Math.floor(1000+Math.random()*9000);
+  if(vrow&&+vrow.amount>vp[0].used+0.004){const rest=+(+vrow.amount-vp[0].used).toFixed(2),code=pdvNovoCodigoVale();
     const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code,client_name:vrow.client_name,product_name:'Resto do vale '+vrow.code,amount:rest,damaged:false,used:false});
     if(error)toast('⚠️ Não consegui guardar o resto do vale: '+error.message,'bad');else{msgs.push(`🎟️ Sobrou ${brl(rest)} no vale: novo vale ${code}`);log('troca',{what:`Resto do vale ${vrow.code}: novo vale ${code} de ${brl(rest)}`});}}
   if(!txs.length){if(msgs.length)toast(msgs.join(' · '),'ok');return r;}
@@ -5971,5 +6024,23 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 })();
 </script>
 
+<script>
+/* trava de clique duplo nas gravações de dinheiro: fica por último para valer por cima dos outros ajustes */
+(function () {
+  ['finalizeConfirmedSale', 'confirmDeliveryCheckout', 'confirmDeliverySettle', 'saveDeliveryEdit', 'confirmTroca', 'confirmCashMove'].forEach(function (nome) {
+    var orig = window[nome];
+    if (typeof orig !== 'function') return;
+    var ocupado = false;
+    window[nome] = async function () {
+      if (ocupado) return;
+      ocupado = true;
+      var solta = setTimeout(function () { ocupado = false; }, 20000);
+      try { return await orig.apply(this, arguments); }
+      finally { clearTimeout(solta); ocupado = false; }
+    };
+  });
+  setInterval(function () { try { pdvPromoRefresh(); } catch (e) {} }, 30000);
+})();
+</script>
 </body>
 </html>
