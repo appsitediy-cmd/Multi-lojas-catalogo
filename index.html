@@ -7612,6 +7612,37 @@
       inp?.focus();
     }
 
+    /* BUSCA PADRÃO = mesma do PDV (pedaço vale em qualquer parte do nome; erro de digitação só em palavra de 4+ letras) */
+    const GPV_STOPW = new Set(['de','da','do','das','dos','para','pra','com','e','a','o','racao','racoes']);
+    function gPvNorm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d)[.,](\d)/g, '$1,$2'); }
+    function gPvLev(a, b) {
+      if (Math.abs(a.length - b.length) > 2) return 3;
+      const m = a.length, n = b.length; const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      return dp[m][n];
+    }
+    function gPvMatch(p, rawQuery) {
+      const q = gPvNorm(rawQuery).trim(); if (!q) return true;
+      const hay = gPvNorm(`${p.name} ${p.internalCode || ''} ${p.barcode || ''}`);
+      if (hay.includes(q)) return true;
+      const words = hay.split(/[^a-z0-9]+/).filter(Boolean);
+      return q.split(/\s+/).filter(Boolean).every(tok => {
+        if (hay.includes(tok)) return true;
+        if (GPV_STOPW.has(tok)) return true;
+        if (tok.length >= 4) { const md = tok.length >= 7 ? 2 : 1; return words.some(w => w.length >= 4 && gPvLev(tok, w.slice(0, tok.length + 1)) <= md); }
+        return false;
+      });
+    }
+    function gPvScore(p, q) {
+      const nm = gPvNorm(p.name);
+      if (nm.startsWith(q)) return 1;
+      if (nm.split(/\s+/).some(w => w.startsWith(q))) return 2;
+      if (nm.includes(q)) return 3;
+      const tk = q.split(/\s+/).filter(t => t && !GPV_STOPW.has(t)), ws = nm.split(/[^a-z0-9,]+/);
+      if (tk.length && tk.every(t => ws.some(w => w.startsWith(t)))) return 3.5;
+      return 4;
+    }
     function getFilteredManagerProducts() {
       const qRaw = (document.getElementById('manager-search')?.value || '').trim();
       const q = qRaw.toLowerCase();
@@ -7621,7 +7652,7 @@
       const fSup = document.getElementById('manager-filter-supplier')?.value || 'Todos';
       return products.filter(p => {
         const supName = (productCostsMap[String(p.id)]?.supplier || '').trim();
-        const _qNoZ = q.replace(/^0+/, ''); const _codeHit = (v) => { const sv = String(v || '').trim().toLowerCase(); return sv.includes(q) || (!!_qNoZ && sv.replace(/^0+/, '') === _qNoZ); }; const matchQ = !q || smartMatchProduct(p, qRaw) || supName.toLowerCase().includes(q) || [p.barcode, p.ncm, p.internalCode].some(_codeHit) || (p.extraBarcodes || []).some(e => _codeHit(typeof e === 'string' ? e : (e?.code || '')));
+        const _qNoZ = q.replace(/^0+/, ''); const _codeHit = (v) => { const sv = String(v || '').trim().toLowerCase(); return sv.includes(q) || (!!_qNoZ && sv.replace(/^0+/, '') === _qNoZ); }; const matchQ = !q || gPvMatch(p, qRaw) || supName.toLowerCase().includes(q) || [p.barcode, p.ncm, p.internalCode].some(_codeHit) || (p.extraBarcodes || []).some(e => _codeHit(typeof e === 'string' ? e : (e?.code || '')));
         const matchC = fCat === 'Todos' || p.category === fCat;
         const matchS = fSub === 'Todos' || p.subcategory === fSub;
         const matchB = fBrand === 'Todos' || p.brand === fBrand;
@@ -13889,18 +13920,6 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
   const origFilter = window.getFilteredManagerProducts;
   window.getFilteredManagerProducts = function () {
     let list = origFilter.apply(this, arguments);
-    /* busca: se existem produtos que têm TODAS as palavras digitadas, mostra só esses; senão mostra os parecidos */
-    {
-      const q0 = (document.getElementById('manager-search')?.value || '').trim();
-      const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(Boolean) : []; /* conta até pedaços de 1 letra (ex.: U) e números (ex.: 10) */
-      if (toks.length) {
-        const mk = campos => p => { const ft = normalizeSearchText(campos(p).join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => ft.includes(t)); }; /* pedaço vale em qualquer parte do nome (como no PDV) */
-        /* 1º: palavras no NOME/marca; 2º (se ninguém tiver): também categoria/subcategoria */
-        let exatos = list.filter(mk(p => [p.name, p.brand, p.weight]));
-        if (!exatos.length) exatos = list.filter(mk(p => [p.name, p.brand, p.category, p.subcategory, p.weight]));
-        if (exatos.length) list = exatos;
-      }
-    }
     if (mgrBrandSel.size) list = list.filter(p => mgrBrandSel.has(nk(brandOfP(p))));
     if (mgrSupSel.size) list = list.filter(p => mgrSupSel.has(nk(supOfP(p))));
     if (managerStatusFilters.has('below_cost')) list = list.filter(belowCost);
@@ -13929,14 +13948,10 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
         list = list.slice().sort((a, b) => (sc.get(b.id) - sc.get(a.id)) || (b.id - a.id));
       }
     }
-    /* com busca digitada (e ordem por nome/mais novos): quem tem a palavra digitada mais perto do INÍCIO do nome vem primeiro (1ª palavra, depois 2ª, 3ª...); empate segue a ordem atual */
-    if ((s === 'nome' || s === 'novos') && typeof normalizeSearchText === 'function') {
-      const tq = normalizeSearchText((document.getElementById('manager-search')?.value || '').trim()).split(/[^a-z0-9]+/).filter(t => t.length >= 1);
-      if (tq.length) {
-        const pos = p => { const ws = normalizeSearchText(p.name || '').split(/[^a-z0-9]+/).filter(Boolean); return tq.map(t => { let i = ws.findIndex(w => w.startsWith(t)); if (i >= 0) return i; i = ws.findIndex(w => w.includes(t)); return i < 0 ? 99 : 40 + i; }); };
-        const pm = new Map(list.map(p => [p.id, pos(p)]));
-        list = list.slice().sort((a, b) => { const x = pm.get(a.id), y = pm.get(b.id); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
-      }
+    /* com busca digitada (ordem por nome/mais novos): mesma ordem do PDV — começa com o que digitou, depois palavra que começa, depois no meio; empate A→Z */
+    if (s === 'nome' || s === 'novos') {
+      const q2 = gPvNorm((document.getElementById('manager-search')?.value || '').trim()).trim();
+      if (q2) { const sc = new Map(list.map(p => [p.id, gPvScore(p, q2)])); list = list.slice().sort((a, b) => (sc.get(a.id) - sc.get(b.id)) || String(a.name).localeCompare(String(b.name), 'pt-BR')); }
     }
     return list;
   };
