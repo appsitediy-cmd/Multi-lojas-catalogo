@@ -1710,11 +1710,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
                 <div class="sm:col-span-8">
                   <label class="block text-[9px] font-bold text-slate-500 mb-0.5">Produto Pai (Embalagem Fechada)</label>
-                  <select id="edit-parent-id" onchange="renderProdAdvPills('edit')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-800"></select>
+                  <select id="edit-parent-id" onchange="renderProdAdvPills('edit');gFamBoxEdit();" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-800"></select>
                 </div>
                 <div class="sm:col-span-4">
                   <label class="block text-[9px] font-bold text-slate-500 mb-0.5">Quanto cabe no pai? (ex: 15 kg, 6 un)</label>
-                  <input id="edit-conv-factor" type="number" step="any" min="0" placeholder="Ex: 15" oninput="renderProdAdvPills('edit')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-black text-slate-800">
+                  <input id="edit-conv-factor" type="number" step="any" min="0" placeholder="Ex: 15" oninput="renderProdAdvPills('edit');gFamBoxEdit();" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-black text-slate-800">
                 </div>
               </div>
             </div>
@@ -8806,8 +8806,9 @@
     function gPai(p) { return p && p.parentProductId && Number(p.conversionFactor) > 0 ? products.find(x => x.id === p.parentProductId) : null; }
     function gFamOf(p) { const k = gKid(p); if (k) return { pai: p, kid: k }; const pa = gPai(p); if (pa && gKid(pa) === p) return { pai: pa, kid: p }; return null; }
     function gSplit(tot, f) { const fe = tot > 0 ? Math.floor(tot / f + 1e-9) : 0; return { fe, av: +(tot - fe * f).toFixed(3) }; }
-    function gFamTxt(pai, kid, tot) {
-      tot = tot != null ? tot : (+kid.stockQty || 0); const f = Number(kid.conversionFactor), s = gSplit(tot, f);
+    function gFamTxt(pai, kid, tot, fOverride) {
+      const f = fOverride != null ? fOverride : Number(kid.conversionFactor);
+      tot = tot != null ? tot : (+kid.stockQty || 0); const s = gSplit(tot, f);
       const sF = `${gQ(s.fe)} ${gW(pai.unitType, s.fe)}`, sA = `${gQ(s.av)} ${gW(kid.unitType, s.av)}`, sT = `${gQ(tot)} ${gW(kid.unitType, tot)}`;
       if (tot < 0) return `${sT} ⚠️`;
       if (s.fe > 0 && s.av > 0) return `${sF} + ${sA} (${sT})`;
@@ -8819,12 +8820,25 @@
       return p.stockQty == null ? '' : `${gQ(p.stockQty)}${p.unitType && p.unitType !== 'UN' ? ' ' + gW(p.unitType, p.stockQty) : ''}`;
     }
     let gFamEdit = null;
+    function gFamBoxEdit() {
+      const idEl = document.getElementById('edit-product-id');
+      const p = idEl ? products.find(x => x.id === parseInt(idEl.value, 10)) : null;
+      if (p) gFamBox(p);
+    }
     function gFamBox(p) {
       const box = document.getElementById('edit-fam-stock'), nor = document.getElementById('edit-stock-normal'), note = document.getElementById('edit-stock-fam-note');
       if (!box) return;
-      const fm = gFamOf(p); gFamEdit = null;
+      const parentSel = document.getElementById('edit-parent-id'), convSel = document.getElementById('edit-conv-factor');
+      let fm = null, f = null;
+      if (parentSel && parentSel.value) {
+        const pai = products.find(x => String(x.id) === String(parentSel.value));
+        const fv = parseFloat(String((convSel && convSel.value) || '').replace(',', '.'));
+        if (pai && fv > 0) { fm = { pai, kid: p }; f = fv; }
+      }
+      if (!fm) { fm = gFamOf(p); if (fm) f = Number(fm.kid.conversionFactor); }
+      gFamEdit = null;
       if (!fm) { box.hidden = true; box.innerHTML = ''; if (nor) nor.hidden = false; if (note) note.hidden = true; return; }
-      const f = Number(fm.kid.conversionFactor), t0 = +(+fm.kid.stockQty || 0).toFixed(3), s = gSplit(t0, f);
+      const t0 = +(+fm.kid.stockQty || 0).toFixed(3), s = gSplit(t0, f);
       gFamEdit = { pid: p.id, paiId: fm.pai.id, kidId: fm.kid.id, f, t0 };
       if (nor) nor.hidden = true; if (note) note.hidden = false; box.hidden = false;
       const inp = 'w-full bg-white border border-teal-300 rounded-lg px-2 py-1.5 text-sm font-black text-slate-800';
@@ -8838,7 +8852,7 @@
           <label class="text-[10px] font-bold text-slate-700">${escapeHtml(gW(fm.kid.unitType, 2))} ${fm.kid.unitType === 'KG' ? 'no granel' : 'soltos'}<input id="gfam-av" inputmode="decimal" class="${inp}" value="${String(s.av).replace('.', ',')}"></label>
         </div>
         <div id="gfam-tot" class="text-[11px] font-black text-teal-900 mt-1"></div>`;
-      const upd = () => { const T = gFamRead(); const el = document.getElementById('gfam-tot'); if (el) el.textContent = isFinite(T) ? `Total: ${gFamTxt(fm.pai, fm.kid, T)}${T === t0 ? '' : ' · (vai mudar)'}` : '⚠️ Número inválido'; };
+      const upd = () => { const T = gFamRead(); const el = document.getElementById('gfam-tot'); if (el) el.textContent = isFinite(T) ? `Total: ${gFamTxt(fm.pai, fm.kid, T, f)}${T === t0 ? '' : ' · (vai mudar)'}` : '⚠️ Número inválido'; };
       document.getElementById('gfam-fe').oninput = upd; document.getElementById('gfam-av').oninput = upd; upd();
     }
     function gFamRead() {
