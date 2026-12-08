@@ -3585,18 +3585,27 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
       repoSold7dMap = {};
       if (navigator.onLine && sb && currentStore) {
-        const { data: salesPeriod } = await sb.from('pdv_sales')
-          .select('items')
-          .eq('store_id', currentStore.id)
-          .eq('status', 'completed')
-          .gte('created_at', localStart.toISOString())
-          .lte('created_at', localEnd.toISOString())
-          .limit(2000);
-        (salesPeriod || []).forEach(s => {
-          (s.items || []).forEach(it => {
-            if (it.product_id) repoSold7dMap[it.product_id] = (repoSold7dMap[it.product_id] || 0) + (Number(it.qty) || 0);
+        try {
+          let from = 0;
+          for (;;) {
+            const { data: rows, error } = await sb.rpc('reposicao_vendido', { p_stores: [currentStore.id], p_ini: localStart.toISOString(), p_fim: new Date(localEnd.getTime() + 1).toISOString() })
+              .order('product_id').range(from, from + 999);
+            if (error) throw error;
+            (rows || []).forEach(r => { const q = Number(r.qty) || 0; if (q) repoSold7dMap[r.product_id] = (repoSold7dMap[r.product_id] || 0) + q; });
+            if (!rows || rows.length < 1000) break;
+            from += 1000;
+          }
+          // granel vendido conta como pacote do produto pai (ex.: 35 kg de granel = 3,5 pacotes de 10 kg)
+          const extra = {};
+          catalog.forEach(k => {
+            const q = repoSold7dMap[k.id];
+            if (q && k.parentId && k.factor > 0 && catalog.some(x => x.id === k.parentId)) extra[k.parentId] = (extra[k.parentId] || 0) + q / k.factor;
           });
-        });
+          Object.keys(extra).forEach(id => { repoSold7dMap[id] = +((repoSold7dMap[id] || 0) + extra[id]).toFixed(3); });
+        } catch (e) {
+          repoSold7dMap = {};
+          showToast('⚠️ Não consegui buscar o vendido do período: ' + ((e && e.message) || e));
+        }
       }
       renderRepoTable();
     }
@@ -3624,6 +3633,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     }
 
     function getRepoSuggestedQty(p) {
+      if (famPai(p)) return 0; // granel/unidade solta: pede-se pelo pacote do produto pai
       const boost = Math.max(0, parseBrNumber(document.getElementById('repo-boost')?.value || '20'));
       const sold = repoSold7dMap[p.id] || 0;
       const cur = p.stock != null ? p.stock : 0;
@@ -3718,19 +3728,28 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       else if (e.key === 'ArrowUp') { e.preventDefault(); document.getElementById('repo-qty-' + Math.max(0, idx - 1))?.focus(); }
     }
 
+    let repoAutoVals = {};
     function autoFillRepoSuggestions() {
-      const items = getFilteredRepoItems();
+      const items = getFilteredRepoItems(false);
+      let filled = 0, kept = 0;
       items.forEach(p => {
         const s = getRepoSuggestedQty(p);
-        if (s > 0) repoOrderQtyMap[p.id] = String(s);
+        if (!(s > 0)) return;
+        const cur = repoOrderQtyMap[p.id];
+        const typed = cur != null && String(cur).trim() !== '' && String(cur) !== repoAutoVals[p.id];
+        if (typed) { kept++; return; }
+        repoOrderQtyMap[p.id] = String(s);
+        repoAutoVals[p.id] = String(s);
+        filled++;
       });
       renderRepoTable();
-      showToast('✨ Sugestões preenchidas com o reforço % aplicado!');
+      showToast(`✨ ${filled} sugestão(ões) preenchida(s) com o reforço % aplicado!` + (kept ? ` ${kept} que você já digitou foram mantidas.` : ''));
     }
 
     function clearRepoOrder() {
       if (!confirm('Limpar todas as quantidades digitadas neste pedido de reposição?')) return;
       repoOrderQtyMap = {};
+      repoAutoVals = {};
       renderRepoTable();
       showToast('🗑️ Pedido de reposição limpo.');
     }
@@ -3851,11 +3870,14 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const qty = typed > 0 ? typed : Math.max(1, getRepoSuggestedQty(p));
       const fromUnit = document.getElementById('repo-from-unit')?.value || '';
       if (!fromUnit) { showToast('⚠️ Você não tem outra loja cadastrada para pedir transferência.'); return; }
-      const { error } = await sb.from('pdv_transfers').insert({
+      if (window.__trBusy) return;
+      window.__trBusy = true;
+      let error;
+      try { ({ error } = await sb.from('pdv_transfers').insert({
         store_id: currentStore.id, product_id: p.id, product_name: p.name,
         qty, from_unit: fromUnit, to_unit: currentStore.name || storeSlug, stage: 1,
         operator_email: currentUser?.email || ''
-      });
+      })); } finally { window.__trBusy = false; }
       if (error) { showToast('⚠️ Não foi possível pedir a transferência: ' + (error.message || 'erro') + '.'); return; }
       await loadTransfers();
       showToast(`📩 Transferência de ${qty}x ${p.name} solicitada!`);
@@ -3873,7 +3895,13 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         .select('id');
       if (error || !upd || !upd.length) return;
       if (nextStage === 3 && tr.product_id && Number(tr.qty) > 0) {
-        await pdvAdjustFamilyStock(tr.product_id, Math.abs(Number(tr.qty)));
+        const rAdj = await pdvAdjustFamilyStock(tr.product_id, Math.abs(Number(tr.qty)));
+        if (rAdj && rAdj.error) {
+          await sb.from('pdv_transfers').update({ stage: tr.stage, updated_at: new Date().toISOString() }).eq('id', tr.id).eq('stage', 3);
+          await loadTransfers();
+          showToast('⚠️ Não consegui somar ao estoque, então a transferência continua como "Em trânsito". Tente receber de novo.');
+          return;
+        }
         await loadCatalog();
         renderRepoTable();
       }
@@ -4003,8 +4031,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       window.__seBusy = true;
       const _btn = document.getElementById('se-save');
       if (_btn) { _btn.disabled = true; _btn.textContent = 'Salvando...'; }
+      let applied = 0, costFail = 0;
       try {
-        const costsToUpsert = [];
         for (const it of stockEntryDraft.slice()) {
           const p = catalog.find(x => x.id === it.product_id);
           if (p && p.stock == null && !famOf(p)) {
@@ -4014,21 +4042,20 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             const rAdj = await pdvAdjustFamilyStock(it.product_id, Math.abs(it.qty));
             if (rAdj && rAdj.error) throw rAdj.error;
           }
+          const ix = stockEntryDraft.indexOf(it);
+          if (ix >= 0) stockEntryDraft.splice(ix, 1);
+          applied++;
           if (it.cost) {
-            costsToUpsert.push({ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() });
+            const { error: ce } = await sb.from('product_costs').upsert([{ store_id: currentStore.id, product_id: it.product_id, cost_price: it.cost, updated_at: new Date().toISOString() }], { onConflict: 'product_id' });
+            if (ce) { costFail++; console.warn('[Entrada custo]', ce); }
           }
         }
-        if (costsToUpsert.length) {
-          const { error } = await sb.from('product_costs').upsert(costsToUpsert, { onConflict: 'product_id' });
-          if (error) console.warn('[Entrada custo]', error);
-        }
-        const totalItems = stockEntryDraft.length;
-        stockEntryDraft = [];
         await loadCatalog();
         closeModal('modal-stock-entry');
-        showToast(`✅ Entrada de ${totalItems} produto(s) lançada no estoque!`);
+        showToast(`✅ Entrada de ${applied} produto(s) lançada no estoque!` + (costFail ? ` ⚠️ O custo de ${costFail} produto(s) não foi gravado.` : ''));
       } catch (err) {
-        showToast('⚠️ Erro ao salvar entrada: ' + ((err && err.message) || err));
+        try { await loadCatalog(); } catch (e2) {}
+        showToast(`⚠️ Parou no meio: ${applied} produto(s) já entraram no estoque e saíram da lista. Falhou: ${(err && err.message) || err}. O que falta continua na lista.`);
       } finally {
         window.__seBusy = false;
         if (_btn) { _btn.disabled = false; renderStockEntryDraft(); }
