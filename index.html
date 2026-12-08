@@ -141,6 +141,19 @@
   <style>
     html.partner-loading #store-loading-overlay { display: flex !important; }
   </style>
+<style id="mgr-compact">
+#mgr-sec-body-4 .grid.grid-cols-2.sm\:grid-cols-4{display:flex!important;flex-wrap:wrap;gap:6px!important;align-items:center}
+#mgr-sec-body-4 .grid.grid-cols-2.sm\:grid-cols-4>*{flex:1 1 118px;min-width:0}
+#mgr-sec-body-4 .grid.grid-cols-2.sm\:grid-cols-4>.flex.items-center.gap-1\.5{flex:1 1 150px}
+#manager-multi-filter-panel{padding:8px 10px!important}
+#manager-multi-filter-panel .grid{display:flex!important;flex-wrap:wrap;gap:4px 5px!important}
+#manager-multi-filter-panel .mgr-grp{flex:0 0 100%;margin:6px 0 0!important;padding-top:5px!important}
+#manager-multi-filter-panel .mgr-grp:first-child{margin-top:0!important;border-top:0!important;padding-top:0!important}
+#manager-multi-filter-panel label{flex:0 0 auto!important;padding:3px 9px!important;border-radius:999px!important;font-size:11px!important;gap:4px!important;border-color:#cbd5e1!important}
+#manager-multi-filter-panel label input.mgr-st-chk{display:none}
+#manager-multi-filter-panel label:has(input:checked){background:var(--brand-primary-soft,#fdf2f8)!important;border-color:var(--brand-primary,#E84D9A)!important;color:var(--brand-primary-dark,#9d174d)}
+#manager-multi-filter-panel label .mgr-cnt{font-weight:800}
+</style>
 </head>
 <body id="app-body" style="background-color: var(--brand-page-bg);" class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
   <!-- BARRA FIXA UNIFICADA DO GESTOR (INVISÍVEL PARA CLIENTES — SÓ APARECE SE LOGADO COMO GESTOR) -->
@@ -1267,14 +1280,6 @@
               <label class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold cursor-pointer"><input type="checkbox" value="variants_only" onchange="toggleManagerStatusFilter(this)" class="mgr-st-chk w-3.5 h-3.5 rounded"><span>🧩 Com Variações</span></label>
               <label class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold cursor-pointer"><input type="checkbox" value="flash_only" onchange="toggleManagerStatusFilter(this)" class="mgr-st-chk w-3.5 h-3.5 rounded"><span>⚡ No Relâmpago</span></label>
             </div>
-          </div>
-          <!-- FILTROS RÁPIDOS DE LIMPEZA -->
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            <span class="text-[10px] font-black text-slate-500">⚡ Limpeza rápida:</span>
-            <button type="button" id="mgr-qf-nobrand" onclick="toggleQuickManagerFilter('no_brand')" class="btn-pill-white px-2.5 py-1 text-[10px]">⚠️ Sem Marca (<span id="mgr-cnt-nobrand">0</span>)</button>
-            <button type="button" id="mgr-qf-nophoto" onclick="toggleQuickManagerFilter('no_photo')" class="btn-pill-white px-2.5 py-1 text-[10px]">🖼️ Sem Foto (<span id="mgr-cnt-nophoto">0</span>)</button>
-            <button type="button" id="mgr-qf-nostock" onclick="toggleQuickManagerFilter('no_stock')" class="btn-pill-white px-2.5 py-1 text-[10px]">📦 Estoque 0 (<span id="mgr-cnt-nostock">0</span>)</button>
-            <button type="button" id="mgr-qf-pdvonly" onclick="toggleQuickManagerFilter('pdv_only')" class="btn-pill-white px-2.5 py-1 text-[10px]">🖥️ Só PDV (<span id="mgr-cnt-pdvonly">0</span>)</button>
           </div>
           <div id="manager-active-filter-chips" class="flex flex-wrap gap-1"></div>
         </div>
@@ -5862,6 +5867,7 @@
         if (v === 'paused') managerStatusFilters.delete('active');
         if (v === 'in_catalog') managerStatusFilters.delete('pdv_only');
         if (v === 'pdv_only') managerStatusFilters.delete('in_catalog');
+        if (['no_stock','stock_low','stock_ok','stock_none'].includes(v)) ['no_stock','stock_low','stock_ok','stock_none'].forEach(k => { if (k !== v) managerStatusFilters.delete(k); });
       } else {
         managerStatusFilters.delete(v);
       }
@@ -7814,28 +7820,7 @@
       showToast(`🔥 ${ids.length} produto(s) colocados na promoção!`);
     }
 
-    function toggleQuickManagerFilter(key) {
-      if (managerStatusFilters.has(key)) managerStatusFilters.delete(key);
-      else managerStatusFilters.add(key);
-      clearManagerSelection();
-      renderManagerProducts();
-      if (typeof renderManagerFilterChips === 'function') renderManagerFilterChips();
-    }
-
     function syncManagerQuickFilterUI() {
-      const noBrandCnt = products.filter(p => !p.brand || normLabelKey(p.brand) === 'sem marca').length;
-      const noPhotoCnt = products.filter(p => !(p.image && p.image.trim())).length;
-      const noStockCnt = products.filter(p => p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) <= 0).length;
-      const e1 = document.getElementById('mgr-cnt-nobrand'); if (e1) e1.textContent = noBrandCnt;
-      const e2 = document.getElementById('mgr-cnt-nophoto'); if (e2) e2.textContent = noPhotoCnt;
-      const pdvOnlyCnt = products.filter(p => p.active !== false && p.showInCatalog === false).length;
-      const e3 = document.getElementById('mgr-cnt-nostock'); if (e3) e3.textContent = noStockCnt;
-      const e4 = document.getElementById('mgr-cnt-pdvonly'); if (e4) e4.textContent = pdvOnlyCnt;
-      document.getElementById('mgr-qf-nobrand')?.classList.toggle('btn-pill-active', managerStatusFilters.has('no_brand'));
-      document.getElementById('mgr-qf-nophoto')?.classList.toggle('btn-pill-active', managerStatusFilters.has('no_photo'));
-      document.getElementById('mgr-qf-nostock')?.classList.toggle('btn-pill-active', managerStatusFilters.has('no_stock'));
-      document.getElementById('mgr-qf-pdvonly')?.classList.toggle('btn-pill-active', managerStatusFilters.has('pdv_only'));
-
       const supSel = document.getElementById('manager-filter-supplier');
       if (supSel) {
         const prev = supSel.value || 'Todos';
@@ -13840,6 +13825,21 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
   const supOfP = p => String((productCostsMap || {})[String(p.id)]?.supplier || '').trim() || 'Sem fornecedor';
   const costOfP = p => { const c = (productCostsMap || {})[String(p.id)]; return c && c.costPrice > 0 ? Number(c.costPrice) : 0; };
   const belowCost = p => { const c = costOfP(p); const price = Number(p.price) || 0; return c > 0 && price > 0 && price < c; };
+  const catList = () => (typeof categories !== 'undefined' ? categories : []).filter(c => c !== 'Todos');
+  const codesOf = p => [p.barcode].concat(p.extraBarcodes || []).map(x => String(x || '').trim()).filter(Boolean);
+  function dupEanIds() {
+    const by = {}; (products || []).forEach(p => codesOf(p).forEach(c => { (by[c] = by[c] || new Set()).add(p.id); }));
+    const ids = new Set(); Object.keys(by).forEach(c => { if (by[c].size > 1) by[c].forEach(id => ids.add(id)); }); return ids;
+  }
+  function familyIds() {
+    const ids = new Set(); (products || []).forEach(p => { if (p.parentProductId) { ids.add(p.id); ids.add(p.parentProductId); } }); return ids;
+  }
+  const STOCK_TESTS = {
+    no_stock: p => p.stockQty !== null && p.stockQty !== undefined && p.stockQty !== '' && Number(p.stockQty) <= 0,
+    stock_low: p => p.stockQty != null && p.minStock != null && Number(p.stockQty) <= Number(p.minStock),
+    stock_ok: p => p.stockQty != null && Number(p.stockQty) > 0,
+    stock_none: p => p.stockQty === null || p.stockQty === undefined || p.stockQty === ''
+  };
 
   window.mgrBrandSel = new Set(); window.mgrSupSel = new Set();
 
@@ -13855,6 +13855,15 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     if (mgrBrandSel.size) list = list.filter(p => mgrBrandSel.has(nk(brandOfP(p))));
     if (mgrSupSel.size) list = list.filter(p => mgrSupSel.has(nk(supOfP(p))));
     if (managerStatusFilters.has('below_cost')) list = list.filter(belowCost);
+    const F = managerStatusFilters;
+    if (F.has('no_cost')) list = list.filter(p => !(costOfP(p) > 0));
+    if (F.has('no_price')) list = list.filter(p => !(Number(p.price) > 0));
+    if (F.has('no_ncm')) list = list.filter(p => !(p.ncm && String(p.ncm).trim()));
+    if (F.has('no_supplier')) list = list.filter(p => supOfP(p) === 'Sem fornecedor');
+    if (F.has('orphan_cat')) { const cl = catList(); list = list.filter(p => !p.category || !cl.includes(p.category)); }
+    if (F.has('dup_ean')) { const d = dupEanIds(); list = list.filter(p => d.has(p.id)); }
+    if (F.has('family')) { const f = familyIds(); list = list.filter(p => f.has(p.id)); }
+    ['no_stock', 'stock_low', 'stock_ok', 'stock_none'].forEach(k => { if (F.has(k)) list = list.filter(STOCK_TESTS[k]); });
     const s = LS('mgrSort') || 'novos';
     const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
     const byStock = dir => (a, b) => { const x = num(a.stockQty), y = num(b.stockQty); if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1; return dir * (x - y); };
@@ -13873,16 +13882,6 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     const sup = document.getElementById('manager-filter-supplier'); if (sup) sup.value = 'Todos';
     origClear.apply(this, arguments);
     const sub = document.getElementById('manager-filter-subcat'); if (sub) sub.value = 'Todos';
-    renderManagerProducts();
-  };
-
-  // ---------- atalhos: manter etiquetas e caixinhas do painel em dia ----------
-  window.toggleQuickManagerFilter = function (key) {
-    if (managerStatusFilters.has(key)) managerStatusFilters.delete(key);
-    else { managerStatusFilters.add(key);
-      if (key === 'active') managerStatusFilters.delete('paused'); if (key === 'paused') managerStatusFilters.delete('active');
-      if (key === 'pdv_only') managerStatusFilters.delete('in_catalog'); if (key === 'in_catalog') managerStatusFilters.delete('pdv_only'); }
-    clearManagerSelection(); try { syncManagerFilterUI(); } catch (_) {}
     renderManagerProducts();
   };
 
@@ -13908,6 +13907,16 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       no_stock: P.filter(p => p.stockQty !== null && p.stockQty !== undefined && p.stockQty !== '' && Number(p.stockQty) <= 0).length,
       pdv_only: P.filter(p => p.active !== false && p.showInCatalog === false).length,
       below_cost: P.filter(belowCost).length,
+      no_cost: P.filter(p => !(costOfP(p) > 0)).length,
+      no_price: P.filter(p => !(Number(p.price) > 0)).length,
+      no_ncm: P.filter(p => !(p.ncm && String(p.ncm).trim())).length,
+      no_supplier: P.filter(p => supOfP(p) === 'Sem fornecedor').length,
+      orphan_cat: P.filter(p => !p.category || !catList().includes(p.category)).length,
+      dup_ean: dupEanIds().size,
+      family: familyIds().size,
+      stock_low: P.filter(STOCK_TESTS.stock_low).length,
+      stock_ok: P.filter(STOCK_TESTS.stock_ok).length,
+      stock_none: P.filter(STOCK_TESTS.stock_none).length,
       promo_active: P.filter(p => getProductPromoState(p) === 'active').length,
       paused: P.filter(p => p.active === false).length,
       in_catalog: P.filter(p => p.active !== false && p.showInCatalog !== false).length,
@@ -13923,14 +13932,15 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
     };
   }
 
-  const QUICK = [['no_photo', '🖼️ Sem Foto'], ['no_stock', '📦 Estoque 0'], ['below_cost', '💲 Abaixo do custo'], ['promo_active', '🔥 Em promoção'], ['paused', '⏸️ Pausados'], ['pdv_only', '🖥️ Só PDV'], ['no_brand', '⚠️ Sem Marca']];
   const GROUPS = [
     ['Onde aparece', ['in_catalog', 'pdv_only', 'active', 'paused']],
-    ['Promoção', ['promo_active', 'promo_scheduled', 'promo_ended', 'flash_only']],
-    ['Falta arrumar', ['no_photo', 'no_barcode', 'no_plu', 'no_brand', 'no_stock', 'below_cost']],
-    ['Outros', ['pickup_only', 'wholesale_only', 'variants_only']]
+    ['Estoque (escolha um)', ['no_stock', 'stock_low', 'stock_ok', 'stock_none']],
+    ['Promoção', ['promo_active', 'promo_scheduled', 'promo_ended', 'flash_only', 'pickup_only', 'wholesale_only']],
+    ['Falta preencher', ['no_photo', 'no_barcode', 'no_plu', 'no_brand', 'no_cost', 'no_price', 'no_ncm', 'no_supplier']],
+    ['Pode ter erro', ['below_cost', 'dup_ean', 'orphan_cat']],
+    ['Outros', ['variants_only', 'family']]
   ];
-  const PANEL_LABEL = { in_catalog: '🛍️ Na Vitrine', pdv_only: '🖥️ Só PDV', active: '✅ Ativos', paused: '⏸️ Pausados', promo_active: '🔥 Promo ativa', promo_scheduled: '⏳ Promo agendada', promo_ended: '⌛ Promo encerrada', flash_only: '⚡ No Relâmpago', no_photo: '📷 Sem foto', no_barcode: '🏷️ Sem código de barras', no_plu: '🔢 Sem código interno', no_brand: '⚠️ Sem marca', no_stock: '📦 Estoque 0', below_cost: '💲 Preço abaixo do custo', pickup_only: '🏪 Retirar na loja', wholesale_only: '📦 Atacado', variants_only: '🧩 Com variações' };
+  const PANEL_LABEL = { in_catalog: '🛍️ Na Vitrine', pdv_only: '🖥️ Só PDV', active: '✅ Ativos', paused: '⏸️ Pausados', promo_active: '🔥 Promo ativa', promo_scheduled: '⏳ Promo agendada', promo_ended: '⌛ Promo encerrada', flash_only: '⚡ No Relâmpago', no_photo: '📷 Sem foto', no_barcode: '🏷️ Sem código de barras', no_plu: '🔢 Sem código interno', no_brand: '⚠️ Sem marca', no_stock: '📦 Zerado', stock_low: '⚠️ Abaixo do mínimo', stock_ok: '✅ Com estoque', stock_none: '➖ Sem controle de estoque', no_cost: '💰 Sem custo', no_price: '🚫 Sem preço', no_ncm: '🧾 Sem NCM', no_supplier: '🏭 Sem fornecedor', dup_ean: '👯 Código de barras repetido', orphan_cat: '📂 Fora de categoria', family: '🧬 Pacote / granel', below_cost: '💲 Preço abaixo do custo', pickup_only: '🏪 Retirar na loja', wholesale_only: '📦 Atacado', variants_only: '🧩 Com variações' };
 
   function buildUI() {
     const view = document.getElementById('manager-view');
@@ -13946,7 +13956,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       .mgr-pop label small{margin-left:auto;color:#94a3b8;font-weight:800}
       .mgr-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--brand-primary-border,#f9a8d4);background:var(--brand-primary-soft,#fdf2f8);color:var(--brand-primary-dark,#9d174d);font-size:10px;font-weight:900;padding:2px 8px;border-radius:12px}
       .mgr-chip button{color:#e11d48;font-weight:900}
-      .mgr-grp{width:100%;font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin-top:4px}
+      .mgr-grp{grid-column:1/-1;width:100%;border-top:1px solid #e2e8f0;padding-top:6px;font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin-top:4px}
       .mgr-cnt{color:#94a3b8;font-weight:800;margin-left:2px}
       #manager-filter-brand,#manager-filter-supplier,#manager-active-filter-chips{display:none!important}`;
     document.head.appendChild(css);
@@ -13976,19 +13986,12 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       [bp, sp].forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-pick]')) togglePop(el.id === 'mgr-v2-brand' ? 'brand' : 'sup'); }));
     }
 
-    // atalhos
-    const qf = document.getElementById('mgr-qf-nobrand');
-    if (qf && qf.parentElement) {
-      const row = qf.parentElement; row.id = 'mgr-v2-quick';
-      row.innerHTML = `<span class="text-[10px] font-black text-slate-500">⚡ Atalhos:</span>` + QUICK.map(([k, l]) => `<button type="button" data-qf="${k}" onclick="toggleQuickManagerFilter('${k}')" class="btn-pill-white px-2.5 py-1 text-[10px]">${l} <span data-qc="${k}">(0)</span></button>`).join('');
-    }
-
     // painel de filtros em grupos, com número
     const panel = document.getElementById('manager-multi-filter-panel');
     const grid = panel && panel.querySelector('.mgr-st-chk')?.closest('label')?.parentElement;
     if (grid) {
       const labels = {}; grid.querySelectorAll('label').forEach(l => { const c = l.querySelector('.mgr-st-chk'); if (c) labels[c.value] = l; });
-      ['no_brand', 'no_stock', 'below_cost'].forEach(k => { if (!labels[k]) { const ref = labels.no_photo; const l = ref.cloneNode(true); l.querySelector('input').value = k; l.querySelector('input').checked = false; labels[k] = l; } });
+      ['no_brand', 'no_stock', 'below_cost', 'stock_low', 'stock_ok', 'stock_none', 'no_cost', 'no_price', 'no_ncm', 'no_supplier', 'dup_ean', 'orphan_cat', 'family'].forEach(k => { if (!labels[k]) { const ref = labels.no_photo; const l = ref.cloneNode(true); l.querySelector('input').value = k; l.querySelector('input').checked = false; labels[k] = l; } });
       grid.innerHTML = '';
       GROUPS.forEach(([g, keys]) => {
         const h = document.createElement('div'); h.className = 'mgr-grp'; h.textContent = g; grid.appendChild(h);
@@ -14040,8 +14043,6 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
   function refresh() {
     if (!document.getElementById('mgr-v2-sort')) buildUI();
     const c = counts();
-    document.querySelectorAll('[data-qc]').forEach(el => { el.textContent = '(' + (c[el.dataset.qc] ?? 0) + ')'; });
-    document.querySelectorAll('[data-qf]').forEach(el => el.classList.toggle('btn-pill-active', managerStatusFilters.has(el.dataset.qf)));
     document.querySelectorAll('[data-pc]').forEach(el => { el.textContent = '(' + (c[el.dataset.pc] ?? 0) + ')'; });
     document.querySelectorAll('.mgr-st-chk').forEach(el => { el.checked = managerStatusFilters.has(el.value); });
     const nameOf = (kind, k) => (optionsFor(kind).find(o => o.k === k) || { v: k }).v;
