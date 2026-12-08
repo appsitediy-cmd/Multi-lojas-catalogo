@@ -1311,14 +1311,14 @@
               <button type="button" onclick="bulkDisableManagerPromo()" class="btn-pill-white px-3 py-1.5 text-[11px]">
                 ✕ Tirar Promo (<span id="manager-bulk-count">0</span>)
               </button>
-              <button type="button" onclick="bulkSetManagerChannelMode('both')" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                🛍️ Vitrine + PDV
+              <button type="button" onclick="bulkSetManagerChannelMode('both')" title="Aparece na vitrine para o cliente e continua no caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
+                🛍️ Mostrar na vitrine
               </button>
-              <button type="button" onclick="bulkSetManagerChannelMode('pdv')" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                🖥️ Só PDV
+              <button type="button" onclick="bulkSetManagerChannelMode('pdv')" title="Some da vitrine, mas continua sendo vendido no caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
+                🚫 Tirar da vitrine (continua no caixa)
               </button>
-              <button type="button" onclick="bulkToggleManagerActive(false)" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                ⏸️ Pausar Geral
+              <button type="button" onclick="bulkToggleManagerActive(false)" title="Tira da vitrine E do caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
+                ⏸️ Pausar (tira da vitrine e do caixa)
               </button>
               <button type="button" onclick="bulkDeleteManagerSelected()" class="btn-pill-white px-3 py-1.5 text-[11px] !bg-red-50 !text-red-700 !border !border-red-200">
                 🗑️ Excluir Selecionados
@@ -7938,11 +7938,33 @@
       } catch (_) {}
     }
 
-    async function bulkSetManagerChannelMode(mode) {
+    function bulkSetManagerChannelMode(mode) {
       const ids = Array.from(managerSelectedIds);
       if (ids.length === 0 || !sb) return;
+      if (mode === 'both') {
+        const sel = products.filter(p => managerSelectedIds.has(p.id));
+        const semFoto = sel.filter(p => !(p.image && p.image.trim())).length;
+        const semPreco = sel.filter(p => !(Number(p.price) > 0)).length;
+        const zerados = sel.filter(p => p.stockQty !== null && p.stockQty !== undefined && Number(p.stockQty) <= 0).length;
+        const pausados = sel.filter(p => p.active === false).length;
+        const av = [];
+        if (semFoto) av.push(`• ${semFoto} sem foto`);
+        if (semPreco) av.push(`• ${semPreco} sem preço (aparecem com R$ 0,00)`);
+        if (zerados) av.push(`• ${zerados} com estoque zerado`);
+        if (pausados) av.push(`• ${pausados} pausado(s): serão reativados também no caixa`);
+        if (av.length) {
+          openConfirmModal(`Mostrar ${ids.length} produto(s) na vitrine? Atenção:\n${av.join('\n')}`, () => doBulkSetManagerChannelMode(mode, ids), { title: 'Mostrar na vitrine', confirmText: '🛍️ Mostrar mesmo assim', confirmClass: 'bg-emerald-600 hover:bg-emerald-700 text-white' });
+          return;
+        }
+      }
+      return doBulkSetManagerChannelMode(mode, ids);
+    }
+
+    async function doBulkSetManagerChannelMode(mode, ids) {
+      if (!ids.length || !sb) return;
       const nextActive = mode !== 'paused';
       const nextShow = mode === 'both';
+      const antes = products.filter(p => ids.includes(p.id)).map(p => ({ id: p.id, active: p.active !== false, show: p.showInCatalog !== false }));
       const { error } = await sb.from('products').update({ active: nextActive, show_in_catalog: nextShow }).in('id', ids);
       if (error) { showToast('⚠️ Erro ao atualizar canal em lote.'); return; }
       products.forEach(p => {
@@ -7952,13 +7974,25 @@
       renderBrandPills();
       filterProducts();
       renderManagerProducts();
-      showToast(mode === 'both' ? `🛍️ ${ids.length} item(ns) liberados na Vitrine + PDV!` : `🖥️ ${ids.length} item(ns) movidos para Só PDV!`);
+      const msg = mode === 'both' ? `🛍️ ${ids.length} item(ns) agora aparecem na vitrine!` : `🚫 ${ids.length} item(ns) saíram da vitrine e continuam no caixa.`;
+      showToast(msg);
+      if (typeof gUndoBar === 'function') gUndoBar(msg, async () => {
+        const grupos = {};
+        antes.forEach(a => { (grupos[a.active + '|' + a.show] = grupos[a.active + '|' + a.show] || { active: a.active, show: a.show, ids: [] }).ids.push(a.id); });
+        for (const g of Object.values(grupos)) {
+          const { error: e2 } = await sb.from('products').update({ active: g.active, show_in_catalog: g.show }).in('id', g.ids);
+          if (e2) { showToast('⚠️ Não consegui desfazer: ' + e2.message); return; }
+          products.forEach(p => { if (g.ids.includes(p.id)) { p.active = g.active; p.showInCatalog = g.show; } });
+        }
+        renderBrandPills(); filterProducts(); renderManagerProducts();
+        showToast(`↩️ Desfeito: ${antes.length} item(ns) voltaram como estavam.`);
+      });
     }
 
     function bulkToggleManagerActive(makeActive) {
       const ids = Array.from(managerSelectedIds);
       if (ids.length === 0 || !sb) return;
-      const actionLabel = makeActive ? 'despausar / ativar' : 'pausar';
+      const actionLabel = makeActive ? 'despausar / ativar' : 'pausar (some da vitrine E do caixa)';
       openConfirmModal(`Deseja ${actionLabel} ${ids.length} produto(s) selecionado(s)?`, async () => {
         const { error } = await sb.from('products').update({ active: makeActive }).in('id', ids);
         if (error) { showToast("⚠️ Erro ao atualizar status em massa."); return; }
