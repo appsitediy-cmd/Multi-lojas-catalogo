@@ -2772,6 +2772,10 @@
       } catch (e) { return null; }
     }
 
+    // Colunas que o visitante pode ler. stock_qty e min_stock ficam fechados no banco para quem não entrou na conta.
+    // Coluna nova em products: liberar no banco (grant select (coluna) on public.products to anon) e incluir aqui.
+    const VITRINE_PRODUCT_COLS = 'id,store_id,name,category,subcategory,price,brand,weight,image_url,promo,created_at,active,promo_start,promo_end,promo_price,barcode,ncm,promo_show_end,pickup_price,variant_group,wholesale_qty,wholesale_price,internal_code,unit_type,extra_barcodes,parent_product_id,conversion_factor,cfop,csosn,expiry_date,is_service,wholesale_group,show_in_catalog,auto_paused_zero_stock,description,pickup_start,pickup_end,wholesale_start,wholesale_end';
+
     function mapDbProducts(prodList) {
       return (prodList || []).map(p => ({
         id: p.id,
@@ -2884,7 +2888,7 @@
 
         // 3. Busca todos os produtos com retry automático (suporta >1000 itens se necessário)
         const { data: prodList, error: prodErr } = await fetchWithRetry(() =>
-          fetchAllRows(() => sb.from('products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('id', { ascending: false })), 3, 60000
+          fetchAllRows(() => sb.from('products').select(currentUser ? '*' : VITRINE_PRODUCT_COLS).eq('store_id', store.id).order('created_at', { ascending: false }).order('id', { ascending: false })), 3, 60000
         );
 
         if (!prodErr && Array.isArray(prodList)) {
