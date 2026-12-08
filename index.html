@@ -13894,8 +13894,10 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       const q0 = (document.getElementById('manager-search')?.value || '').trim();
       const toks = typeof normalizeSearchText === 'function' ? normalizeSearchText(q0).split(/[^a-z0-9]+/).filter(t => t.length >= 3) : [];
       if (toks.length) {
-        const lit = p => { const ft = normalizeSearchText([p.name, p.brand, p.category, p.subcategory, p.weight].join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => /\d/.test(t) ? ft.includes(t) : ws.some(w => w.startsWith(t))); };
-        const exatos = list.filter(lit);
+        const mk = campos => p => { const ft = normalizeSearchText(campos(p).join(' ')); const ws = ft.split(/[^a-z0-9]+/).filter(Boolean); return toks.every(t => /\d/.test(t) ? ft.includes(t) : ws.some(w => w.startsWith(t))); };
+        /* 1º: palavras no NOME/marca; 2º (se ninguém tiver): também categoria/subcategoria */
+        let exatos = list.filter(mk(p => [p.name, p.brand, p.weight]));
+        if (!exatos.length) exatos = list.filter(mk(p => [p.name, p.brand, p.category, p.subcategory, p.weight]));
         if (exatos.length) list = exatos;
       }
     }
