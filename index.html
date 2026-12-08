@@ -680,9 +680,20 @@
           <span id="mgr-sec-arrow-2" class="text-[10px] font-extrabold text-[#2C5F7C] bg-[#2C5F7C]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
         </button>
         <div id="mgr-sec-body-2" class="hidden px-4 pb-4 pt-3 border-t border-slate-200 space-y-3">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 items-start">
-          <!-- 1. CATEGORIAS -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
+        <div id="cat-tree-card" class="bg-white p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black text-slate-800">Categorias e subcategorias</span>
+              <span id="cat-tree-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">0</span>
+            </div>
+            <button type="button" onclick="catTreeNovaCat()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova categoria</button>
+          </div>
+          <p class="text-[10px] font-semibold text-slate-500 leading-snug">Toque em uma categoria para ver as subcategorias dela. Aparece para o cliente · 🚫 você escondeu · ⚪ não tem produto à venda, por isso não aparece. Esconder só tira da vitrine; o caixa continua vendendo normalmente.</p>
+          <div id="cat-tree-body" class="space-y-2"></div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:gap-4 items-start">
+          <!-- 1. CATEGORIAS (antigo, escondido: outras partes do app ainda usam estes campos) -->
+          <div class="hidden bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-black text-slate-800">Categorias <span id="manager-cat-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span></span>
               <button type="button" onclick="addNewCategoryModal()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova</button>
@@ -700,8 +711,8 @@
             <p id="manager-category-info" class="text-[10px] font-semibold text-slate-500 px-0.5"></p>
           </div>
 
-          <!-- 2. SUBCATEGORIAS -->
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
+          <!-- 2. SUBCATEGORIAS (antigo, escondido) -->
+          <div class="hidden bg-white p-3.5 rounded-2xl border border-slate-200 min-w-0 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-black text-slate-800">Subcategorias</span>
               <button type="button" onclick="addNewSubcatFromManager()" class="btn-pill-white px-2.5 py-1 text-[11px] shrink-0">+ Nova</button>
@@ -2203,6 +2214,18 @@
   </div>
 
   <!-- MODAL DE CONFIRMAÇÃO (SUBSTITUI CONFIRM NATIVO) -->
+  <div id="catmove-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-4 space-y-3">
+      <h3 id="catmove-title" class="text-sm font-black text-slate-800 break-words"></h3>
+      <p id="catmove-msg" class="text-xs font-semibold text-slate-600 leading-snug"></p>
+      <select id="catmove-dest" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 focus:outline-none"></select>
+      <div class="flex gap-2">
+        <button type="button" onclick="catTreeFecharMover()" class="w-1/2 font-bold py-2.5 rounded-xl text-xs border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">Cancelar</button>
+        <button type="button" id="catmove-ok" onclick="catTreeConfirmarMover()" disabled class="w-1/2 font-bold py-2.5 rounded-xl text-xs bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-40 disabled:cursor-not-allowed">Mover</button>
+      </div>
+    </div>
+  </div>
+
   <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl">
       <h3 id="confirm-modal-title" class="font-black text-sm text-slate-800 mb-2">Confirmar ação</h3>
@@ -16249,6 +16272,467 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   window.addEventListener('resize', () => { if (!isVitrineActive()) setHidden(false); }, { passive: true });
   syncHasCartClass();
 })();
+</script>
+<script>
+/* ===== Categorias e subcategorias em árvore (tela nova) ===== */
+(function () {
+  const abertas = new Set();
+  let ocupado = false;
+  let moverCtx = null;
+
+  const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const arg = v => JSON.stringify(v).replace(/"/g, '&quot;');
+  const chave = s => normLabelKey(s);
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  const listaCats = () => (categories || []).filter(c => c !== 'Todos');
+  const subsDe = c => ((subcategories && subcategories[c]) || []).slice();
+  const noAr = p => p.active !== false && p.showInCatalog !== false;
+
+  const paineis = new Map();
+  let seqPainel = 0;
+  function painel(key) { let p = paineis.get(key); if (!p) { p = { id: ++seqPainel, key, aberto: false, marcados: new Set(), destinos: new Map(), filtro: '', ctx: null, ops: [] }; paineis.set(key, p); } return p; }
+  const porId = id => { for (const p of paineis.values()) if (p.id === id) return p; return null; };
+  const preco = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
+  const doGrupo = ctx => products.filter(p => p.category === ctx.cat && (ctx.sub == null || p.subcategory === ctx.sub));
+  const SEP = '|||';
+  function filtrados(pn) {
+    const t = (pn.filtro || '').trim(), f = chave(t);
+    return doGrupo(pn.ctx).filter(p => !t || chave(p.name).includes(f) || String(p.barcode || '').includes(t) || String(p.internalCode || '').includes(t));
+  }
+  function opcoesHtml(pn, escolhido) {
+    return '<option value="">Fica onde está</option>' + pn.ops.map(o => { const v = o.c + SEP + o.s; return '<option value="' + esc(v) + '"' + (v === escolhido ? ' selected' : '') + '>' + esc(o.c) + '  ›  ' + esc(o.s) + '</option>'; }).join('');
+  }
+  function linhasHtml(pn) {
+    const lista = filtrados(pn);
+    if (!lista.length) return '<p class="px-3 py-3 text-[11px] font-bold text-slate-500">Nenhum produto encontrado.</p>';
+    return lista.map(p => `<div class="px-2.5 py-2 space-y-1 ${pn.destinos.has(p.id) ? 'bg-blue-50/60' : ''}">
+      <div class="flex items-center gap-2">
+        <input type="checkbox" class="shrink-0 w-4 h-4" ${pn.marcados.has(p.id) ? 'checked' : ''} onchange="catTreeMarcar(${pn.id}, ${arg(p.id)}, this.checked)">
+        <span class="min-w-0 flex-1 text-[11px] font-bold text-slate-800 break-words">${esc(p.name)}</span>
+        <span class="shrink-0 text-[10px] font-extrabold text-slate-500">${preco(p.price)}</span>
+        <button type="button" onclick="openEditProduct(${arg(p.id)})" class="shrink-0 px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold">Editar</button>
+      </div>
+      <select onchange="catTreeDestino(${pn.id}, ${arg(p.id)}, this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none">${opcoesHtml(pn, pn.destinos.get(p.id) || '')}</select>
+    </div>`).join('');
+  }
+  function textoContador(pn) {
+    return pn.marcados.size + ' marcado(s) · ' + pn.destinos.size + ' com destino escolhido';
+  }
+  function painelHtml(key, ctx) {
+    const pn = painel(key);
+    pn.ctx = ctx;
+    if (!pn.aberto) return '';
+    pn.ops = montarOpcoes({ cat: ctx.cat, sub: ctx.sub, modo: 'corrigir' });
+    const bt = 'px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold';
+    return `<div class="mt-2 rounded-xl border border-amber-300 bg-white overflow-hidden">
+      <div class="p-2 bg-amber-50 border-b border-amber-200 space-y-1.5">
+        <p class="text-[10px] font-bold text-amber-900 leading-snug">Escolha o destino de cada produto na caixinha abaixo dele. Os que ficarem em "Fica onde está" não mudam.</p>
+        <input type="search" value="${esc(pn.filtro)}" placeholder="Buscar pelo nome ou código" oninput="catTreeFiltro(${pn.id}, this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:outline-none">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="catTreeMarcarTodos(${pn.id}, true)" class="${bt}">Marcar todos</button>
+          <button type="button" onclick="catTreeMarcarTodos(${pn.id}, false)" class="${bt}">Desmarcar</button>
+        </div>
+        <div class="rounded-lg bg-white border border-slate-200 p-1.5 space-y-1">
+          <p class="text-[10px] font-extrabold text-slate-600">Atalho: dar o mesmo destino a todos os marcados</p>
+          <div class="space-y-1">
+            <select id="cat-lote-${pn.id}" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none">${opcoesHtml(pn, '').replace('Fica onde está', 'Escolha o destino…')}</select>
+            <button type="button" onclick="catTreeAplicarMarcados(${pn.id})" class="w-full ${bt}">Aplicar nos marcados</button>
+          </div>
+        </div>
+        <p id="cat-cont-${pn.id}" class="text-[10px] font-extrabold text-amber-900">${textoContador(pn)}</p>
+      </div>
+      <div id="cat-lista-${pn.id}" class="max-h-80 overflow-y-auto divide-y divide-slate-100">${linhasHtml(pn)}</div>
+      <div class="p-2 bg-slate-50 border-t border-slate-200">
+        <button type="button" id="cat-mover-${pn.id}" onclick="catTreeMoverEscolhidos(${pn.id})" ${pn.destinos.size ? '' : 'disabled'} class="w-full font-bold py-2 rounded-xl text-xs bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 disabled:cursor-not-allowed">${pn.destinos.size ? 'Mover ' + plural(pn.destinos.size, 'produto', 'produtos') : 'Escolha o destino de pelo menos um produto'}</button>
+      </div>
+    </div>`;
+  }
+  function botaoLista(key, n) {
+    const pn = painel(key);
+    return `<button type="button" onclick="catTreeAbrirPainel(${arg(key)})" class="shrink-0 px-2.5 py-1 rounded-lg border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-[11px] font-extrabold">${pn.aberto ? 'Fechar a lista' : 'Ver os ' + n + (n === 1 ? ' produto' : ' produtos')}</button>`;
+  }
+
+  function aviso(msg) { try { showToast(msg); } catch (e) { console.log(msg); } }
+
+  function atualizarTudo() {
+    ['renderCategoryPills', 'renderManagerCategories', 'updateManagerDropdowns', 'renderSubcategoryPillsBox', 'updateManagerFilterSubcats', 'renderManagerProducts', 'filterProducts'].forEach(fn => {
+      try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn, e); }
+    });
+    try { updateSubcatDropdown('new-category', 'new-subcategory'); } catch (e) {}
+    desenhar();
+  }
+
+  /* ---------- desenho da tela ---------- */
+  function desenhar() {
+    const box = document.getElementById('cat-tree-body');
+    if (!box) return;
+    const catsOcultas = new Set(getHiddenClientCategories().map(chave));
+    const subsOcultas = new Set(getHiddenClientSubcategories().map(chave));
+    const cats = listaCats();
+    const setCats = new Set(cats);
+    const cont = document.getElementById('cat-tree-count');
+    if (cont) cont.textContent = cats.length;
+
+    /* produtos fora da lista (categoria que não existe mais) */
+    const orfas = {};
+    (products || []).forEach(p => { if (p.category && !setCats.has(p.category)) orfas[p.category] = (orfas[p.category] || 0) + 1; });
+    let html = '';
+    Object.keys(orfas).forEach(c => {
+      html += `<div class="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] font-bold text-amber-900 min-w-0">⚠️ ${plural(orfas[c], 'produto está', 'produtos estão')} na categoria <b>"${esc(c)}"</b>, que não está na sua lista de categorias.</p>
+          <span class="inline-flex flex-wrap gap-1.5">${botaoLista('orf:' + c, orfas[c])}
+          <button type="button" onclick="catTreeMover(${arg({ cat: c, sub: null, modo: 'corrigir' })})" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold">Mover todos</button></span>
+        </div>
+        ${painelHtml('orf:' + c, { cat: c, sub: null })}
+      </div>`;
+    });
+
+    if (!cats.length) html += '<p class="text-[11px] font-bold text-slate-500 px-1">Nenhuma categoria ainda. Toque em "+ Nova categoria".</p>';
+
+    cats.forEach(c => {
+      const prods = products.filter(p => p.category === c);
+      const nAr = prods.filter(noAr).length;
+      const oculta = catsOcultas.has(chave(c));
+      const subs = subsDe(c);
+      const aberta = abertas.has(c);
+      let estado;
+      if (oculta) estado = '<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-extrabold whitespace-nowrap">🚫 Você escondeu da vitrine</span>';
+      else if (nAr === 0) estado = '<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold whitespace-nowrap">⚪ Sem produto à venda · não aparece</span>';
+      else estado = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold whitespace-nowrap">Aparece na vitrine</span>';
+      const botaoVit = oculta
+        ? `<button type="button" onclick="toggleCategoryClientVisibility(${arg(c)}, true)" class="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mostrar na vitrine</button>`
+        : `<button type="button" onclick="toggleCategoryClientVisibility(${arg(c)}, false)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold">Esconder da vitrine</button>`;
+
+      /* subcategorias */
+      let subHtml = '';
+      if (aberta) {
+        const setSubs = new Set(subs);
+        const soltas = {};
+        prods.forEach(p => { const s = p.subcategory || ''; if (s && !setSubs.has(s)) soltas[s] = (soltas[s] || 0) + 1; });
+        subs.forEach(s => {
+          const ps = prods.filter(p => p.subcategory === s);
+          const sAr = ps.filter(noAr).length;
+          const sOculta = oculta || subsOcultas.has(chave(c + '|||' + s));
+          const propria = subsOcultas.has(chave(c + '|||' + s));
+          const geral = chave(s) === 'geral';
+          const eSt = propria
+            ? '<span class="text-[10px] font-extrabold text-rose-700">🚫 escondida</span>'
+            : (oculta ? '<span class="text-[10px] font-extrabold text-slate-500">(a categoria está escondida)</span>'
+              : (sAr === 0 ? '<span class="text-[10px] font-extrabold text-slate-500">⚪ sem produto à venda</span>' : '<span class="text-[10px] font-extrabold text-emerald-700">aparece</span>'));
+          const bv = propria
+            ? `<button type="button" onclick="toggleSubcatClientVisibility(${arg(c)}, ${arg(s)}, true)" class="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mostrar na vitrine</button>`
+            : `<button type="button" onclick="toggleSubcatClientVisibility(${arg(c)}, ${arg(s)}, false)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold">Esconder da vitrine</button>`;
+          subHtml += `<div class="px-3 py-2 ${sOculta ? 'bg-rose-50/40' : 'bg-white'}">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-extrabold text-slate-800 min-w-0 break-words">${esc(s)} <span class="font-bold text-slate-500">(${plural(ps.length, 'produto', 'produtos')})</span> ${eSt}</span>
+              <span class="inline-flex flex-wrap items-center gap-1">${bv}
+                <button type="button" onclick="editSubcatModal(${arg(c)}, ${arg(s)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold">Renomear</button>
+                <button type="button" onclick="catTreeExcluirSub(${arg(c)}, ${arg(s)})" class="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10px] font-extrabold">Excluir</button>
+              </span>
+            </div>
+            ${geral && ps.length ? `<div class="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-2 py-1.5"><span class="text-[10px] font-bold text-amber-900">📦 ${plural(ps.length, 'produto está', 'produtos estão')} sem subcategoria definida.</span>${botaoLista('geral:' + c + '|' + s, ps.length)}</div>${painelHtml('geral:' + c + '|' + s, { cat: c, sub: s })}` : ''}
+          </div>`;
+        });
+        Object.keys(soltas).forEach(s => {
+          subHtml += `<div class="px-3 py-2 bg-amber-50">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[11px] font-bold text-amber-900 min-w-0">⚠️ ${plural(soltas[s], 'produto está', 'produtos estão')} na subcategoria <b>"${esc(s)}"</b>, que não está na lista.</span>
+              <span class="inline-flex flex-wrap gap-1.5">${botaoLista('sub:' + c + '|' + s, soltas[s])}
+              <button type="button" onclick="catTreeMover(${arg({ cat: c, sub: s, modo: 'corrigir' })})" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold">Mover todos</button></span>
+            </div>
+            ${painelHtml('sub:' + c + '|' + s, { cat: c, sub: s })}
+          </div>`;
+        });
+        subHtml += `<div class="px-3 py-2 bg-slate-50"><button type="button" onclick="catTreeNovaSub(${arg(c)})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold">+ Nova subcategoria em ${esc(c)}</button></div>`;
+        subHtml = `<div class="border-t border-slate-200 divide-y divide-slate-100">${subHtml}</div>`;
+      }
+
+      html += `<div class="rounded-xl border ${oculta ? 'border-rose-200' : 'border-slate-200'} overflow-hidden bg-white">
+        <div class="px-3 py-2.5 ${oculta ? 'bg-rose-50/40' : 'bg-slate-50'}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="catTreeAlternar(${arg(c)})" class="flex items-center gap-2 text-left min-w-0 cursor-pointer">
+              <span class="shrink-0 w-5 h-5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-black flex items-center justify-center">${aberta ? '−' : '+'}</span>
+              <span class="text-sm font-black text-slate-800 break-words min-w-0">${esc(c)}</span>
+              <span class="text-[11px] font-bold text-slate-500 shrink-0">${plural(prods.length, 'produto', 'produtos')} · ${plural(subs.length, 'subcategoria', 'subcategorias')}</span>
+            </button>
+            ${estado}
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            ${botaoVit}
+            <button type="button" onclick="editCategoryModal(${arg(c)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-extrabold">Renomear</button>
+            <button type="button" onclick="catTreeExcluirCat(${arg(c)})" class="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[10px] font-extrabold">Excluir</button>
+            <button type="button" onclick="catTreeAlternar(${arg(c)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[10px] font-extrabold">${aberta ? 'Fechar subcategorias' : 'Ver subcategorias'}</button>
+          </div>
+        </div>
+        ${subHtml}
+      </div>`;
+    });
+    box.innerHTML = html;
+  }
+
+  /* ---------- ações simples ---------- */
+  window.catTreeAlternar = function (c) { if (abertas.has(c)) abertas.delete(c); else abertas.add(c); desenhar(); };
+
+  window.catTreeNovaCat = function () {
+    openInputModal('Nova categoria', 'Digite o nome da nova categoria:', 'Ex: 🐶 Cães', async (nome) => {
+      if (listaCats().some(c => chave(c) === chave(nome))) { aviso('⚠️ Já existe uma categoria com esse nome.'); return; }
+      categories.push(nome);
+      if (!subcategories[nome]) subcategories[nome] = ['Geral'];
+      abertas.add(nome);
+      const ok = await saveStoreMetaToCloud();
+      if (ok === false) { categories = categories.filter(c => c !== nome); delete subcategories[nome]; atualizarTudo(); return; }
+      atualizarTudo();
+      aviso('✅ Categoria "' + nome + '" criada.');
+    });
+  };
+
+  window.catTreeNovaSub = function (c) {
+    openInputModal('Nova subcategoria', 'Nova subcategoria em "' + c + '":', 'Ex: Filhotes', async (nome) => {
+      if (!subcategories[c]) subcategories[c] = [];
+      if (subcategories[c].some(s => chave(s) === chave(nome))) { aviso('⚠️ Já existe uma subcategoria com esse nome em "' + c + '".'); return; }
+      subcategories[c].push(nome);
+      const ok = await saveStoreMetaToCloud();
+      if (ok === false) { subcategories[c] = subcategories[c].filter(s => s !== nome); atualizarTudo(); return; }
+      abertas.add(c);
+      atualizarTudo();
+      aviso('✅ Subcategoria "' + nome + '" criada em "' + c + '".');
+    });
+  };
+
+  window.catTreeAbrirPainel = function (key) { const pn = painel(key); pn.aberto = !pn.aberto; desenhar(); };
+  window.catTreeFiltro = function (id, v) {
+    const pn = porId(id); if (!pn) return;
+    pn.filtro = v;
+    const el = document.getElementById('cat-lista-' + id);
+    if (el) el.innerHTML = linhasHtml(pn);
+  };
+  function atualizaCont(pn) {
+    const c = document.getElementById('cat-cont-' + pn.id);
+    if (c) c.textContent = textoContador(pn);
+    const bt = document.getElementById('cat-mover-' + pn.id);
+    if (bt) { bt.disabled = !pn.destinos.size; bt.textContent = pn.destinos.size ? 'Mover ' + plural(pn.destinos.size, 'produto', 'produtos') : 'Escolha o destino de pelo menos um produto'; }
+  }
+  window.catTreeMarcar = function (id, pid, on) {
+    const pn = porId(id); if (!pn) return;
+    if (on) pn.marcados.add(pid); else pn.marcados.delete(pid);
+    atualizaCont(pn);
+  };
+  window.catTreeMarcarTodos = function (id, on) {
+    const pn = porId(id); if (!pn) return;
+    filtrados(pn).forEach(p => { if (on) pn.marcados.add(p.id); else pn.marcados.delete(p.id); });
+    const el = document.getElementById('cat-lista-' + id);
+    if (el) el.innerHTML = linhasHtml(pn);
+    atualizaCont(pn);
+  };
+  window.catTreeDestino = function (id, pid, v) {
+    const pn = porId(id); if (!pn) return;
+    if (v) pn.destinos.set(pid, v); else pn.destinos.delete(pid);
+    atualizaCont(pn);
+  };
+  window.catTreeAplicarMarcados = function (id) {
+    const pn = porId(id); if (!pn) return;
+    const sel = document.getElementById('cat-lote-' + id);
+    if (!sel || !sel.value) { aviso('Escolha primeiro o destino no atalho.'); return; }
+    if (!pn.marcados.size) { aviso('Marque pelo menos um produto.'); return; }
+    pn.marcados.forEach(pid => pn.destinos.set(pid, sel.value));
+    const el = document.getElementById('cat-lista-' + id);
+    if (el) el.innerHTML = linhasHtml(pn);
+    atualizaCont(pn);
+  };
+  window.catTreeMoverEscolhidos = function (id) {
+    const pn = porId(id); if (!pn || ocupado) return;
+    const noGrupo = new Set(doGrupo(pn.ctx).map(p => p.id));
+    const porDestino = new Map();
+    pn.destinos.forEach((v, pid) => { if (noGrupo.has(pid)) { if (!porDestino.has(v)) porDestino.set(v, []); porDestino.get(v).push(pid); } });
+    const total = [...porDestino.values()].reduce((a, l) => a + l.length, 0);
+    if (!total) return;
+    const resumo = [...porDestino.entries()].map(([v, l]) => l.length + ' para ' + v.split(SEP).join(' › ')).join('; ');
+    openConfirmModal('Mover ' + plural(total, 'produto', 'produtos') + '? ' + resumo + '.', async () => {
+      if (ocupado) return;
+      ocupado = true;
+      let feitos = 0, falhou = null;
+      try {
+        if (!sb || !currentStoreId) { aviso('⚠️ Sem conexão com a nuvem. Nada foi mexido.'); return; }
+        let mudouLista = false;
+        for (const [v, ids] of porDestino) {
+          const [dc, ds] = v.split(SEP);
+          let criouSub = false, okNeste = 0;
+          if (!subcategories[dc]) subcategories[dc] = [];
+          if (!subcategories[dc].includes(ds)) { subcategories[dc].push(ds); criouSub = true; }
+          for (let i = 0; i < ids.length; i += 100) {
+            const parte = ids.slice(i, i + 100);
+            const { error } = await sb.from('products').update({ category: dc, subcategory: ds }).eq('store_id', currentStoreId).in('id', parte);
+            if (error) { falhou = error; break; }
+            const set = new Set(parte);
+            products.forEach(p => { if (set.has(p.id)) { p.category = dc; p.subcategory = ds; } });
+            parte.forEach(x => { pn.destinos.delete(x); pn.marcados.delete(x); });
+            feitos += parte.length;
+            okNeste += parte.length;
+          }
+          if (criouSub) { if (okNeste) mudouLista = true; else subcategories[dc] = subcategories[dc].filter(x => x !== ds); }
+          if (falhou) break;
+        }
+        if (mudouLista) await saveStoreMetaToCloud();
+        if (falhou) aviso('⚠️ Movi ' + plural(feitos, 'produto', 'produtos') + ' e parei por erro: ' + (falhou.message || 'erro desconhecido') + '. Os outros continuam na lista.');
+        else aviso('✅ ' + plural(feitos, 'produto movido', 'produtos movidos') + '.');
+        if (!doGrupo(pn.ctx).length) pn.aberto = false;
+      } finally { ocupado = false; atualizarTudo(); }
+    }, { title: 'Mover produtos', confirmText: 'Mover', confirmClass: 'bg-blue-600 hover:bg-blue-700 text-white' });
+  };
+
+  /* ---------- excluir (com destino para os produtos) ---------- */
+  window.catTreeExcluirCat = function (c) {
+    const n = products.filter(p => p.category === c).length;
+    if (!n) {
+      openConfirmModal('Excluir a categoria "' + c + '"? Ela não tem nenhum produto.', async () => { await finalizarExclusao(c, null); });
+      return;
+    }
+    catTreeMover({ cat: c, sub: null, modo: 'excluir' });
+  };
+
+  window.catTreeExcluirSub = function (c, s) {
+    const n = products.filter(p => p.category === c && p.subcategory === s).length;
+    if (!n) {
+      openConfirmModal('Excluir a subcategoria "' + s + '" de "' + c + '"? Ela não tem nenhum produto.', async () => { await finalizarExclusao(c, s); });
+      return;
+    }
+    catTreeMover({ cat: c, sub: s, modo: 'excluir' });
+  };
+
+  async function finalizarExclusao(c, s) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      if (s == null) {
+        const antesC = categories.slice(), antesS = subcategories[c];
+        categories = categories.filter(x => x !== c);
+        delete subcategories[c];
+        const hs = (storeConfig && storeConfig.headerStyles) || null;
+        if (hs && Array.isArray(hs.hiddenCategories)) hs.hiddenCategories = hs.hiddenCategories.filter(x => chave(x) !== chave(c));
+        if (hs && Array.isArray(hs.hiddenSubcategories)) hs.hiddenSubcategories = hs.hiddenSubcategories.filter(x => !String(x).startsWith(c + '|||'));
+        if (currentCategory === c) currentCategory = 'Todos';
+        const ok = await saveStoreMetaToCloud();
+        if (ok === false) { categories = antesC; subcategories[c] = antesS; aviso('⚠️ Não consegui excluir. Nada foi apagado.'); }
+        else aviso('🗑️ Categoria "' + c + '" excluída.');
+      } else {
+        const antes = (subcategories[c] || []).slice();
+        subcategories[c] = antes.filter(x => x !== s);
+        const hs = (storeConfig && storeConfig.headerStyles) || null;
+        if (hs && Array.isArray(hs.hiddenSubcategories)) hs.hiddenSubcategories = hs.hiddenSubcategories.filter(x => chave(x) !== chave(c + '|||' + s));
+        if (currentCategory === c && currentSubcategory === s) currentSubcategory = 'Todos';
+        const ok = await saveStoreMetaToCloud();
+        if (ok === false) { subcategories[c] = antes; aviso('⚠️ Não consegui excluir. Nada foi apagado.'); }
+        else aviso('🗑️ Subcategoria "' + s + '" excluída.');
+      }
+    } finally { ocupado = false; atualizarTudo(); }
+  }
+
+  /* ---------- janela "para onde vão os produtos?" ---------- */
+  function montarOpcoes(ctx) {
+    const ops = [];
+    listaCats().forEach(c => {
+      if (ctx.modo === 'excluir' && ctx.sub == null && c === ctx.cat) return;
+      const subs = subsDe(c);
+      if (!subs.length) subs.push('Geral');
+      subs.forEach(s => {
+        if (ctx.sub != null && c === ctx.cat && s === ctx.sub) return;
+        ops.push({ c, s });
+      });
+    });
+    return ops;
+  }
+
+  window.catTreeMover = function (ctx) {
+    moverCtx = ctx;
+    const n = products.filter(p => p.category === ctx.cat && (ctx.sub == null || p.subcategory === ctx.sub)).length;
+    const ops = montarOpcoes(ctx);
+    const nome = ctx.sub == null ? '"' + ctx.cat + '"' : '"' + ctx.sub + '" (em ' + ctx.cat + ')';
+    const titulo = document.getElementById('catmove-title');
+    const msg = document.getElementById('catmove-msg');
+    const sel = document.getElementById('catmove-dest');
+    const ok = document.getElementById('catmove-ok');
+    const tipo = ctx.sub == null ? 'categoria' : 'subcategoria';
+    if (ctx.modo === 'excluir') {
+      titulo.textContent = 'Excluir ' + tipo + ' ' + nome;
+      msg.textContent = 'Esta ' + tipo + ' tem ' + plural(n, 'produto', 'produtos') + '. Escolha para onde eles vão. Só depois de mover é que ela será excluída.';
+      ok.textContent = 'Mover e excluir';
+    } else {
+      titulo.textContent = 'Mover ' + plural(n, 'produto', 'produtos');
+      msg.textContent = 'Escolha a categoria e a subcategoria para onde eles vão.';
+      ok.textContent = 'Mover';
+    }
+    if (!ops.length) {
+      sel.innerHTML = '<option value="">Crie outra categoria primeiro</option>';
+      ok.disabled = true;
+    } else {
+      sel.innerHTML = '<option value="">Escolha o destino…</option>' + ops.map((o, i) => '<option value="' + i + '">' + esc(o.c) + '  ›  ' + esc(o.s) + '</option>').join('');
+      ok.disabled = true;
+    }
+    moverCtx.ops = ops;
+    sel.onchange = () => { ok.disabled = !sel.value; };
+    document.getElementById('catmove-modal').classList.remove('hidden');
+  };
+
+  window.catTreeFecharMover = function () {
+    document.getElementById('catmove-modal').classList.add('hidden');
+    moverCtx = null;
+  };
+
+  window.catTreeConfirmarMover = async function () {
+    if (ocupado || !moverCtx) return;
+    const sel = document.getElementById('catmove-dest');
+    const op = moverCtx.ops[parseInt(sel.value, 10)];
+    if (!op) return;
+    ocupado = true;
+    const ok = document.getElementById('catmove-ok');
+    ok.disabled = true;
+    const ctx = moverCtx;
+    try {
+      if (!sb || !currentStoreId) { aviso('⚠️ Sem conexão com a nuvem. Nada foi mexido.'); return; }
+      /* garante que a subcategoria de destino existe na lista */
+      if (!subcategories[op.c]) subcategories[op.c] = [];
+      let criouSub = false;
+      if (!subcategories[op.c].includes(op.s)) { subcategories[op.c].push(op.s); criouSub = true; }
+      let q = sb.from('products').update({ category: op.c, subcategory: op.s }).eq('store_id', currentStoreId).eq('category', ctx.cat);
+      if (ctx.sub != null) q = q.eq('subcategory', ctx.sub);
+      const { error } = await q;
+      if (error) {
+        if (criouSub) subcategories[op.c] = subcategories[op.c].filter(x => x !== op.s);
+        aviso('⚠️ Não consegui mover os produtos: ' + (error.message || 'erro desconhecido') + '. Nada foi excluído.');
+        return;
+      }
+      let movidos = 0;
+      products.forEach(p => { if (p.category === ctx.cat && (ctx.sub == null || p.subcategory === ctx.sub)) { p.category = op.c; p.subcategory = op.s; movidos++; } });
+      if (criouSub) await saveStoreMetaToCloud();
+      catTreeFecharMover();
+      ocupado = false;
+      if (ctx.modo === 'excluir') await finalizarExclusao(ctx.cat, ctx.sub);
+      aviso('✅ ' + plural(movidos, 'produto movido', 'produtos movidos') + ' para "' + op.c + '" › "' + op.s + '".');
+    } finally { ocupado = false; atualizarTudo(); }
+  };
+
+  /* ---------- liga na tela ---------- */
+  ['renderManagerCategories', 'renderManagerSubcategories'].forEach(nome => {
+    const original = window[nome];
+    if (typeof original !== 'function') return;
+    window[nome] = function () { const r = original.apply(this, arguments); try { desenhar(); } catch (e) { console.warn(e); } return r; };
+  });
+  (function () {
+    const original = window.renderManagerProducts;
+    if (typeof original !== 'function') return;
+    let t = null;
+    window.renderManagerProducts = function () { const r = original.apply(this, arguments); clearTimeout(t); t = setTimeout(() => { try { desenhar(); } catch (e) {} }, 250); return r; };
+  })();
+  ['toggleManagerSection', 'focusManagerSection'].forEach(nome => {
+    const original = window[nome];
+    if (typeof original !== 'function') return;
+    window[nome] = function () { const r = original.apply(this, arguments); setTimeout(() => { try { desenhar(); } catch (e) {} }, 50); return r; };
+  });
+  window.renderCatTree = desenhar;
+  setTimeout(desenhar, 600);
+})();
+
 </script>
 </body>
 </html>
