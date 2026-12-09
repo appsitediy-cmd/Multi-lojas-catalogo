@@ -4102,8 +4102,10 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         };
         (o.buttons || []).forEach((b) => {
           const el = document.createElement('button');
-          el.type = 'button'; el.textContent = b.label;
+          el.type = 'button';
           const cancel = b.key === 'cancel';
+          const l1 = document.createElement('div'); l1.textContent = b.label; el.appendChild(l1);
+          if (b.sub) { const l2 = document.createElement('div'); l2.textContent = b.sub; l2.style.cssText = 'margin-top:4px;padding:4px 8px;border-radius:8px;font:900 13px system-ui,sans-serif;display:inline-block;background:' + (b.subWarn ? '#e11d48' : '#065f46') + ';color:#fff'; el.appendChild(l2); }
           el.style.cssText = 'display:block;width:100%;text-align:left;margin-top:8px;padding:11px 12px;border-radius:12px;font:800 14px system-ui,sans-serif;cursor:pointer;border:2px solid ' + (cancel ? '#cbd5e1' : '#10b981') + ';background:' + (cancel ? '#f1f5f9' : '#ecfdf5') + ';color:' + (cancel ? '#334155' : '#065f46');
           el.onclick = () => finish(b.key);
           box.appendChild(el); btns.push(el);
@@ -4125,6 +4127,75 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       });
     };
 
+    // CONFERÊNCIA FINAL antes de gravar entrada ou saída de estoque: nada é salvo sem o "Confirmar".
+    window.pdvConfirmSave = function (o) {
+      return new Promise((resolve) => {
+        if (window.__pdvDupOpen) { resolve(false); return; }
+        window.__pdvDupOpen = true;
+        const ov = document.createElement('div');
+        ov.id = 'pdv-conf-ov';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.75);display:flex;align-items:center;justify-content:center;padding:12px';
+        const box = document.createElement('div');
+        box.setAttribute('role', 'dialog');
+        box.style.cssText = 'background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:92vh;display:flex;flex-direction:column;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:system-ui,sans-serif;color:#0f172a';
+        const t = document.createElement('div');
+        t.style.cssText = 'font-weight:900;font-size:17px;color:#0f172a;margin-bottom:4px';
+        t.textContent = o.title;
+        const s = document.createElement('div');
+        s.style.cssText = 'font-weight:700;font-size:13px;color:#475569;margin-bottom:8px;white-space:pre-line';
+        s.textContent = o.intro || '';
+        const list = document.createElement('div');
+        list.style.cssText = 'overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:4px 8px;margin-bottom:10px;max-height:48vh';
+        let warns = 0;
+        (o.rows || []).forEach((r, i) => {
+          const d = document.createElement('div');
+          d.style.cssText = 'padding:7px 4px;' + (i ? 'border-top:1px solid #e2e8f0;' : '') + (r.warn ? 'background:#fff1f2;border-radius:8px;' : '');
+          const a = document.createElement('div'); a.style.cssText = 'font-weight:800;font-size:13px'; a.textContent = r.text;
+          const b = document.createElement('div'); b.style.cssText = 'font-weight:700;font-size:12px;color:' + (r.warn ? '#be123c' : '#047857'); b.textContent = (r.warn ? '⚠️ ' : '') + r.detail;
+          d.appendChild(a); d.appendChild(b); list.appendChild(d);
+          if (r.warn) warns++;
+        });
+        box.appendChild(t); box.appendChild(s); box.appendChild(list);
+        if (warns) {
+          const w = document.createElement('div');
+          w.style.cssText = 'font-weight:900;font-size:13px;color:#be123c;background:#fff1f2;border:2px solid #fb7185;border-radius:10px;padding:8px;margin-bottom:10px';
+          w.innerHTML = '⚠️ ' + warns + (warns === 1 ? ' linha merece' : ' linhas merecem') + ' atenção. Confira: <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">É lançamento repetido ou número errado?</span>';
+          box.appendChild(w);
+        }
+        const back = document.createElement('button');
+        back.type = 'button'; back.textContent = '↩️ Voltar e revisar (não salva nada)';
+        back.style.cssText = 'display:block;width:100%;text-align:left;padding:12px;border-radius:12px;font:800 14px system-ui,sans-serif;cursor:pointer;border:2px solid #cbd5e1;background:#f1f5f9;color:#334155';
+        const go = document.createElement('button');
+        go.type = 'button'; go.textContent = '✅ ' + (o.confirmLabel || 'Confirmar e salvar');
+        go.style.cssText = 'display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border-radius:12px;font:900 14px system-ui,sans-serif;cursor:pointer;border:2px solid #10b981;background:#ecfdf5;color:#065f46';
+        box.appendChild(back); box.appendChild(go);
+        ov.appendChild(box); document.body.appendChild(ov);
+        let done = false;
+        const finish = (v) => { if (done) return; done = true; document.removeEventListener('keydown', onKey, true); ov.remove(); window.__pdvDupOpen = false; resolve(v); };
+        function onKey(e) {
+          e.stopImmediatePropagation();
+          if (e.key === 'Escape') { e.preventDefault(); finish(false); return; }
+          if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === back ? go : back).focus(); }
+        }
+        document.addEventListener('keydown', onKey, true);
+        back.onclick = () => finish(false);
+        go.onclick = () => finish(true);
+        back.focus();
+      });
+    };
+
+    function seFicaCom(p, q, skipRow) {
+      const fm = famOf(p);
+      const key = x => { const y = catalog.find(z => z.id === x.product_id), f = y && famOf(y); return f ? 'f' + f.kid.id : 'p' + x.product_id; };
+      const conv = (x, qq) => { const y = catalog.find(z => z.id === x.product_id), f = y && famOf(y); return f && f.kid !== y ? qq * f.kid.factor : qq; };
+      const k0 = fm ? 'f' + fm.kid.id : 'p' + p.id;
+      let add = conv({ product_id: p.id }, q);
+      stockEntryDraft.forEach(x => { if (x !== skipRow && key(x) === k0) add += conv(x, x.qty); });
+      if (fm) return famTxt(fm.pai, { ...fm.kid, stock: +((+fm.kid.stock || 0) + add).toFixed(3) });
+      const t = +((+p.stock || 0) + add).toFixed(3); return fmtQ(t) + ' ' + famW(p.unit, t);
+    }
+    function seHojeTxt(p) { const fm = famOf(p); return fm ? famTxt(fm.pai, fm.kid) : fmtQ(+p.stock || 0) + ' ' + famW(p.unit, +p.stock || 0); }
+
     async function _addStockEntryItem() {
       const prodId = Number(document.getElementById('se-prod')?.value || 0);
       const p = catalog.find(x => x.id === prodId);
@@ -4138,11 +4209,11 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         const _tot = +(_same.qty + qty).toFixed(3);
         const _r = await pdvAskDup({
           title: '⚠️ Este produto JÁ está na lista da entrada',
-          msg: p.name + '\nNa lista já tem +' + fmtQ(_same.qty) + ' ' + famW(p.unit, _same.qty) + '.\nAgora você está lançando mais +' + fmtQ(qty) + '.\n\nO que você quer fazer?',
+          msg: p.name + '\nEstoque hoje: ' + seHojeTxt(p) + '\nNa lista já tem +' + fmtQ(_same.qty) + ' ' + famW(p.unit, _same.qty) + '.\nAgora você está lançando mais +' + fmtQ(qty) + '.\n\nO que você quer fazer?',
           buttons: [
-            { key: 'somar', label: '➕ Somar: a entrada fica +' + fmtQ(_tot) + ' ' + famW(p.unit, _tot) },
-            { key: 'trocar', label: '✏️ Trocar: a entrada fica só +' + fmtQ(qty) + ' ' + famW(p.unit, qty) },
-            { key: 'cancel', label: 'Cancelar (não lançar agora)' }
+            { key: 'somar', label: '➕ Somar: a entrada fica +' + fmtQ(_tot) + ' ' + famW(p.unit, _tot), sub: '📦 Estoque fica: ' + seFicaCom(p, _tot, _same) },
+            { key: 'trocar', label: '✏️ Trocar: a entrada fica só +' + fmtQ(qty) + ' ' + famW(p.unit, qty), sub: '📦 Estoque fica: ' + seFicaCom(p, qty, _same) },
+            { key: 'cancel', label: 'Cancelar (não lançar agora)', sub: '📦 Estoque fica: ' + seFicaCom(p, _same.qty, _same) }
           ]
         });
         if (!_r) { setTimeout(() => { const q = document.getElementById('se-qty'); if (q) { q.focus(); q.select(); } }, 20); return; }
@@ -4171,7 +4242,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         ${(() => { const _h = seHoje(i); const _al = !!(_h && _h.alerta); return `<div class="${_al ? 'bg-rose-50 border-2 border-rose-400' : 'bg-emerald-50 border border-emerald-200'} rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
             <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${escapeHtml(famW(it.unit, it.qty))} • ${escapeHtml(it.name)}<span class="text-emerald-700">${escapeHtml(famEntradaTxt(it))}</span></div>
-            ${_al ? `<div class="text-[11px] font-black text-rose-700">⚠️ Confira: hoje já tem ${escapeHtml(_h.txt)} e esta entrada é do tamanho disso. Não é lançamento repetido?</div>` : ''}
+            ${_al ? `<div class="text-[11px] font-black text-rose-700">⚠️ Confira: hoje já tem ${escapeHtml(_h.txt)} e esta entrada é do tamanho disso. <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">Não é lançamento repetido?</span></div>` : ''}
             ${it.cost ? `<div class="text-[10px] font-bold text-emerald-800">🔒 Novo Custo: ${brl(it.cost)}</div>` : ''}
           </div>
           <span class="ml-auto text-right text-[11px] font-black ${_al ? 'text-rose-700' : 'text-emerald-800'}" style="white-space:nowrap" title="Estoque antes e depois desta entrada">${_h ? 'Hoje: ' + escapeHtml(_h.txt) + '<br>' : ''}Fica: ${escapeHtml(seFica(i))}</span>
@@ -4183,6 +4254,16 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (!stockEntryDraft.length) { showToast('⚠️ Adicione ao menos 1 produto antes de confirmar.'); return; }
       if (!navigator.onLine || !sb) { showToast('🟠 Conecte à internet para dar entrada no estoque.'); return; }
       if (window.__seBusy) return;
+      {
+        const _rows = stockEntryDraft.map((it, i) => { const _h = seHoje(i);
+          return { text: '+' + fmtQ(it.qty) + ' ' + famW(it.unit, it.qty) + ' • ' + it.name, detail: (_h ? 'Hoje: ' + _h.txt + '  →  ' : '') + 'Fica: ' + seFica(i), warn: !!(_h && _h.alerta) }; });
+        const _okc = await pdvConfirmSave({
+          title: '📥 Confirmar entrada de mercadoria',
+          intro: 'Confira antes de salvar: ' + stockEntryDraft.length + (stockEntryDraft.length === 1 ? ' produto.' : ' produtos.') + '\nDepois de salvo, o estoque já muda na hora.',
+          rows: _rows, confirmLabel: 'Confirmar e salvar a entrada'
+        });
+        if (!_okc) return;
+      }
       window.__seBusy = true;
       const _btn = document.getElementById('se-save');
       if (_btn) { _btn.disabled = true; _btn.textContent = 'Salvando...'; }
@@ -6222,6 +6303,10 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   function ficaTxt(p,q){const fm=famOf(p);
     if(fm&&fm.kid.stock!=null){const T=+((+fm.kid.stock||0)-listed(p)-baseQty(p,q)).toFixed(3);return T<0?'0 (não tinha tudo isso)':famTxt(fm.pai,{...fm.kid,stock:T});}
     const T=+((+p.stock||0)-listed(p)-q).toFixed(3);return T<0?'0 (não tinha tudo isso)':fmtQ(T)+' '+famW(p.unit,T);}
+  function ficaSub(p,sub){const fm=famOf(p);
+    if(fm&&fm.kid.stock!=null){const T=+((+fm.kid.stock||0)-sub).toFixed(3);return T<0?{t:'0 (não tem tudo isso)',neg:true}:{t:famTxt(fm.pai,{...fm.kid,stock:T}),neg:false};}
+    const T=+((+p.stock||0)-sub).toFixed(3);return T<0?{t:'0 (não tem tudo isso)',neg:true}:{t:fmtQ(T)+' '+famW(p.unit,T),neg:false};}
+  const hojeTxt=p=>famOf(p)?estTxt(p):fmtQ(+p.stock||0)+' '+famW(p.unit,+p.stock||0);
   function ficaAt(k){const it=sList[k],p=catalog.find(x=>x.id===it.id);if(!p)return '—';const k0=famKey(p);let sub=0;
     for(let j=0;j<=k;j++){const q=catalog.find(x=>x.id===sList[j].id);if(q&&famKey(q)===k0)sub+=baseQty(q,sList[j].q);}
     const fm=famOf(p);if(fm){const T=+((+fm.kid.stock||0)-sub).toFixed(3);return T<0?'0 (faltou)':famTxt(fm.pai,{...fm.kid,stock:T});}
@@ -6252,9 +6337,12 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       let _how='novo';const sameAll=sList.filter(it=>it.id===p.id),sameMot=sameAll.find(it=>it.mot===mot);
       if(sameAll.length){const cur=sameAll.reduce((a,it)=>a+it.q,0);
         const r=await pdvAskDup({title:'⚠️ Este produto JÁ está na lista de saída',
-          msg:p.name+'\nNa lista já tem -'+fmtQ(cur)+' '+famW(p.unit,cur)+(sameMot?'':' (com outro motivo)')+'.\nAgora você está lançando mais -'+fmtQ(q)+' ('+mot+').\n\nO que você quer fazer?',
-          buttons:sameMot?[{key:'somar',label:'➖ Somar: a saída fica -'+fmtQ(+(sameMot.q+q).toFixed(3))+' ('+mot+')'},{key:'trocar',label:'✏️ Trocar: a saída fica só -'+fmtQ(q)+' ('+mot+')'},{key:'cancel',label:'Cancelar (não lançar agora)'}]
-                         :[{key:'novo',label:'➖ Lançar mesmo assim (motivo: '+mot+')'},{key:'cancel',label:'Cancelar (não lançar agora)'}]});
+          msg:p.name+'\nEstoque hoje: '+hojeTxt(p)+'\nNa lista já tem -'+fmtQ(cur)+' '+famW(p.unit,cur)+(sameMot?'':' (com outro motivo)')+'.\nAgora você está lançando mais -'+fmtQ(q)+' ('+mot+').\n\nO que você quer fazer?',
+          buttons:(()=>{const L=listed(p),mk=(label,key,sub)=>{const f=ficaSub(p,sub);return {key,label,sub:'📦 Estoque fica: '+f.t,subWarn:f.neg};};
+            return sameMot?[mk('➖ Somar: a saída fica -'+fmtQ(+(sameMot.q+q).toFixed(3))+' ('+mot+')','somar',L+baseQty(p,q)),
+                            mk('✏️ Trocar: a saída fica só -'+fmtQ(q)+' ('+mot+')','trocar',L-baseQty(p,sameMot.q)+baseQty(p,q)),
+                            mk('Cancelar (não lançar agora)','cancel',L)]
+                          :[mk('➖ Lançar mesmo assim (motivo: '+mot+')','novo',L+baseQty(p,q)),mk('Cancelar (não lançar agora)','cancel',L)];})()});
         if(!r){$('fsQ').focus();$('fsQ').select();return;}_how=r;}
       if(_how==='trocar'&&sameMot){sameMot.q=q;}
       else{const old=sList.find(it=>it.id===p.id&&it.mot===mot);if(old)old.q=+(old.q+q).toFixed(3);else sList.push({id:p.id,name:p.name,unit:p.unit,q,mot});}
@@ -6262,6 +6350,10 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   };
   async function salvarSaidas(){
     if(busy||!sList.length)return;if(!online())return;
+    {const rows=sList.map((it,k)=>{const cp=catalog.find(x=>x.id===it.id),fk=ficaAt(k);
+        return {text:'-'+fmtQ(it.q)+' '+famW(it.unit,it.q)+' • '+it.name+' · '+it.mot,detail:(cp?'Hoje: '+(famOf(cp)?estTxt(cp):fmtQ(+cp.stock||0)+' '+famW(cp.unit,+cp.stock||0))+'  →  ':'')+'Fica: '+fk,warn:String(fk).indexOf('faltou')>=0};});
+      const okc=await pdvConfirmSave({title:'➖ Confirmar saída de estoque',intro:'Confira antes de salvar: '+sList.length+(sList.length===1?' produto.':' produtos.')+'\nDepois de salvo, o estoque já muda na hora.',rows,confirmLabel:'Confirmar e salvar a saída'});
+      if(!okc)return;}
     busy=true;const b=$('fsS');if(b){b.disabled=true;b.textContent='Salvando...';}
     let ok=0;const feitos=[];
     try{
