@@ -1634,6 +1634,7 @@
             minStock: p.min_stock != null ? parseFloat(p.min_stock) : null,
             parentId: p.parent_product_id || null,
             factor: p.conversion_factor != null ? (parseFloat(p.conversion_factor) || null) : null,
+            pickupPrice: p.pickup_price != null ? (parseFloat(p.pickup_price) || null) : null,
             whQty: (p.wholesale_qty && (!p.wholesale_start || Date.now() >= Date.parse(p.wholesale_start)) && (!p.wholesale_end || Date.now() <= Date.parse(p.wholesale_end))) ? parseInt(p.wholesale_qty, 10) : null,
             whPrice: (p.wholesale_price && (!p.wholesale_start || Date.now() >= Date.parse(p.wholesale_start)) && (!p.wholesale_end || Date.now() <= Date.parse(p.wholesale_end))) ? parseFloat(p.wholesale_price) : null,
             whGroup: String(p.wholesale_group || '').trim(),
@@ -1908,7 +1909,7 @@
                 <div class="text-[10px] font-bold text-slate-500 flex flex-wrap items-center gap-1"><span>${p.plu ? 'PLU ' + escapeHtml(p.plu) + ' · ' : ''}${p.ean ? 'EAN ' + escapeHtml(p.ean) + ' · ' : ''}</span><span class="px-1.5 py-0.5 rounded-md border ${(() => { const fm = famOf(p); const st = fm && fm.kid.stock != null ? fm.kid.stock : p.stock; return st == null ? 'bg-slate-100 text-slate-600 border-slate-200' : (st <= 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'); })()} font-extrabold">Est: ${escapeHtml(estTxt(p, '—'))}</span></div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-xs font-black shrink-0">${brl(unitPrice)}</span>
+            ${(() => { const badges = []; if (p.pickupPrice) { badges.push(`<span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap">🏠 Retirar: ${brl(p.pickupPrice)}</span>`); badges.push(`<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-black whitespace-nowrap">🛵 Entrega: ${brl(unitPrice)}</span>`); } else if (p.whQty && p.whQty >= 2 && p.whPrice > 0) { badges.push(`<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-black whitespace-nowrap">Varejo: ${brl(unitPrice)}</span>`); badges.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black whitespace-nowrap">📦 Atacado ${p.whQty}x: ${brl(p.whPrice)}</span>`); } return badges.length ? `<span class="flex flex-col items-end gap-0.5 shrink-0">${badges.join('')}</span>` : `<span class="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-xs font-black shrink-0">${brl(unitPrice)}</span>`; })()}
           </button>`;
       }).join('') + `<div class="px-3.5 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500 flex items-center justify-between"><span>Use <kbd class="px-1 bg-white border rounded">↑</kbd> <kbd class="px-1 bg-white border rounded">↓</kbd> + <kbd class="px-1 bg-white border rounded">Enter</kbd> para escolher direto</span><span>Ou aperte <strong>Enter</strong> para abrir tudo no F3</span></div>`;
       dd.classList.remove('hidden');
@@ -2128,12 +2129,21 @@
         product_id: prod.id, name: prod.name, qty,
         base_unit: baseUnit, unit_price: baseUnit, subtotal: baseUnit * qty,
         unit_type: prod.unit, whQty: prod.whQty, whPrice: prod.whPrice, whGroup: prod.whGroup,
+        pickupPrice: prod.pickupPrice || null,
         is_diversos: false
       });
       recalcCupomPricing();
       renderCupom();
     }
 
+    let saleType = 'balcao';
+    function setSaleType(t) {
+      saleType = t;
+      document.getElementById('st-balcao')?.classList.toggle('active', t === 'balcao');
+      document.getElementById('st-entrega')?.classList.toggle('active', t === 'entrega');
+      recalcCupomPricing();
+      renderCupom();
+    }
     function recalcCupomPricing() {
       const groupTotals = {};
       cupom.forEach(c => {
@@ -2145,7 +2155,8 @@
       let anyMix = false;
       cupom.forEach(c => {
         if (c.custom_total != null) { c.subtotal = c.custom_total; return; }
-        c.unit_price = c.base_unit;
+        const baseAtiva = (saleType === 'balcao' && c.pickupPrice && c.pickupPrice > 0) ? c.pickupPrice : c.base_unit;
+        c.unit_price = baseAtiva;
         c.is_mix = false;
         if (c.whQty && c.whQty >= 2 && c.whPrice && c.whPrice > 0) {
           const wUnit = c.whPrice / c.whQty;
@@ -2202,6 +2213,14 @@
         const unitHtml = whActive
           ? `<span class="line-through text-[10px] text-slate-400 mr-1">${brl(it.base_unit)}</span><span class="text-emerald-700 font-black">${brl(it.unit_price)}</span>`
           : brl(it.unit_price);
+        let inlinePickupHtml = '';
+        if (it.pickupPrice && it.pickupPrice > 0) {
+          const retAtiva = saleType === 'balcao';
+          inlinePickupHtml = `<span class="inline-flex rounded-lg overflow-hidden border border-slate-300 text-[10px] font-black shrink-0">`
+            + `<button type="button" onclick="setSaleType('balcao')" class="px-2 py-1 cursor-pointer transition ${retAtiva ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">🏠 Retirada ${brl(it.pickupPrice)}</button>`
+            + `<button type="button" onclick="setSaleType('entrega')" class="px-2 py-1 cursor-pointer transition ${!retAtiva ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">🛵 Entrega ${brl(it.base_unit)}</button>`
+            + `</span>`;
+        }
         return `
         <tr class="hover:bg-slate-50">
           <td class="py-2 pr-2 font-bold text-slate-400">${idx + 1}</td>
@@ -2209,6 +2228,7 @@
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="font-extrabold text-slate-800">${escapeHtml(it.name)}</span>
               ${inlineWhHtml}
+              ${inlinePickupHtml}
             </div>
           </td>
           <td class="py-2 px-2 text-center font-black">${fmtQ(it.qty)}</td>
@@ -3135,7 +3155,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const img = document.getElementById('f3-det-img');
       if (p.image) { img.src = p.image; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
       document.getElementById('f3-det-name').textContent = `${p.plu ? `[PLU ${p.plu}] ` : ''}${p.name} — ${brl(p.promoPrice || p.price)}`;
-      document.getElementById('f3-det-desc').textContent = `${p.ean ? `EAN: ${p.ean} • ` : ''}Unidade: ${p.unit}${p.whQty ? ` • Atacado ${p.whQty}x por ${brl(p.whPrice)}` : ''}`;
+      document.getElementById('f3-det-desc').textContent = `${p.ean ? `EAN: ${p.ean} • ` : ''}Unidade: ${p.unit}${p.whQty ? ` • Atacado ${p.whQty}x por ${brl(p.whPrice)}` : ''}${p.pickupPrice ? ` • 🏠 Retirada: ${brl(p.pickupPrice)} / 🛵 Entrega: ${brl(p.promoPrice || p.price)}` : ''}`;
       document.getElementById('f3-det-stock').textContent = `Estoque atual (${currentStore?.name || 'esta loja'}): ${estTxt(p, 'Sem controle numérico')}`;
     }
 
