@@ -381,6 +381,9 @@
           <button type="button" onclick="openSaasSupportWhatsApp()" class="btn-pill-white px-3.5 py-2 text-xs" title="Falar com o Suporte no WhatsApp">
             <span class="text-emerald-600 inline-flex items-center"><svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.003C8.32 2.003 2.04 8.283 2.04 16c0 2.47.65 4.88 1.88 7.01L2 30l7.19-1.88A13.94 13.94 0 0 0 16.04 30C23.76 30 30 23.72 30 16S23.76 2.003 16.04 2.003zm0 25.63c-2.17 0-4.3-.58-6.16-1.69l-.44-.26-4.27 1.12 1.14-4.16-.29-.46a11.58 11.58 0 0 1-1.78-6.18c0-6.4 5.21-11.61 11.62-11.61 6.4 0 11.61 5.21 11.61 11.61 0 6.41-5.21 11.63-11.43 11.63zm6.37-8.71c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9 1.13-1.1 1.36-.2.23-.41.26-.76.09-.35-.17-1.47-.54-2.8-1.73-1.04-.93-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.41.52-.61.17-.2.23-.35.35-.58.12-.23.06-.44-.03-.61-.09-.17-.78-1.88-1.07-2.58-.28-.68-.57-.58-.78-.59h-.67c-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.9 0 1.71 1.25 3.36 1.42 3.59.17.23 2.46 3.76 5.96 5.27.83.36 1.48.57 1.99.73.84.27 1.6.23 2.2.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41z"/></svg></span> Suporte
           </button>
+          <button id="btn-open-tarefas" type="button" onclick="window.tarOpen&&tarOpen()" class="btn-pill-white px-3.5 py-2 text-xs" style="display:none" title="Tarefas da equipe">
+            📋 Tarefas
+          </button>
           <button onclick="openCustomersModal()" class="btn-pill-white px-3.5 py-2 text-xs">
             👥 Clientes (<span id="manager-customers-count">0</span>)
           </button>
@@ -16829,6 +16832,281 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   });
   window.renderCatTree = desenhar;
   setTimeout(desenhar, 600);
+})();
+
+</script>
+<script>
+/* ===== TAREFAS DA LOJA (Gestor cria / PDV marca) ===== */
+(function () {
+  const CTX = 'gestor';
+  if (window.__tarMod) return; window.__tarMod = 1;
+  const $ = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hoje = () => window.__tarHoje || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const addD = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const br = s => s.split('-').reverse().slice(0, 2).join('/');
+  const DOW = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const dow = s => DOW[new Date(s + 'T12:00:00Z').getUTCDay()];
+  const hhmm = iso => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  const dayOf = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+  const toast = m => { try { showToast(m); } catch (e) { alert(m); } };
+  const sid = () => CTX === 'pdv' ? (typeof currentStore !== 'undefined' && currentStore && currentStore.id) : (typeof currentStoreId !== 'undefined' ? currentStoreId : null);
+  const enabled = () => CTX === 'pdv' ? true : (typeof currentStoreModules !== 'undefined' && !!currentStoreModules && currentStoreModules.tasks === true);
+  const syncBtn = () => { if (CTX === 'pdv') return; const b = $('btn-open-tarefas'); if (b) b.style.display = enabled() ? '' : 'none'; };
+  const opName = () => { try { const o = window.__l2op && window.__l2op(); if (o && o.name) return o.name; } catch (e) {} return CTX === 'pdv' ? 'Caixa' : 'Gestor'; };
+  const T = { tasks: [], log: [], stores: [], ver: 'ALL', busy: false, conf: null, nOpen: false };
+
+  async function loadStores() {
+    if (CTX === 'pdv') { const id = sid(); T.stores = id ? [{ id, name: (typeof currentStore !== 'undefined' && currentStore.name) || 'Loja' }] : []; return; }
+    try {
+      const owner = (typeof currentStoreOwnerId !== 'undefined' && currentStoreOwnerId) || (typeof currentUser !== 'undefined' && currentUser && currentUser.id);
+      const { data } = await sb.from('stores').select('id,name').eq('owner_id', owner).order('name');
+      T.stores = (data && data.length) ? data : (sid() ? [{ id: sid(), name: (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.name) || 'Esta loja' }] : []);
+    } catch (e) { T.stores = sid() ? [{ id: sid(), name: 'Esta loja' }] : []; }
+  }
+  async function load() {
+    if (!sb || !sid()) return false;
+    if (!T.stores.length) await loadStores();
+    const ids = T.stores.map(s => s.id); if (!ids.length) return false;
+    const [a, b] = await Promise.all([
+      sb.from('pdv_tasks').select('id,store_id,group_id,title,due_date,repeat_type,active').in('store_id', ids).eq('active', true).order('due_date', { ascending: true }),
+      sb.from('pdv_task_log').select('id,store_id,title,done_by,done_at').in('store_id', ids).order('done_at', { ascending: false }).limit(60)]);
+    if (a.error) { console.warn('tarefas', a.error.message); return false; }
+    T.tasks = (a.data || []).slice().sort((x, y) => String(x.due_date).localeCompare(String(y.due_date)));
+    T.log = b.data || [];
+    return true;
+  }
+  const sName = id => (T.stores.find(s => String(s.id) === String(id)) || {}).name || 'Loja';
+  const pendHere = () => T.tasks.filter(t => String(t.store_id) === String(sid()) && t.due_date <= hoje());
+  const stOf = t => t.due_date < hoje() ? 'late' : (t.due_date === hoje() ? 'today' : 'fut');
+  const repTxt = t => t.repeat_type === 'daily' ? '🔁 todo dia' : (t.repeat_type === 'weekly' ? '🔁 toda ' + dow(t.due_date) : '');
+  function pills(t) {
+    const s = stOf(t), P = (c, x) => `<span style="display:inline-block;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:900;margin-right:4px;${c}">${x}</span>`;
+    return (s === 'late' ? P('background:#e11d48;color:#fff', 'ATRASADA desde ' + br(t.due_date)) : s === 'today' ? P('background:#0d9488;color:#fff', 'HOJE') : P('background:#e2e8f0;color:#475569', dow(t.due_date) + ' ' + br(t.due_date)))
+      + (t.repeat_type !== 'none' ? P('background:#ede9fe;color:#5b21b6', repTxt(t)) : '');
+  }
+
+  async function done(id) {
+    if (T.busy) return; const t = T.tasks.find(x => String(x.id) === String(id)); if (!t) return; T.busy = true;
+    try {
+      const dia = hoje();
+      const r1 = await sb.from('pdv_task_log').insert({ store_id: t.store_id, task_id: t.id, title: t.title, done_by: opName(), done_at: new Date().toISOString() });
+      if (r1.error) throw r1.error;
+      let q;
+      if (t.repeat_type === 'none') q = sb.from('pdv_tasks').update({ active: false }).eq('id', t.id);
+      else { let d = t.due_date; const step = t.repeat_type === 'daily' ? 1 : 7; do { d = addD(d, step); } while (d <= dia); q = sb.from('pdv_tasks').update({ due_date: d }).eq('id', t.id); }
+      const r2 = await q; if (r2.error) throw r2.error;
+      await load();
+    } catch (e) { toast('⚠️ Não consegui salvar a tarefa: ' + (e.message || e)); }
+    T.busy = false; render(); badge();
+  }
+  async function create() {
+    const title = ($('tar-new-t').value || '').trim(); if (!title) { $('tar-new-t').focus(); return; }
+    if (T.busy) return; T.busy = true;
+    try {
+      const loja = $('tar-new-l').value, due = $('tar-new-d').value || hoje(), rep = $('tar-new-r').value;
+      const targets = loja === 'ALL' ? T.stores : T.stores.filter(s => String(s.id) === loja);
+      const gid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
+      const rows = targets.map(s => ({ store_id: s.id, group_id: targets.length > 1 ? gid : null, title, due_date: due, repeat_type: rep, active: true, created_by: opName() }));
+      const r = await sb.from('pdv_tasks').insert(rows); if (r.error) throw r.error;
+      $('tar-new-t').value = ''; await load();
+    } catch (e) { toast('⚠️ Não consegui criar a tarefa: ' + (e.message || e)); }
+    T.busy = false; render(); badge();
+  }
+  async function del(id) {
+    const t = T.tasks.find(x => String(x.id) === String(id)); if (!t) return;
+    const all = t.group_id && T.tasks.filter(x => x.group_id === t.group_id).length > 1;
+    if (!confirm(all ? 'Apagar esta tarefa de TODAS as lojas?' : 'Apagar esta tarefa?')) return;
+    if (T.busy) return; T.busy = true;
+    try { const r = await (all ? sb.from('pdv_tasks').update({ active: false }).eq('group_id', t.group_id) : sb.from('pdv_tasks').update({ active: false }).eq('id', t.id)); if (r.error) throw r.error; await load(); }
+    catch (e) { toast('⚠️ Não consegui apagar: ' + (e.message || e)); }
+    T.busy = false; render(); badge();
+  }
+
+  /* ---------- tela ---------- */
+  const btn = 'border:0;border-radius:10px;padding:10px 14px;font:900 14px system-ui,sans-serif;cursor:pointer';
+  const inp = 'box-sizing:border-box;width:100%;border:2px solid #cbd5e1;border-radius:10px;padding:9px;font:700 14px system-ui,sans-serif;background:#fff;color:#0f172a';
+  function ensureOv() {
+    let ov = $('tar-ov'); if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'tar-ov'; ov.hidden = true;
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,sans-serif;color:#0f172a';
+    ov.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.45)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b id="tar-title" style="font-size:17px"></b><button type="button" id="tar-x" style="border:0;background:#e2e8f0;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer">✕</button></div><div id="tar-body"></div></div>';
+    document.body.appendChild(ov);
+    $('tar-x').onclick = close; ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('[data-tok],[data-tdel],#tar-add'); if (!b) return;
+      if (b.dataset.tok) done(b.dataset.tok); else if (b.dataset.tdel) del(b.dataset.tdel); else if (b.id === 'tar-add') create();
+    });
+    ov.addEventListener('change', e => { if (e.target.id === 'tar-ver') { T.ver = e.target.value; render(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) { e.stopImmediatePropagation(); close(); } }, true);
+    return ov;
+  }
+  const row = (t, who) => `<div style="display:flex;gap:10px;align-items:flex-start;border:2px solid ${stOf(t) === 'late' ? '#fb7185' : '#e2e8f0'};background:${stOf(t) === 'late' ? '#fff1f2' : '#fff'};border-radius:12px;padding:10px;margin-bottom:8px">
+    <button type="button" data-tok="${E(t.id)}" title="Marcar como feito" style="width:36px;height:36px;border-radius:10px;border:2px solid #0d9488;background:#fff;font-size:18px;cursor:pointer;flex:none">☐</button>
+    <div style="flex:1;min-width:0;font-weight:800;font-size:14px">${E(t.title)}${who ? `<div style="font-size:11px;font-weight:700;color:#64748b;margin-top:2px">🏪 ${E(sName(t.store_id))}</div>` : ''}<div style="margin-top:4px">${pills(t)}</div></div>
+    ${CTX === 'gestor' ? `<button type="button" data-tdel="${E(t.id)}" title="Apagar" style="border:0;background:#fee2e2;color:#be123c;border-radius:8px;padding:6px 9px;cursor:pointer;font-weight:900">🗑️</button>` : ''}</div>`;
+  const doneRow = (f, who) => `<div style="border:2px solid #86efac;background:#f0fdf4;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-weight:800;font-size:13px">${E(f.title)}<div style="font-size:11px;font-weight:700;color:#166534;margin-top:2px">✅ ${E(f.done_by || '')}${who ? ' · ' + E(sName(f.store_id)) : ''} · ${dayOf(f.done_at) === hoje() ? 'hoje' : br(dayOf(f.done_at))} às ${hhmm(f.done_at)}</div></div>`;
+  function render() {
+    const ov = $('tar-ov'); if (!ov || ov.hidden) return;
+    if (CTX === 'pdv') {
+      const n = pendHere(), fe = T.log.filter(f => String(f.store_id) === String(sid()) && dayOf(f.done_at) === hoje());
+      $('tar-title').textContent = '📋 Tarefas de ' + sName(sid());
+      $('tar-body').innerHTML = `<div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:10px">Quem está marcando: <b>${E(opName())}</b> · ${n.length ? n.length + ' para fazer' : 'tudo em dia'}</div>`
+        + (n.length ? n.map(t => row(t, false)).join('') : '<div style="text-align:center;color:#94a3b8;font-weight:800;padding:14px">🎉 Nenhuma tarefa pendente hoje.</div>')
+        + (fe.length ? '<div style="font-size:13px;font-weight:900;color:#334155;margin:12px 0 6px">✅ Feitas hoje</div>' + fe.map(f => doneRow(f, false)).join('') : '');
+    } else {
+      const lojas = '<option value="ALL">Todas as lojas</option>' + T.stores.map(s => `<option value="${E(s.id)}"${String(s.id) === String(sid()) ? ' selected' : ''}>${E(s.name)}</option>`).join('');
+      const prev = ($('tar-new-t') || {}).value || '';
+      const lst = T.tasks.filter(t => T.ver === 'ALL' || String(t.store_id) === String(T.ver));
+      const lg = T.log.filter(f => T.ver === 'ALL' || String(f.store_id) === String(T.ver)).slice(0, 25);
+      $('tar-title').textContent = '📋 Tarefas';
+      $('tar-body').innerHTML = `<div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:10px">Anote aqui o que precisa ser feito. Cada tarefa aparece como um post-it na lateral do Gestor até você marcar como feita.</div>
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:12px;margin-bottom:12px">
+        <label style="display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:3px">O que precisa ser feito?</label>
+        <input id="tar-new-t" value="${E(prev)}" placeholder="Ex.: Contar estoque do Salmão e do Golden Cão Frango" style="${inp}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <div style="flex:1;min-width:140px"><label style="display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:3px">Loja</label><select id="tar-new-l" style="${inp}">${lojas}</select></div>
+          <div style="flex:1;min-width:130px"><label style="display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:3px">Dia</label><input id="tar-new-d" type="date" value="${hoje()}" style="${inp}"></div>
+          <div style="flex:1;min-width:130px"><label style="display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:3px">Repete?</label><select id="tar-new-r" style="${inp}"><option value="none">Só uma vez</option><option value="daily">Todo dia</option><option value="weekly">Toda semana</option></select></div>
+        </div>
+        <button type="button" id="tar-add" style="${btn};background:#0d9488;color:#fff;margin-top:10px">➕ Criar tarefa</button>
+      </div>
+      <div style="max-width:240px;margin-bottom:8px"><label style="display:block;font-size:11px;font-weight:900;color:#475569;margin-bottom:3px">Ver loja</label><select id="tar-ver" style="${inp}"><option value="ALL"${T.ver === 'ALL' ? ' selected' : ''}>Todas</option>${T.stores.map(s => `<option value="${E(s.id)}"${String(T.ver) === String(s.id) ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></div>
+      ${lst.length ? lst.map(t => row(t, true)).join('') : '<div style="text-align:center;color:#94a3b8;font-weight:800;padding:12px">Nenhuma tarefa pendente.</div>'}
+      <div style="font-size:13px;font-weight:900;color:#334155;margin:12px 0 6px">✅ Feitas (quem fez e quando)</div>
+      ${lg.length ? lg.map(f => doneRow(f, true)).join('') : '<div style="text-align:center;color:#94a3b8;font-weight:800;padding:10px">Ainda ninguém marcou nada como feito.</div>'}`;
+    }
+  }
+  async function open() { if (!enabled()) return; ensureOv().hidden = false; await load(); render(); badge(); }
+  function close() { const ov = $('tar-ov'); if (ov) ov.hidden = true; }
+
+
+  /* ---------- post-its sempre à vista (coluna na lateral) ---------- */
+  (function css() {
+    if (document.getElementById('tar-css')) return;
+    const s = document.createElement('style'); s.id = 'tar-css';
+    s.textContent = `#tar-ov[hidden]{display:none!important}
+#tar-notes{position:fixed;right:6px;width:156px;z-index:9000;font-family:system-ui,sans-serif;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:none;padding:2px 4px 14px}
+#tar-notes::-webkit-scrollbar{display:none}
+#tar-notes .tn-h{background:#134e4a;color:#fff;border-radius:10px;padding:6px 9px;font-weight:900;font-size:12px;cursor:pointer;margin-bottom:8px;display:flex;justify-content:space-between;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.25);user-select:none}
+#tar-notes .tn-h.late{background:#be123c}
+#tar-notes .tn{background:#f6e7a8;border-radius:3px;padding:6px 8px 9px;margin-bottom:12px;box-shadow:2px 4px 8px rgba(0,0,0,.28);position:relative;color:#3b2f0b}
+#tar-notes .tn.late{background:#fbc4c4;color:#5f0f1d}
+#tar-notes .tn-top{display:flex;align-items:center;gap:7px;font-size:15px;line-height:1;margin-bottom:5px}
+#tar-notes .tn-top .ic{cursor:pointer;font-weight:900;padding:1px 3px;border-radius:5px;color:#14532d}
+#tar-notes .tn-top .ic:hover{background:rgba(0,0,0,.12)}
+#tar-notes .tn-top .x{color:#7f1d1d}
+#tar-notes .tn-top .pin{font-size:15px;margin-left:auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+#tar-notes .tn-date{font-size:9.5px;font-weight:900;text-align:right;line-height:1.1;margin-bottom:2px}
+#tar-notes .tn-txt{font-family:'Segoe Print','Bradley Hand','Comic Sans MS','Comic Neue',cursive;font-size:15px;font-weight:700;line-height:1.2;word-break:break-word}
+#tar-notes .tn-rep{font-size:10px;font-weight:900;margin-top:4px;opacity:.8}
+#tar-notes .tn-q{margin-top:4px;font-size:12px;font-weight:900}
+#tar-notes .tn-q button{border:0;border-radius:7px;padding:4px 9px;font:900 12px system-ui,sans-serif;cursor:pointer;margin-right:4px}`;
+    document.head.appendChild(s);
+  })();
+  const narrow = () => window.innerWidth < 1000;
+  const collapsed = () => narrow() ? !T.nOpen : hide();
+  const hide = () => { try { return localStorage.getItem('tar_notes_hide') === '1'; } catch (e) { return false; } };
+  const setHide = v => { try { localStorage.setItem('tar_notes_hide', v ? '1' : '0'); } catch (e) {} };
+  const rot = id => { let x = 0; String(id).split('').forEach(c => x = (x * 31 + c.charCodeAt(0)) % 97); return ((x % 5) - 2) * 0.7; };
+  function ctxVisible() {
+    if (CTX === 'pdv') {
+      const g = $('pdv-gate'), pin = $('l2pin');
+      if (g && g.offsetParent !== null && getComputedStyle(g).display !== 'none') return false;
+      if (pin && !pin.hidden && pin.offsetParent !== null) return false;
+      return !!sid();
+    }
+    const m = $('manager-view'); return !!(m && !m.classList.contains('hidden') && sid() && enabled());
+  }
+  function placeNotes(n) {
+    if (narrow()) { n.style.top = 'auto'; n.style.bottom = '12px'; n.style.maxHeight = 'calc(100vh - 90px)'; return; }
+    const tb = $('manager-global-topbar'); const r = tb && tb.offsetParent !== null ? tb.getBoundingClientRect() : null;
+    n.style.bottom = 'auto'; n.style.maxHeight = ''; n.style.top = Math.max(8, (r ? r.bottom : 0) + 8) + 'px';
+  }
+  let lastVis = null;
+  function renderNotes() {
+    let n = $('tar-notes');
+    if (!n) {
+      n = document.createElement('div'); n.id = 'tar-notes'; document.body.appendChild(n);
+      n.addEventListener('click', e => {
+        const t = e.target.closest('[data-nok],[data-nyes],[data-nno],[data-ndel],.tn-h,[data-nopen]'); if (!t) return;
+        if (t.dataset.nok) { T.conf = t.dataset.nok; renderNotes(); }
+        else if (t.dataset.nyes) { T.conf = null; done(t.dataset.nyes); }
+        else if (t.dataset.nno) { T.conf = null; renderNotes(); }
+        else if (t.dataset.ndel) del(t.dataset.ndel);
+        else if (t.dataset.nopen) open();
+        else if (t.classList.contains('tn-h')) { if (narrow()) T.nOpen = !T.nOpen; else setHide(!hide()); renderNotes(); }
+      });
+    }
+    const vis = ctxVisible(); lastVis = vis;
+    const sy = n.scrollTop;
+    n.style.display = vis ? '' : 'none';
+    const pad = vis && !narrow() && !hide() ? '170px' : '';
+    if (document.body.style.paddingRight !== pad) document.body.style.paddingRight = pad;
+    if (!vis) return;
+    placeNotes(n);
+    const list = pendHere(), late = list.some(t => t.due_date < hoje());
+    const head = `<div class="tn-h${late ? ' late' : ''}"><span>📌 Tarefas${list.length ? ' (' + list.length + ')' : ''}</span><span>${collapsed() ? '▸' : '▾'}</span></div>`;
+    if (collapsed()) { n.innerHTML = head; return; }
+    const addBtn = CTX === 'gestor' ? '<div class="tn-h" style="background:#0d9488" data-nopen="1"><span>➕ Nova / histórico</span></div>' : '<div class="tn-h" style="background:#475569" data-nopen="1"><span>📋 Feitas hoje</span></div>';
+    n.innerHTML = head + (list.length ? list.map(t => {
+      const lt = t.due_date < hoje(), q = String(T.conf) === String(t.id);
+      return `<div class="tn${lt ? ' late' : ''}" style="transform:rotate(${rot(t.id)}deg)">
+        <div class="tn-top">${q ? '' : `<span class="ic" data-nok="${E(t.id)}" title="Marcar como feita">✓</span>${CTX === 'gestor' ? `<span class="ic x" data-ndel="${E(t.id)}" title="Apagar tarefa">✕</span>` : ''}`}<span class="pin">📌</span></div>
+        <div class="tn-date">${lt ? 'ATRASADA desde ' + br(t.due_date) : 'HOJE'}</div>
+        <div class="tn-txt">${E(t.title)}</div>
+        ${t.repeat_type !== 'none' ? `<div class="tn-rep">${repTxt(t)}</div>` : ''}
+        ${q ? `<div class="tn-q">Feita por ${E(opName())}?<div style="margin-top:4px"><button type="button" data-nyes="${E(t.id)}" style="background:#16a34a;color:#fff">Sim</button><button type="button" data-nno="1" style="background:#e5e7eb;color:#111">Não</button></div></div>` : ''}
+      </div>`;
+    }).join('') : '<div style="text-align:center;font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:8px;padding:6px">🎉 Tudo em dia</div>') + addBtn;
+    n.scrollTop = sy;
+  }
+
+  /* ---------- botão com contador ---------- */
+  function badge() {
+    const n = CTX === 'pdv' ? pendHere().length : T.tasks.filter(t => String(t.store_id) === String(sid()) && t.due_date <= hoje()).length;
+    const late = T.tasks.some(t => String(t.store_id) === String(sid()) && t.due_date < hoje());
+    try { renderNotes(); } catch (e) { console.warn('post-its', e); }
+    const b = $(CTX === 'pdv' ? 'tar-btn-pdv' : 'btn-open-tarefas'); if (!b) return;
+    const lab = '📋 Tarefas' + (n ? ' (' + n + ')' : '');
+    if (CTX === 'pdv') { b.textContent = lab; b.style.cssText = 'border:0;border-radius:999px;padding:4px 12px;font:800 12px system-ui,sans-serif;cursor:pointer;margin-left:6px;' + (late ? 'background:#e11d48;color:#fff' : (n ? 'background:#fbbf24;color:#451a03' : 'background:#fff;color:#0f172a')); }
+    else { b.innerHTML = '📋 Tarefas' + (n ? ' <span style="background:' + (late ? '#e11d48' : '#fbbf24') + ';color:' + (late ? '#fff' : '#451a03') + ';border-radius:999px;padding:0 7px;font-size:10px;font-weight:900">' + n + '</span>' : ''); }
+  }
+  function mountPdvBtn() {
+    if ($('tar-btn-pdv')) return true;
+    const L = document.querySelector('#manager-global-topbar > div'); if (!L || !L.children[0]) return false;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'tar-btn-pdv'; b.textContent = '📋 Tarefas';
+    b.onclick = open; L.children[0].appendChild(b); return true;
+  }
+  let autoDone = false, ready = false, tries = 0;
+  function autoCheck() {
+    if (CTX !== 'pdv' || autoDone) return;
+    const ativo = window.__l2active && window.__l2active(), op = window.__l2op && window.__l2op();
+    const pronto = !!$('l2-opbox') && (!ativo || op);
+    const livre = !(typeof cupom !== 'undefined' && cupom && cupom.length) && !window.__pdvDupOpen;
+    if (!pronto || !livre) return;
+    autoDone = true;
+    const k = 'tar_auto_' + sid() + '_' + hoje() + '_' + opName();
+    let ja = false; try { ja = !!sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) {}
+    if (!ja && pendHere().length) open();
+  }
+  async function boot() {
+    tries++;
+    try {
+      if (!ready) {
+        if (CTX === 'pdv') { if (!mountPdvBtn() || !sid()) return; } else if (!sid() || !$('btn-open-tarefas') || !enabled()) return;
+        if (await load()) { ready = true; syncBtn(); badge(); }
+      }
+    } catch (e) { console.warn('tarefas', e); }
+    if (ready || tries > (CTX === 'pdv' ? 150 : 1800)) clearInterval(bt);
+  }
+  setInterval(() => { try { syncBtn(); if (!ready) return; const v = ctxVisible(); if (v !== lastVis) renderNotes(); else if (v) { const n = $('tar-notes'); if (n) placeNotes(n); } } catch (e) {} }, 1500);
+  const bt = setInterval(boot, 2000); setTimeout(boot, 800);
+  setInterval(async () => { if (document.hidden || !ready) return; try { if (await load()) { badge(); const a = document.activeElement, ov = $('tar-ov'); if (!(ov && a && ov.contains(a) && /INPUT|SELECT/.test(a.tagName))) render(); } } catch (e) {} }, 60000);
+  window.addEventListener('resize', () => { try { if (ready) renderNotes(); } catch (e) {} });
+  window.tarOpen = open; window.tarClose = close;
+  window.tarSetHoje = d => { window.__tarHoje = d; render(); badge(); };
+  window.tarHoje = hoje; window.tarReload = async () => { await load(); render(); badge(); };
 })();
 
 </script>
