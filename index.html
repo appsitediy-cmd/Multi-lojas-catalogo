@@ -15361,23 +15361,29 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 
   // ---------- cálculo ----------
   function soldOf(s, pid) { return (S.sold[s] && S.sold[s][pid]) || 0; }
+  function roundHalf(x) { return Math.floor(x + 0.5 - 1e-9); }
+  function fracTxt(x) { return (Math.round(x * 100) / 100).toString().replace('.', ','); }
   function eqInfo(row, s) {
     var d = row.st[s]; if (!d) return null;
     var raw = soldOf(s, d.pid);
-    if (!d.kids.length) return { raw: raw, base: raw, detail: null };
+    if (!d.kids.length) return { raw: raw, tot: raw, base: raw, detail: null };
     var tot = raw, kidTxt = [];
     d.kids.forEach(function (k) {
       var ks = soldOf(s, k.pid);
       if (ks > 0) { tot += ks / k.factor; kidTxt.push(fmt(ks) + ' do granel ÷ ' + fmt(k.factor)); }
     });
-    var eq = Math.ceil(tot - 1e-9);
-    return { raw: raw, base: eq, equiv: eq, detail: kidTxt.length ? (fmt(raw) + ' un. + ' + kidTxt.join(' + ') + ' = ' + tot.toFixed(2).replace('.', ',') + ' → considera ' + eq + ' pacote(s)') : null };
+    var eq = roundHalf(tot);
+    return { raw: raw, tot: tot, base: eq, equiv: eq, detail: kidTxt.length ? (fmt(raw) + ' un. + ' + kidTxt.join(' + ') + ' = ' + fracTxt(tot) + ' → pede ' + eq + ' (só sobe para o próximo inteiro se passar da metade)') : null };
   }
-  function comReforco(base) { return Math.ceil(base * (1 + reforco() / 100) - 1e-9); }
+  function comReforco(e) {
+    var f = 1 + reforco() / 100;
+    return roundHalf((e.tot != null ? e.tot : e.base) * f);
+  }
   function autoQty(row, s) {
     var d = row.st[s]; if (!d) return 0;
     var e = eqInfo(row, s);
-    var com = comReforco(e.base);
+    var com = comReforco(e);
+    if (com === 0 && e.tot > 0 && (d.stock || 0) <= 0) com = 1;
     if (S.mode === 'vendido') return com;
     var alvo = Math.max(com, d.min || 0);
     return Math.max(0, Math.ceil(alvo - (d.stock || 0) - 1e-9));
@@ -15446,7 +15452,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
         var d = row.st[s];
         if (!d) return '<td colspan="4" class="rp-na">— não cadastrado nesta loja</td>';
         var e = eqInfo(row, s);
-        var vtxt = e.detail ? fmt(e.raw) + '<span class="rp-badge" title="' + esc(e.detail) + '">📦 equiv. ' + e.equiv + '</span>' : fmt(e.raw);
+        var vtxt = e.detail ? fmt(e.raw) + '<span class="rp-badge" title="' + esc(e.detail) + '">' + '📦 ' + fracTxt(e.tot) + ' saco' + '</span>' : fmt(e.raw);
         return '<td class="rp-est"><b>' + fmt(d.stock) + '</b></td>' +
           '<td class="rp-vend">' + vtxt + '</td>' +
           '<td class="rp-in"><input class="rp-m ' + (d.min == null ? 'rp-empty' : '') + '" type="text" inputmode="decimal" data-col="min:' + esc(s) + '" data-r="' + row.id + '" data-s="' + esc(s) + '" value="' + (d.min == null ? '' : fmt(d.min)) + '" placeholder="—" onfocus="this.select()"></td>' +
@@ -15492,7 +15498,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
       ? '🔁 <b>Repor apenas o que vendeu:</b> pede o mesmo tanto que saiu no período, sem olhar o que sobrou.'
       : '🧮 <b>Completar estoque descontando estoque na loja:</b> calcula quanto você precisa ter e desconta o que já tem. Se sobrou bastante, pede pouco ou nada.';
     if (!row) { el.innerHTML = head; return; }
-    var d = row.st[sid], e = eqInfo(row, sid), r2 = reforco(), com = comReforco(e.base);
+    var d = row.st[sid], e = eqInfo(row, sid), r2 = reforco(), com = comReforco(e);
     var ex = ' Exemplo (' + esc(row.name) + ', ' + esc(storeName(sid)) + '): vendeu <b>' + fmt(e.base) + '</b>' + (r2 ? ' + reforçar estoque em ' + fmt(r2) + '% = <b>' + com + '</b>' : '') + ' · tem <b>' + fmt(d.stock) + '</b> no estoque';
     el.innerHTML = head + ex + ' → pede <b>' + autoQty(row, sid) + '</b>' + (S.mode === 'completar' && d.min ? ' (mínimo ' + fmt(d.min) + ' incluído)' : '') + '.';
   }
