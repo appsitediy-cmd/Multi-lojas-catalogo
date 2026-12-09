@@ -16851,7 +16851,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   const dayOf = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
   const toast = m => { try { showToast(m); } catch (e) { alert(m); } };
   const sid = () => CTX === 'pdv' ? (typeof currentStore !== 'undefined' && currentStore && currentStore.id) : (typeof currentStoreId !== 'undefined' ? currentStoreId : null);
-  const enabled = () => CTX === 'pdv' ? true : (typeof currentStoreModules !== 'undefined' && !!currentStoreModules && currentStoreModules.tasks === true);
+  const enabled = () => CTX === 'pdv' ? true : (typeof currentStoreModules !== 'undefined' && !!currentStoreModules && currentStoreModules.tasks !== false);
   const syncBtn = () => { if (CTX === 'pdv') return; const b = $('btn-open-tarefas'); if (b) b.style.display = enabled() ? '' : 'none'; };
   const opName = () => { try { const o = window.__l2op && window.__l2op(); if (o && o.name) return o.name; } catch (e) {} return CTX === 'pdv' ? 'Caixa' : 'Gestor'; };
   const T = { tasks: [], log: [], stores: [], ver: 'ALL', busy: false, conf: null, nOpen: false };
