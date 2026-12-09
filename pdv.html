@@ -4031,6 +4031,18 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const t = +((+p.stock || 0) + add).toFixed(3); return `${fmtQ(t)} ${famW(p.unit, t)}`;
     }
 
+    function seHoje(i) {
+      const it = stockEntryDraft[i], p = catalog.find(x => x.id === it.product_id); if (!p) return null;
+      const fm = famOf(p);
+      const key = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f ? 'f' + f.kid.id : 'p' + x.product_id; };
+      const k0 = key(it);
+      const conv = x => { const q = catalog.find(y => y.id === x.product_id), f = q && famOf(q); return f && f.kid !== q ? x.qty * f.kid.factor : x.qty; };
+      let add = 0; for (let j = 0; j <= i; j++) if (key(stockEntryDraft[j]) === k0) add += conv(stockEntryDraft[j]);
+      const base = fm ? (+fm.kid.stock || 0) : (+p.stock || 0);
+      const txt = fm ? famTxt(fm.pai, fm.kid) : `${fmtQ(+p.stock || 0)} ${famW(p.unit, +p.stock || 0)}`;
+      return { txt, alerta: base > 0 && add >= base * 0.8 };
+    }
+
     function sePick(i) {
       const p = seList[i]; if (!p) return;
       seChosen = p.id; renderStockEntryOptions();
@@ -4063,16 +4075,85 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       return _addStockEntryItem();
     }
 
-    function _addStockEntryItem() {
+    // AVISO DE PRODUTO REPETIDO (entrada e saída): pergunta antes de somar na lista.
+    window.pdvAskDup = function (o) {
+      return new Promise((resolve) => {
+        if (window.__pdvDupOpen) { resolve(null); return; }
+        window.__pdvDupOpen = true;
+        const ov = document.createElement('div');
+        ov.id = 'pdv-dup-ov';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px';
+        const box = document.createElement('div');
+        box.setAttribute('role', 'dialog');
+        box.style.cssText = 'background:#fff;border-radius:18px;max-width:460px;width:100%;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:system-ui,sans-serif;color:#0f172a';
+        const t = document.createElement('div');
+        t.style.cssText = 'font-weight:900;font-size:16px;color:#b45309;margin-bottom:8px';
+        t.textContent = o.title;
+        const m = document.createElement('div');
+        m.style.cssText = 'font-weight:700;font-size:14px;white-space:pre-line;margin-bottom:12px;line-height:1.35';
+        m.textContent = o.msg;
+        box.appendChild(t); box.appendChild(m);
+        const btns = [];
+        let done = false;
+        const finish = (k) => {
+          if (done) return; done = true;
+          document.removeEventListener('keydown', onKey, true);
+          ov.remove(); window.__pdvDupOpen = false; resolve(k === 'cancel' ? null : k);
+        };
+        (o.buttons || []).forEach((b) => {
+          const el = document.createElement('button');
+          el.type = 'button'; el.textContent = b.label;
+          const cancel = b.key === 'cancel';
+          el.style.cssText = 'display:block;width:100%;text-align:left;margin-top:8px;padding:11px 12px;border-radius:12px;font:800 14px system-ui,sans-serif;cursor:pointer;border:2px solid ' + (cancel ? '#cbd5e1' : '#10b981') + ';background:' + (cancel ? '#f1f5f9' : '#ecfdf5') + ';color:' + (cancel ? '#334155' : '#065f46');
+          el.onclick = () => finish(b.key);
+          box.appendChild(el); btns.push(el);
+        });
+        ov.appendChild(box); document.body.appendChild(ov);
+        function onKey(e) {
+          e.stopImmediatePropagation();
+          if (e.key === 'Escape') { e.preventDefault(); finish('cancel'); return; }
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const i = btns.indexOf(document.activeElement);
+            const nx = e.shiftKey ? (i <= 0 ? btns.length - 1 : i - 1) : (i + 1) % btns.length;
+            btns[nx].focus();
+          }
+        }
+        document.addEventListener('keydown', onKey, true);
+        const cb = btns.find((_, i) => (o.buttons[i] || {}).key === 'cancel') || btns[0];
+        if (cb) cb.focus();
+      });
+    };
+
+    async function _addStockEntryItem() {
       const prodId = Number(document.getElementById('se-prod')?.value || 0);
       const p = catalog.find(x => x.id === prodId);
       const qty = parseBrNumber(document.getElementById('se-qty')?.value);
       const cost = stockEntryAllowCost ? parseBrNumber(document.getElementById('se-cost')?.value) : 0;
       if (!p) { showToast('⚠️ Escolha o produto na lista (↑ ↓ e Enter, ou clique).'); document.getElementById('se-search')?.focus(); return; }
       if (qty <= 0) { showToast('⚠️ Informe uma quantidade válida.'); return; }
-      const _old = stockEntryDraft.find(x => x.product_id === p.id && !x.cost && !(cost > 0));
-      if (_old) _old.qty = +(_old.qty + qty).toFixed(3);
-      else stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
+      const _same = stockEntryDraft.find(x => x.product_id === p.id);
+      let _how = 'novo';
+      if (_same) {
+        const _tot = +(_same.qty + qty).toFixed(3);
+        const _r = await pdvAskDup({
+          title: '⚠️ Este produto JÁ está na lista da entrada',
+          msg: p.name + '\nNa lista já tem +' + fmtQ(_same.qty) + ' ' + famW(p.unit, _same.qty) + '.\nAgora você está lançando mais +' + fmtQ(qty) + '.\n\nO que você quer fazer?',
+          buttons: [
+            { key: 'somar', label: '➕ Somar: a entrada fica +' + fmtQ(_tot) + ' ' + famW(p.unit, _tot) },
+            { key: 'trocar', label: '✏️ Trocar: a entrada fica só +' + fmtQ(qty) + ' ' + famW(p.unit, qty) },
+            { key: 'cancel', label: 'Cancelar (não lançar agora)' }
+          ]
+        });
+        if (!_r) { setTimeout(() => { const q = document.getElementById('se-qty'); if (q) { q.focus(); q.select(); } }, 20); return; }
+        _how = _r;
+      }
+      if (_how === 'trocar') { _same.qty = qty; if (cost > 0) _same.cost = cost; }
+      else {
+        const _old = stockEntryDraft.find(x => x.product_id === p.id && !x.cost && !(cost > 0));
+        if (_old) _old.qty = +(_old.qty + qty).toFixed(3);
+        else stockEntryDraft.push({ product_id: p.id, name: p.name, unit: p.unit, qty, cost: cost > 0 ? cost : null });
+      }
       document.getElementById('se-qty').value = '1';
       document.getElementById('se-cost').value = '';
       seChosen = null; seIdx = 0; document.getElementById('se-search').value = '';
@@ -4087,14 +4168,15 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const b = document.getElementById('se-save');
       if (b && !b.disabled) b.textContent = `📥 Salvar entrada de tudo (${stockEntryDraft.length} ${stockEntryDraft.length === 1 ? 'item' : 'itens'})`;
       el.innerHTML = stockEntryDraft.length ? stockEntryDraft.map((it, i) => `
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        ${(() => { const _h = seHoje(i); const _al = !!(_h && _h.alerta); return `<div class="${_al ? 'bg-rose-50 border-2 border-rose-400' : 'bg-emerald-50 border border-emerald-200'} rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
             <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${escapeHtml(famW(it.unit, it.qty))} • ${escapeHtml(it.name)}<span class="text-emerald-700">${escapeHtml(famEntradaTxt(it))}</span></div>
+            ${_al ? `<div class="text-[11px] font-black text-rose-700">⚠️ Confira: hoje já tem ${escapeHtml(_h.txt)} e esta entrada é do tamanho disso. Não é lançamento repetido?</div>` : ''}
             ${it.cost ? `<div class="text-[10px] font-bold text-emerald-800">🔒 Novo Custo: ${brl(it.cost)}</div>` : ''}
           </div>
-          <span class="ml-auto text-right text-[11px] font-black text-emerald-800" style="white-space:nowrap" title="Estoque depois desta entrada">Fica: ${escapeHtml(seFica(i))}</span>
+          <span class="ml-auto text-right text-[11px] font-black ${_al ? 'text-rose-700' : 'text-emerald-800'}" style="white-space:nowrap" title="Estoque antes e depois desta entrada">${_h ? 'Hoje: ' + escapeHtml(_h.txt) + '<br>' : ''}Fica: ${escapeHtml(seFica(i))}</span>
           <button onclick="stockEntryDraft.splice(${i},1); renderStockEntryDraft();" class="text-rose-600 font-black cursor-pointer">✕</button>
-        </div>`).join('') : '<div class="text-center py-4 text-slate-400 font-bold">Adicione acima os produtos que chegaram na nota.</div>';
+        </div>`; })()}`).join('') : '<div class="text-center py-4 text-slate-400 font-bold">Adicione acima os produtos que chegaram na nota.</div>';
     }
 
     async function confirmStockEntryBatch() {
@@ -6167,7 +6249,15 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     $('fsQ').oninput=upd;upd();{const i=$('fsQ');if(i){i.focus();i.select();}}
     $('fsAdd').onclick=async()=>{let q=upd();if(!(q>0)){toast('⚠️ Digite quanto saiu.');return;}{const g=await qtyGuard($('fsQ').value,q,p.unit,p.stock>0?+p.stock:null);if(g==null){$('fsQ').focus();$('fsQ').select();return;}if(g!==q){q=g;$('fsQ').value=String(g).replace('.',',');upd();}}
       const mot=$('fsM').value;lastMot=mot;
-      const old=sList.find(it=>it.id===p.id&&it.mot===mot);if(old)old.q=+(old.q+q).toFixed(3);else sList.push({id:p.id,name:p.name,unit:p.unit,q,mot});
+      let _how='novo';const sameAll=sList.filter(it=>it.id===p.id),sameMot=sameAll.find(it=>it.mot===mot);
+      if(sameAll.length){const cur=sameAll.reduce((a,it)=>a+it.q,0);
+        const r=await pdvAskDup({title:'⚠️ Este produto JÁ está na lista de saída',
+          msg:p.name+'\nNa lista já tem -'+fmtQ(cur)+' '+famW(p.unit,cur)+(sameMot?'':' (com outro motivo)')+'.\nAgora você está lançando mais -'+fmtQ(q)+' ('+mot+').\n\nO que você quer fazer?',
+          buttons:sameMot?[{key:'somar',label:'➖ Somar: a saída fica -'+fmtQ(+(sameMot.q+q).toFixed(3))+' ('+mot+')'},{key:'trocar',label:'✏️ Trocar: a saída fica só -'+fmtQ(q)+' ('+mot+')'},{key:'cancel',label:'Cancelar (não lançar agora)'}]
+                         :[{key:'novo',label:'➖ Lançar mesmo assim (motivo: '+mot+')'},{key:'cancel',label:'Cancelar (não lançar agora)'}]});
+        if(!r){$('fsQ').focus();$('fsQ').select();return;}_how=r;}
+      if(_how==='trocar'&&sameMot){sameMot.q=q;}
+      else{const old=sList.find(it=>it.id===p.id&&it.mot===mot);if(old)old.q=+(old.q+q).toFixed(3);else sList.push({id:p.id,name:p.name,unit:p.unit,q,mot});}
       $('fsbox').innerHTML='';$('fsq').value='';drawList();setTimeout(()=>$('fsq').focus(),20);};
   };
   async function salvarSaidas(){
