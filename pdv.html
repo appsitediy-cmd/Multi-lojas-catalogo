@@ -4138,15 +4138,109 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     // INSTALAÇÃO TRADICIONAL NO WINDOWS (BAIXA INSTALADOR EM DOWNLOADS -> 2 CLIQUES -> ÍCONE NA ÁREA DE TRABALHO)
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       let _pdvSwReloaded = false;
+      const _pdvHadSw = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (_pdvSwReloaded) return;
         _pdvSwReloaded = true;
-        window.location.reload();
+        if (_pdvHadSw && window.pdvRequestUpdate) window.pdvRequestUpdate();
+        else window.location.reload();
       });
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => { reg.update().catch(() => {}); })
         .catch(() => {});
     }
+    // ATUALIZAÇÃO AUTOMÁTICA: de tempos em tempos confere se saiu versão nova do PDV.
+    // Só recarrega sozinho quando o caixa está parado (sem venda, sem janela aberta, sem digitar).
+    // Se estiver ocupado, mostra um aviso e atualiza assim que terminar.
+    (function pdvAutoUpdate() {
+      const cfg = Object.assign({ checkMs: 5 * 60 * 1000, idleMs: 45 * 1000, retryMs: 15 * 1000, guardMs: 10 * 60 * 1000 }, window.__pdvUpdCfg || {});
+      let baseHash = null, pending = false, reloading = false, lastAct = Date.now(), bar = null;
+      ['keydown', 'pointerdown', 'input', 'wheel'].forEach((ev) => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+
+      function hashText(t) {
+        let h = 2166136261;
+        for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0).toString(16) + ':' + t.length;
+      }
+      async function probe() {
+        if (typeof window.__pdvVersionProbe === 'function') return await window.__pdvVersionProbe();
+        const r = await fetch(location.pathname, { cache: 'no-store' });
+        if (!r.ok) throw new Error('http ' + r.status);
+        return hashText(await r.text());
+      }
+      function saleInProgress() {
+        try { return typeof cupom !== 'undefined' && cupom.length > 0; } catch (e) { return true; }
+      }
+      // janela aberta de verdade (pagamento, F3, relatório, troca, equipe...). A tela de senha/login NÃO conta: ali não há nada a perder.
+      function windowOpen() {
+        const shown = (sel) => { const e = document.querySelector(sel); return !!(e && !e.hidden && !e.classList.contains('hidden')); };
+        if ([...document.querySelectorAll('[id^="modal-"].fixed')].some((e) => !e.classList.contains('hidden'))) return true;
+        return shown('#tx-ov') || shown('#tx-pass') || shown('#l2ov') || shown('#pv-theme');
+      }
+      function isIdle() {
+        try {
+          if (saleInProgress()) return false;
+          if (windowOpen()) return false;
+          if (window.__seBusy || window.__trBusy) return false;
+          if (typeof deliveryActionBusy !== 'undefined' && deliveryActionBusy) return false;
+          if (navigator.onLine === false) return false;
+          const a = document.activeElement;
+          if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && String(a.value || '').trim() !== '') return false;
+          return (Date.now() - lastAct) >= cfg.idleMs;
+        } catch (e) { return false; }
+      }
+      function recentlyUpdated() {
+        try { const t = parseInt(sessionStorage.getItem('pdv_auto_upd_ts') || '0', 10); return t && (Date.now() - t) < cfg.guardMs; } catch (e) { return false; }
+      }
+      function showBar(html, withButton) {
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'pdv-update-bar';
+          bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100000;background:#0f172a;color:#fff;font:700 13px system-ui,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;max-width:94vw;pointer-events:none';
+          document.body.appendChild(bar);
+        }
+        bar.innerHTML = '<span></span>';
+        bar.firstChild.textContent = html;
+        if (withButton) {
+          const b = document.createElement('button');
+          b.textContent = 'Atualizar agora';
+          b.style.cssText = 'background:#10b981;color:#fff;border:0;border-radius:10px;padding:6px 10px;font:800 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;pointer-events:auto';
+          b.onclick = () => {
+            if (saleInProgress() && !confirm('Tem uma venda em andamento. Se atualizar agora, os itens do carrinho serão perdidos. Atualizar mesmo assim?')) return;
+            reloadNow(true);
+          };
+          bar.appendChild(b);
+        }
+      }
+      function hideBar() { if (bar) { bar.remove(); bar = null; } }
+      function reloadNow(manual) {
+        if (reloading) return;
+        reloading = true;
+        if (!manual) { try { sessionStorage.setItem('pdv_auto_upd_ts', String(Date.now())); } catch (e) {} }
+        showBar('🔄 Atualizando para a versão mais nova…', false);
+        setTimeout(() => { if (typeof window.__pdvReloadHook === 'function') window.__pdvReloadHook(); else location.reload(); }, 1200);
+      }
+      function tick() {
+        if (!pending || reloading) return;
+        if (isIdle() && !recentlyUpdated()) { reloadNow(false); return; }
+        showBar('📥 Versão nova do PDV disponível. Atualiza sozinho quando você terminar a venda.', true);
+      }
+      async function check() {
+        try {
+          const h = await probe();
+          if (baseHash === null) baseHash = h;
+          else if (h !== baseHash) pending = true;
+        } catch (e) { /* sem internet ou site fora do ar: tenta de novo depois */ }
+        tick();
+      }
+      window.pdvRequestUpdate = () => { pending = true; tick(); };
+      setInterval(check, cfg.checkMs);
+      setInterval(tick, cfg.retryMs);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      window.addEventListener('online', check);
+      setTimeout(check, 3000);
+    })();
+
     if (window.matchMedia('(display-mode: standalone)').matches) {
       document.getElementById('btn-install-pdv-pc')?.classList.add('hidden');
     }
