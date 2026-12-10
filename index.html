@@ -102,10 +102,24 @@
     }
   </style>
   <script>
+    // [loja-lembrada] Qual loja abrir quando o endereço vem SEM ?loja=...
+    // Aparelho de trabalho (app instalado, ou com login de dono/equipe) volta para a ÚLTIMA loja usada nele.
+    // Visitante comum continua caindo na loja padrão (recanto), como sempre.
+    window.__lojaDoEndereco = function() {
+      try {
+        var q = new URLSearchParams(window.location.search).get('loja');
+        if (q) { try { localStorage.setItem('ml_last_slug', String(q).toLowerCase().replace(/[^a-z0-9-_]/g, '')); } catch (e) {} return q; }
+        var last = localStorage.getItem('ml_last_slug') || '';
+        if (!last) return '';
+        var instalado = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        var comLogin = false;
+        for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i) || ''; if (/^sb-.*-auth-token$/.test(k)) { comLogin = true; break; } }
+        return (instalado || comLogin) ? last : '';
+      } catch (e) { return ''; }
+    };
     (function() {
       try {
-        var params = new URLSearchParams(window.location.search);
-        var slug = (params.get('loja') || 'recanto').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'recanto';
+        var slug = (window.__lojaDoEndereco() || 'recanto').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'recanto';
         var cachedRaw = localStorage.getItem('catalogo_brand_cache_' + slug);
         if (cachedRaw) {
           var c = JSON.parse(cachedRaw);
@@ -2328,7 +2342,7 @@
     const NEUTRAL_LOGO_IMG = DEFAULT_PRODUCT_IMG;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const storeSlug = (urlParams.get('loja') || 'recanto').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'recanto';
+    const storeSlug = ((window.__lojaDoEndereco && window.__lojaDoEndereco()) || urlParams.get('loja') || 'recanto').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'recanto';
     const isRecantoStore = (storeSlug === 'recanto');
     const getDefaultStoreLogo = () => isRecantoStore ? DEFAULT_LOGO_IMG : NEUTRAL_LOGO_IMG;
     const getDefaultStoreName = () => isRecantoStore ? "Recanto Petshop" : "Catálogo Online";

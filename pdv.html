@@ -1186,7 +1186,7 @@
       const asked = prompt('Informe o identificador da sua loja (ex: recanto):', '');
       storeSlug = String(asked || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
     }
-    if (storeSlug) { try { localStorage.setItem('pdv_last_slug', storeSlug); } catch (e) {} }
+    if (storeSlug) { try { localStorage.setItem('pdv_last_slug', storeSlug); localStorage.setItem('ml_last_slug', storeSlug); } catch (e) {} }
 
     let currentUser = null;
     let currentStore = null;
