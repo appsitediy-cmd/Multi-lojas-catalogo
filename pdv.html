@@ -1307,19 +1307,12 @@
       if (fm && fm.kid && fm.pai && fm.kid.factor > 0) {
         const isPai = prod.id === fm.pai.id;
         const kidDelta = isPai ? +(d * fm.kid.factor).toFixed(3) : +d.toFixed(3);
+        // O banco (pdv_adjust_stock) já entende famílias: mexe no granel e acerta os sacos sozinho.
+        // Por isso é UMA chamada só. (Antes eram duas, e o estoque entrava/saía em dobro.)
         const rKid = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.kid.id, p_delta: kidDelta });
-        if (rKid && rKid.error) { console.warn('[Estoque família kid]', rKid.error); return rKid; }
+        if (rKid && rKid.error) { console.warn('[Estoque família]', rKid.error); return rKid; }
         if (fm.kid.stock != null) fm.kid.stock = Math.max(0, +(Number(fm.kid.stock) + kidDelta).toFixed(3));
-        const newClosed = fm.kid.stock != null ? Math.floor(fm.kid.stock / fm.kid.factor + 1e-9) : null;
-        if (newClosed != null) {
-          const paiCur = fm.pai.stock != null ? Number(fm.pai.stock) : 0;
-          const paiDelta = +(newClosed - paiCur).toFixed(3);
-          if (paiDelta !== 0) {
-            const rPai = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.pai.id, p_delta: paiDelta });
-            if (rPai && rPai.error) { console.warn('[Estoque família pai]', rPai.error); return rPai; }
-            fm.pai.stock = newClosed;
-          }
-        }
+        if (fm.kid.stock != null) fm.pai.stock = Math.floor(fm.kid.stock / fm.kid.factor + 1e-9);
         await pdvSyncAutoPause(fm.kid);
         await pdvSyncAutoPause(fm.pai);
         return { error: null };
