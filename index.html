@@ -16898,6 +16898,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   }
   async function load() {
     if (!sb || !sid()) return false;
+    if (CTX !== 'pdv' && !(typeof currentUser !== 'undefined' && currentUser && currentUser.id)) return false;
     if (!T.stores.length) await loadStores();
     const ids = T.stores.map(s => s.id); if (!ids.length) return false;
     const [a, b] = await Promise.all([
@@ -17134,7 +17135,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   }
   setInterval(() => { try { syncBtn(); if (!ready) return; const v = ctxVisible(); if (v !== lastVis) renderNotes(); else if (v) { const n = $('tar-notes'); if (n) placeNotes(n); } } catch (e) {} }, 1500);
   const bt = setInterval(boot, 2000); setTimeout(boot, 800);
-  setInterval(async () => { if (document.hidden || !ready) return; try { if (await load()) { badge(); const a = document.activeElement, ov = $('tar-ov'); if (!(ov && a && ov.contains(a) && /INPUT|SELECT/.test(a.tagName))) render(); } } catch (e) {} }, 60000);
+  setInterval(async () => { if (document.hidden || !ready) return; if (CTX !== 'pdv' && !ctxVisible()) return; try { if (await load()) { badge(); const a = document.activeElement, ov = $('tar-ov'); if (!(ov && a && ov.contains(a) && /INPUT|SELECT/.test(a.tagName))) render(); } } catch (e) {} }, 60000);
   window.addEventListener('resize', () => { try { if (ready) renderNotes(); } catch (e) {} });
   window.tarOpen = open; window.tarClose = close;
   window.tarSetHoje = d => { window.__tarHoje = d; render(); badge(); };
