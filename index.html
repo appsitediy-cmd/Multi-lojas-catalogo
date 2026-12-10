@@ -8069,15 +8069,28 @@
         : '';
       openConfirmModal(`Tem certeza que deseja EXCLUIR ${toDelete.length} produto(s) selecionado(s)? Essa ação não pode ser desfeita.${warnMsg}`, async () => {
         showToast(`⏳ Excluindo ${toDelete.length} produto(s)...`);
-        const { error } = await sb.from('products').delete().in('id', toDelete);
+        // exclui em lotes de 100: um pedido só com milhares de códigos é grande demais e o servidor recusa
+        const feitos = new Set();
+        let error = null;
+        for (let i = 0; i < toDelete.length; i += 100) {
+          const lote = toDelete.slice(i, i + 100);
+          const r = await sb.from('products').delete().in('id', lote);
+          if (r.error) { error = r.error; break; }
+          lote.forEach(id => feitos.add(id));
+          if (toDelete.length > 300 && (i / 100) % 5 === 4) showToast(`⏳ Excluindo... ${feitos.size} de ${toDelete.length}`);
+        }
+        if (feitos.size > 0) {
+          products = products.filter(p => !feitos.has(p.id));
+          filterProducts();
+          renderManagerProducts();
+        }
         if (error) {
           const msg = /foreign key|violat/i.test(error.message || '')
             ? 'um ou mais produtos têm vínculo (ex.: histórico de venda/troca no caixa) e não puderam ser excluídos.'
             : (error.message || 'erro desconhecido.');
-          showToast("⚠️ Não foi possível excluir: " + msg);
+          showToast((feitos.size ? `⚠️ Excluí ${feitos.size} de ${toDelete.length}, mas parou: ` : "⚠️ Não foi possível excluir: ") + msg);
           return;
         }
-        products = products.filter(p => !toDelete.includes(p.id));
         clearManagerSelection();
         filterProducts();
         renderManagerProducts();
