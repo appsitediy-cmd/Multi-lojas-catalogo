@@ -13401,7 +13401,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
   if (window.__custoFilho) return; window.__custoFilho = true;
   const R = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const C = { parent:null, oldCost:0, newCost:0, kids:[], sel:{}, done:false, busy:false };
+  const C = { parent:null, oldCost:0, newCost:0, kids:[], sel:{}, done:false, busy:false, manual:false };
 
   function costOf(id){ return (productCostsMap[String(id)] || {}); }
   function isPeso(p){ return ['KG','G','L','ML','M'].includes(String(p.unitType || p.unit_type || 'UN').toUpperCase()); }
@@ -13435,7 +13435,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
     const body = document.getElementById('cf-body'), foot = document.getElementById('cf-foot');
     if (!C.done) {
       document.getElementById('cf-title').textContent = 'Atualizar o custo dos produtos ligados?';
-      document.getElementById('cf-sub').innerHTML = `Você mudou o custo de <b>${esc(C.parent.name)}</b> de <b>${R(C.oldCost)}</b> para <b>${R(C.newCost)}</b>.`;
+      document.getElementById('cf-sub').innerHTML = `Você mudou o custo de <b>${esc(C.parent.name)}</b> de <b>${R(C.oldCost)}</b> para <b>${R(C.newCost)}</b>.` + (C.manual ? '<br>O custo do granel não bate com o do saco (parece que você colocou à mão), então <b>não mudei sozinho</b>. Marque se quiser atualizar.' : '');
       body.innerHTML = C.kids.map(k => {
         const nc = newCostOf(k), oc = costOf(k.id).costPrice || 0;
         if (nc == null) return `<div class="cf-kid off"><div class="cf-top"><input type="checkbox" disabled><div><div class="cf-name">${esc(k.name)}</div>
@@ -13503,10 +13503,28 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
     C.sel[c.dataset.cf] = c.checked; render();
   });
 
-  function abrir(parent, oldCost, newCost, kids){
-    Object.assign(C, { parent, oldCost, newCost, kids, sel:{}, done:false, busy:false });
-    kids.forEach(k => { if (Number(k.conversionFactor) > 0) C.sel[k.id] = true; });
+  function abrir(parent, oldCost, newCost, kids, semMarcar){
+    Object.assign(C, { parent, oldCost, newCost, kids, sel:{}, done:false, busy:false, manual:!!semMarcar });
+    kids.forEach(k => { if (Number(k.conversionFactor) > 0 && !semMarcar) C.sel[k.id] = true; });
     render();
+  }
+
+  // Custo automático: o custo do granel = custo do saco ÷ quanto tem no saco.
+  // Só mexe sozinho se o granel estava "casado" com o saco antigo (ou sem custo). Se foi posto à mão, pergunta.
+  async function autoAplicar(parent, oldCost, newCost, kids){
+    Object.assign(C, { parent, oldCost, newCost, kids, sel:{}, done:false, busy:false, manual:false });
+    kids.forEach(k => { C.sel[k.id] = true; });
+    const rows = kids.map(k => { const c = costOf(k.id); return {
+      product_id: k.id, store_id: currentStoreId, cost_price: newCostOf(k),
+      tax_pct: c.taxPct != null ? c.taxPct : 0, card_fee_pct: c.cardFeePct != null ? c.cardFeePct : 0,
+      supplier: c.supplier || '', updated_at: new Date().toISOString() }; });
+    const antes = {}; kids.forEach(k => { antes[k.id] = costOf(k.id).costPrice || 0; });
+    const { error } = await sb.from('product_costs').upsert(rows, { onConflict: 'product_id' });
+    if (error) throw error;
+    rows.forEach(r => { const c = costOf(r.product_id);
+      productCostsMap[String(r.product_id)] = { costPrice: r.cost_price, taxPct: r.tax_pct, cardFeePct: r.card_fee_pct, supplier: c.supplier || '' }; });
+    C.done = true;
+    return rows;
   }
   window.__custoFilhoAbrir = abrir;
 
@@ -13522,7 +13540,30 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
         if (depois > 0 && Math.abs(depois - antes) >= 0.005) {
           const kids = products.filter(p => p.parentProductId == id && p.id != id);
           const parent = products.find(p => p.id === id);
-          if (kids.length && parent) abrir(parent, antes, depois, kids);
+          if (kids.length && parent) {
+            const auto = [], perguntar = [];
+            kids.forEach(k => {
+              const f = Number(k.conversionFactor) || 0, oc = costOf(k.id).costPrice || 0;
+              if (f > 0 && (!(oc > 0) || (antes > 0 && Math.abs(antes / f - oc) <= 0.02))) auto.push(k); else perguntar.push(k);
+            });
+            let feitos = [];
+            if (auto.length) {
+              try {
+                await autoAplicar(parent, antes, depois, auto);
+                feitos = auto.slice();
+                const resumo = auto.map(k => esc(k.name) + ' ' + R(newCostOf(k)) + ' ' + each(k)).join(' · ');
+                try { showToast('✅ Custo calculado sozinho: ' + auto.map(k => k.name + ' ' + R(newCostOf(k)) + ' ' + each(k)).join(' · ')); } catch (_) {}
+              } catch (e2) {
+                console.error('[CustoFilho auto]', e2);
+                perguntar.push(...auto);
+              }
+            }
+            if (perguntar.length) abrir(parent, antes, depois, perguntar, true);
+            else if (feitos.length) {
+              const baixos = feitos.filter(k => { const m = margem(k, costOf(k.id).costPrice || 0); return !m || m.pct < 15; });
+              if (baixos.length) { Object.assign(C, { parent, oldCost: antes, newCost: depois, kids: feitos, sel: {}, done: true, busy: false }); feitos.forEach(k => { C.sel[k.id] = true; }); render(); }
+            }
+          }
         }
       } catch (e) { console.error('[CustoFilho]', e); }
       return res;
@@ -13661,6 +13702,75 @@ window.forgotPassword = async function(){
   setInterval(check, cfg.checkMs);
   setInterval(tick, cfg.retryMs);
   setTimeout(check, 3000);
+})();
+</script>
+
+<!-- unidade-granel-v1: ao ligar um granel a um saco/caixa, confere a unidade (kg, litro, metro) -->
+<style>
+#ug-modal{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#ug-modal.hidden{display:none}
+#ug-box{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#ug-box h3{font-size:16px;font-weight:800;color:#0F172A;margin:0 0 6px}
+#ug-box p{font-size:13px;color:#475569;margin:0 0 6px;line-height:1.45}
+.ug-b{display:block;width:100%;text-align:left;border:1px solid #CBD5E1;background:#fff;border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:700;font-size:13px;color:#0F172A;cursor:pointer}
+.ug-b.sug{border-color:#1E293B;background:#F1F5F9}
+.ug-b.fim{border-style:dashed;color:#64748B;font-weight:600}
+</style>
+<div id="ug-modal" class="hidden" role="dialog" aria-modal="true"><div id="ug-box"></div></div>
+<script>
+(function(){
+  if (window.__unidadeGranel) return; window.__unidadeGranel = true;
+  const PKG = { PCT:1, SC:1, CX:2, FD:2, DP:2 };
+  const NOME = { PCT:'saco', SC:'saco', CX:'caixa', FD:'fardo', DP:'display' };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const num = v => String(v).replace('.', ',');
+  // unidade do filho "de embalagem" igual ou maior que a do pai = quase certo que está errada
+  function suspeita(u, pu){ u = String(u || '').toUpperCase(); pu = String(pu || '').toUpperCase(); return !!(PKG[u] && PKG[pu] && PKG[u] >= PKG[pu]); }
+  function sugestao(pai){
+    const t = ((pai && pai.name) || '') + ' ' + ((pai && pai.weight) || '');
+    if (!/kg/i.test(t) && /\d\s*(l|lt|litros?)\b/i.test(t)) return 'L';
+    if (!/kg/i.test(t) && /\d\s*(m|mt|metros?)\b/i.test(t)) return 'M';
+    return 'KG';
+  }
+  function perguntar(nome, pai, fator, atual, sug){
+    return new Promise(res => {
+      const box = document.getElementById('ug-box'), m = document.getElementById('ug-modal');
+      const op = [['KG','⚖️ Quilo (kg)'], ['L','🧴 Litro'], ['M','📏 Metro'], ['UN','🔢 Unidade']];
+      const un = { KG:'kg', L:'litros', M:'metros', UN:'unidades' };
+      box.innerHTML = `<h3>Em que este produto é vendido solto?</h3>
+        <p><b>${esc(nome)}</b> sai de <b>${esc(pai.name)}</b> (cabem ${num(fator)} dentro).</p>
+        <p>Hoje a unidade dele está como <b>${esc(NOME[atual] || atual)}</b>. Assim o PDV escreveria, por exemplo, "30 ${esc(NOME[atual] || atual)}s" onde deveria ser "30 ${un[sug]}".</p>` +
+        op.map(o => `<button type="button" class="ug-b${o[0] === sug ? ' sug' : ''}" data-ug="${o[0]}">${o[1]}${o[0] === sug ? ' · sugerido' : ''}</button>`).join('') +
+        `<button type="button" class="ug-b fim" data-ug="">Deixar como está</button>`;
+      m.classList.remove('hidden');
+      const fim = v => { m.classList.add('hidden'); m.removeEventListener('click', on); res(v); };
+      const on = e => { const b = e.target.closest('[data-ug]'); if (b) fim(b.dataset.ug); };
+      m.addEventListener('click', on);
+    });
+  }
+  async function checar(prefix){
+    const g = id => document.getElementById(id);
+    const paiId = g(prefix + '-parent-id')?.value, f = parseFloat(g(prefix + '-conv-factor')?.value);
+    const sel = g(prefix + '-unit-type');
+    if (!paiId || !(f > 0) || !sel) return;
+    const pai = (typeof products !== 'undefined' ? products : []).find(p => String(p.id) === String(paiId));
+    if (!pai) return;
+    const pu = String(pai.unitType || pai.unit_type || 'UN').toUpperCase();
+    if (!suspeita(sel.value, pu)) return;
+    const nome = (g(prefix === 'new' ? 'new-name' : 'edit-product-name')?.value || 'Este produto').trim();
+    const r = await perguntar(nome, pai, f, String(sel.value).toUpperCase(), sugestao(pai));
+    if (r) { sel.value = r; try { onProdUnitChange(prefix); } catch (_) {} }
+  }
+  function ligar(){
+    [['saveEditedProduct','edit'], ['addProduct','new']].forEach(([fn, prefix]) => {
+      const orig = window[fn];
+      if (typeof orig !== 'function' || orig.__ug) return;
+      const novo = async function(){ try { await checar(prefix); } catch (e) { console.error('[UnidadeGranel]', e); } return orig.apply(this, arguments); };
+      novo.__ug = true; window[fn] = novo;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+  setTimeout(ligar, 1800); setTimeout(ligar, 4000);
 })();
 </script>
 
