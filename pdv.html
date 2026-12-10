@@ -1463,7 +1463,22 @@
       }
     }
 
-    window.addEventListener('online', () => { updateOnlineStatusUI(); syncOfflineQueue(false); });
+    // Se o caixa abriu SEM internet, os botões de cima e os dados online ficaram sem montar.
+    // Quando a internet volta (e o caixa está parado), refaz a abertura normal, sem perder nada.
+    let _pdvRecovering = false, _pdvRecoverTries = 0;
+    async function pdvRecoverFromOffline() {
+      if (!window.__pdvBootedOffline || _pdvRecovering || !navigator.onLine || _pdvRecoverTries >= 6) return;
+      try {
+        if (typeof cupom !== 'undefined' && cupom.length > 0) return;
+        if ([...document.querySelectorAll('[id^="modal-"].fixed')].some((e) => !e.classList.contains('hidden'))) return;
+      } catch (e) { return; }
+      _pdvRecovering = true; _pdvRecoverTries++;
+      try { await bootPdv(true); if (!window.__pdvBootedOffline) showToast('🟢 Internet de volta — tudo sincronizado.'); }
+      catch (e) { console.warn('Retomada online falhou:', e); }
+      finally { _pdvRecovering = false; }
+    }
+    setInterval(pdvRecoverFromOffline, 15000);
+    window.addEventListener('online', () => { updateOnlineStatusUI(); syncOfflineQueue(false); setTimeout(pdvRecoverFromOffline, 1500); });
     window.addEventListener('offline', () => { updateOnlineStatusUI(); showToast('🟠 Sem internet — vendas continuam salvando na fila local!'); });
 
     function getOfflineQueue() {
@@ -1475,7 +1490,7 @@
     }
 
     // AUTH & BOOT
-    async function bootPdv() {
+    async function bootPdv(isRetry) {
       if (!navigator.onLine) {
         try {
           const cached = JSON.parse(localStorage.getItem(STORE_AUTH_CACHE_KEY) || 'null');
@@ -1490,6 +1505,7 @@
             try { catalog = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || '[]'); } catch (e) {}
             document.getElementById('footer-products-count').textContent = `${catalog.length} produtos (cache offline)`;
             updateOnlineStatusUI();
+            window.__pdvBootedOffline = true;
             showToast('🟠 PDV aberto em modo Offline usando cache local!');
             document.getElementById('main-barcode-input').focus();
             return;
@@ -1540,6 +1556,7 @@
       try { localStorage.setItem(STORE_AUTH_CACHE_KEY, JSON.stringify({ store: st, email: currentUser.email, ts: Date.now() })); } catch (e) {}
 
       // Liberado!
+      window.__pdvBootedOffline = false;
       document.getElementById('pdv-gate').classList.add('hidden');
       document.title = `PDV — ${st.name || storeSlug}`;
       document.getElementById('top-store-name').textContent = st.name || storeSlug;
@@ -1550,8 +1567,9 @@
       await syncOfflineQueue(false);
       updateOnlineStatusUI();
       initPdvGlobalTopbar();
-      const openTab = urlParams.get('open');
-      if (openTab === 'repo') { openRepoModal(); }
+      const openTab = isRetry ? null : urlParams.get('open');
+      if (isRetry) { /* internet voltou: só monta o que faltava, sem mexer na tela */ }
+      else if (openTab === 'repo') { openRepoModal(); }
       else if (openTab === 'entry') { openStockEntryModal(true); }
       else if (openTab === 'motoboy') { openMotoboyModal(); }
       else { document.getElementById('main-barcode-input').focus(); }
