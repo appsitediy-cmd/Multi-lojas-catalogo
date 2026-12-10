@@ -2928,6 +2928,7 @@
 
         if (!prodErr && Array.isArray(prodList)) {
           products = mapDbProducts(prodList);
+          window.__prodFull = !!currentUser; // false = lista pública (só produtos ativos); o login precisa recarregar a completa
           saveStoreLocalCache(store, products);
         } else {
           // [fix-toast] só usa a cópia salva quando a nuvem falhou de verdade
@@ -4172,6 +4173,14 @@
       try { localStorage.setItem(getIgnoreDeviceKey(), '1'); } catch(e) {}
       setTimeout(gMobileNotice, 800);
       if (!currentUser) return;
+      // [fix-login-lista] a página abriu sem login: a lista veio só com os produtos ATIVOS (visão da vitrine).
+      // Ao entrar no Gestor, recarrega a lista COMPLETA; senão a importação não enxerga os pausados e cadastra de novo (duplica).
+      if (window.__prodFull === false && currentStoreId && sb) {
+        try {
+          const { data: fullList } = await fetchAllRows(() => sb.from('products').select('*').eq('store_id', currentStoreId).order('created_at', { ascending: false }).order('id', { ascending: false }));
+          if (Array.isArray(fullList) && fullList.length) { products = mapDbProducts(fullList); window.__prodFull = true; }
+        } catch (e) { console.warn('[Gestor] não consegui recarregar a lista completa', e); }
+      }
       // Garante que a loja e os produtos já existam carregados antes de entrar no Gestor (evita corrida no login rápido)
       if (!currentStoreId && sb) {
         const { data: existingSt } = await sb.from('stores').select('id,slug,owner_id,name,subtitle,address,whatsapp,pix_key,logo_url,logo_zoom,primary_color,accent_color,categories,subcategories,brands,weights,active,created_at,opening_hours,delivery_info,header_styles,flash_sale,plan,modules,plan_expires_at,auto_pause_zero_stock').eq('slug', storeSlug).maybeSingle();
