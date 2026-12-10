@@ -1235,7 +1235,7 @@
     }
     const PV_STOPW = new Set(['de','da','do','das','dos','para','pra','com','e','a','o','racao','racoes']);
     function fmtQ(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : (v ?? ''); }
-    const FAM_W = { PCT: ['saco', 'sacos'], CX: ['caixa', 'caixas'], FD: ['fardo', 'fardos'], DP: ['display', 'displays'], UN: ['un', 'un'], KG: ['kg', 'kg'], G: ['g', 'g'], L: ['L', 'L'], ML: ['ml', 'ml'], M: ['m', 'm'], PC: ['peça', 'peças'], PAR: ['par', 'pares'] };
+    const FAM_W = { PCT: ['saco', 'sacos'], SC: ['saco', 'sacos'], CX: ['caixa', 'caixas'], FD: ['fardo', 'fardos'], DP: ['display', 'displays'], UN: ['un', 'un'], KG: ['kg', 'kg'], G: ['g', 'g'], L: ['L', 'L'], ML: ['ml', 'ml'], M: ['m', 'm'], PC: ['peça', 'peças'], PAR: ['par', 'pares'] };
     function famW(u, n) { const w = FAM_W[String(u || '').toUpperCase()] || [String(u || '').toLowerCase(), String(u || '').toLowerCase()]; return Math.abs(Number(n)) === 1 ? w[0] : w[1]; }
     function famKid(p) { return p ? catalog.find(k => k.parentId === p.id && k.factor > 0) : null; }
     function famPai(p) { return p && p.parentId && p.factor > 0 ? catalog.find(x => x.id === p.parentId) : null; }
