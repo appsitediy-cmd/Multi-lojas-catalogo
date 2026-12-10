@@ -1921,6 +1921,8 @@
           <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Sua senha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-slate-400">
         </div>
         <button id="login-submit-btn" type="submit" class="w-full bg-brand-primary hover:opacity-90 text-white font-bold py-2.5 rounded-xl text-xs shadow transition">Entrar no Painel Gestor</button>
+        <button id="login-forgot-btn" type="button" onclick="forgotPassword()" class="w-full text-[11px] font-bold text-slate-500 hover:text-slate-800 underline pt-1">Esqueci minha senha</button>
+        <p id="login-forgot-msg" class="text-[11px] font-bold text-emerald-700 leading-snug hidden"></p>
       </form>
     </div>
   </div>
@@ -13493,6 +13495,42 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
   setTimeout(ligar, 1500);
 })();
+</script>
+
+<!-- esqueci-senha-v2: "Esqueci minha senha" na entrada do Gestor (o e-mail leva para a tela senha.html) -->
+<script>
+window.forgotPassword = async function(){
+  const $ = id => document.getElementById(id);
+  const msg = $('login-forgot-msg'), btn = $('login-forgot-btn'), emailEl = $('login-email');
+  const email = (emailEl && emailEl.value || '').trim();
+  msg.classList.add('hidden');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast('⚠️ Escreva seu e-mail no campo acima e toque em "Esqueci minha senha" de novo.');
+    if (emailEl) emailEl.focus();
+    return;
+  }
+  if (typeof sb === 'undefined' || !sb) return;
+  const antes = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  let erro = null;
+  try {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: base + 'senha.html?loja=' + encodeURIComponent(storeSlug) });
+    erro = r && r.error;
+  } catch (e) { erro = e; }
+  btn.disabled = false; btn.textContent = antes;
+  msg.classList.remove('hidden');
+  if (erro) {
+    console.warn('[Esqueci senha]', erro);
+    msg.className = 'text-[11px] font-bold text-red-600 leading-snug';
+    msg.textContent = (erro.status === 429 || /rate|limit/i.test(erro.message || ''))
+      ? '⏳ Muitos pedidos seguidos. Espere alguns minutos e tente de novo.'
+      : '❌ Não consegui enviar agora. Tente de novo em alguns minutos.';
+    return;
+  }
+  msg.className = 'text-[11px] font-bold text-emerald-700 leading-snug';
+  msg.textContent = '✅ Se este e-mail tiver cadastro, enviamos um link para criar a senha nova. Veja também o spam.';
+};
 </script>
 
 <!-- preco-custo-v1: Marca/Peso antes do preço; Preço + Custo + Markup + Margem sempre visíveis -->
