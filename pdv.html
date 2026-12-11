@@ -6470,5 +6470,208 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   setInterval(function () { try { pdvPromoRefresh(); } catch (e) {} }, 30000);
 })();
 </script>
+<style id="sess-style">
+#sess-bar{display:none;background:#b91c1c;color:#fff;padding:8px 12px;font-weight:800;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:40}
+#sess-bar.on{display:flex}
+#sess-bar button{border:0;border-radius:10px;padding:6px 12px;font-weight:800;cursor:pointer;background:#fff;color:#b91c1c;font-size:12px}
+#sess-ov{display:none;position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.66);align-items:center;justify-content:center;padding:14px}
+#sess-ov.on{display:flex}
+#sess-ov .sbox{background:#fff;color:#0f172a;border-radius:18px;max-width:400px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);max-height:calc(100vh - 28px);overflow:auto}
+#sess-ov h2{margin:0 0 6px;font-size:18px;font-weight:900}
+#sess-ov p{margin:0 0 10px;color:#475569;font-size:13.5px;line-height:1.4}
+#sess-ov .keep{background:#d1fae5;color:#065f46;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px;margin-bottom:10px}
+#sess-ov label{display:block;font-size:12px;font-weight:800;color:#475569;margin:8px 0 3px}
+#sess-ov input{width:100%;padding:11px;border:2px solid #cbd5e1;border-radius:10px;font:700 15px system-ui;color:#0f172a;background:#fff;user-select:text}
+#sess-ov input[readonly]{background:#f1f5f9}
+#sess-ov .pwrap{position:relative}
+#sess-ov .pwrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-weight:800;color:#0e7490;cursor:pointer;font-size:12px}
+#sess-ov .serr{display:none;margin-top:8px;background:#fee2e2;color:#991b1b;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}
+#sess-ov .serr.on{display:block}
+#sess-ov .sok{display:none;margin-top:8px;background:#d1fae5;color:#065f46;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}
+#sess-ov .sok.on{display:block}
+#sess-ov .srow{display:flex;gap:8px;margin-top:12px}
+#sess-ov .srow button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:900;cursor:pointer;font-size:14px}
+#sess-ov .sgo{background:#0e7490;color:#fff}
+#sess-ov .sgo:disabled{opacity:.6;cursor:wait}
+#sess-ov .slater{background:#e2e8f0;color:#0f172a}
+#sess-ov .slnk{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:800;color:#0e7490;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+</style>
+<div id="sess-ov" role="dialog" aria-modal="true" aria-labelledby="sess-t">
+  <div class="sbox">
+    <h2 id="sess-t">🔐 Sua sessão caiu: entre de novo</h2>
+    <p>O caixa perdeu o login. Isso acontece de vez em quando e não é culpa sua.</p>
+    <div class="keep" id="sess-keep">✅ Suas vendas estão guardadas neste computador. Nada se perde.</div>
+    <label for="sess-em">E-mail da loja</label>
+    <input type="email" id="sess-em" readonly autocomplete="username">
+    <label for="sess-pw">Senha</label>
+    <div class="pwrap"><input type="password" id="sess-pw" placeholder="Digite a senha" autocomplete="current-password"><button type="button" id="sess-eye">mostrar</button></div>
+    <div class="serr" id="sess-err" role="alert"></div>
+    <div class="sok" id="sess-ok"></div>
+    <div class="srow"><button type="button" class="slater" id="sess-later">Continuar vendendo e entrar depois</button><button type="button" class="sgo" id="sess-go">Entrar</button></div>
+    <button type="button" class="slnk" id="sess-forgot">Esqueci minha senha</button>
+  </div>
+</div>
+<script>
+/* sessao-caiu-v1: avisa quando o login do caixa cai, pede a senha por cima da tela e envia as vendas guardadas sozinho */
+(function () {
+  const $ = id => document.getElementById(id);
+  const ASK_AGAIN_MS = 5 * 60 * 1000;
+  let lost = false, later = false, busy = false, checking = false, loggingOut = false, nextAsk = 0, tick = 0, wired = false, chkT = null;
+  const pend = () => { try { return getOfflineQueue().length; } catch (e) { return 0; } };
+  const area = () => { const g = $('pdv-gate'); return !!g && g.classList.contains('hidden') && !window.__pdvBootedOffline; };
+  const isAuthErr = e => !!e && (e.name === 'AuthSessionMissingError' || e.status === 401 || e.status === 403 || /session_not_found|refresh_token|bad_jwt|jwt|user_not_found/i.test(String(e.code || '') + ' ' + String(e.message || '')));
+
+  const bar = document.createElement('div');
+  bar.id = 'sess-bar';
+  bar.innerHTML = '<span id="sess-bar-t"></span><button type="button" id="sess-bar-go">Entrar agora</button>';
+  document.body.insertBefore(bar, document.body.firstChild);
+
+  function pendTxt() { const n = pend(); return n + (n === 1 ? ' venda guardada' : ' vendas guardadas'); }
+  function draw() {
+    const n = pend();
+    $('sess-ov').classList.toggle('on', lost && !later);
+    bar.classList.toggle('on', lost && later);
+    $('sess-bar-t').textContent = '🔴 Sem login: as vendas estão ficando guardadas neste computador' + (n ? ' (' + pendTxt() + ').' : '.');
+    $('sess-keep').textContent = n ? '✅ ' + pendTxt() + ' neste computador. Nada se perde.' : '✅ Suas vendas estão guardadas neste computador. Nada se perde.';
+    try { updateOnlineStatusUI(); } catch (e) {}
+  }
+  function msgErr(t) { const e = $('sess-err'); $('sess-ok').classList.remove('on'); e.textContent = t; e.classList.add('on'); }
+  function msgOk(t) { const e = $('sess-ok'); $('sess-err').classList.remove('on'); e.textContent = t; e.classList.add('on'); }
+  function clearMsg() { $('sess-err').classList.remove('on'); $('sess-ok').classList.remove('on'); }
+
+  function setLost() {
+    if (lost || loggingOut || !area()) return;
+    lost = true; later = false; nextAsk = 0; clearMsg();
+    try { $('sess-em').value = (currentUser && currentUser.email) || ''; } catch (e) {}
+    $('sess-pw').value = '';
+    draw();
+    setTimeout(() => { try { $('sess-pw').focus(); } catch (e) {} }, 60);
+  }
+  function openAgain() { later = false; clearMsg(); nextAsk = 0; draw(); setTimeout(() => { try { $('sess-pw').focus(); } catch (e) {} }, 60); }
+  function enterLater() {
+    later = true; nextAsk = Date.now() + ASK_AGAIN_MS; draw();
+    try { showToast('Tudo bem. As vendas ficam guardadas até você entrar.'); } catch (e) {}
+    try { $('main-barcode-input').focus(); } catch (e) {}
+  }
+
+  async function check(forceServer) {
+    if (checking || lost || loggingOut || !sb || !area() || !navigator.onLine) return;
+    checking = true;
+    try {
+      const s = await sb.auth.getSession();
+      if (!s || !s.data || !s.data.session) { setLost(); return; }
+      if (forceServer) {
+        const u = await sb.auth.getUser();
+        if (u && u.error && isAuthErr(u.error)) { setLost(); return; }
+        if (u && u.data && !u.data.user && !u.error) { setLost(); return; }
+      }
+    } catch (e) { if (isAuthErr(e)) setLost(); }
+    finally { checking = false; }
+  }
+
+  async function enter() {
+    if (busy) return;
+    const pw = $('sess-pw').value;
+    clearMsg();
+    if (!pw) { msgErr('Digite a senha para entrar.'); $('sess-pw').focus(); return; }
+    if (!navigator.onLine) { msgErr('Sem internet agora. As vendas continuam guardadas. Tente de novo quando a internet voltar.'); return; }
+    busy = true; $('sess-go').disabled = true; $('sess-go').textContent = 'Entrando...';
+    try {
+      const r = await sb.auth.signInWithPassword({ email: $('sess-em').value, password: pw });
+      if (r.error || !r.data || !r.data.user) {
+        const m = String((r.error && r.error.message) || '');
+        if (/invalid login|invalid credentials/i.test(m)) msgErr('Senha incorreta. Confira e tente de novo. Suas vendas continuam guardadas.');
+        else if (r.error && (r.error.status === 429 || /rate|many|limit/i.test(m))) msgErr('Muitas tentativas seguidas. Espere um pouco e tente de novo. Suas vendas continuam guardadas.');
+        else msgErr('Não consegui entrar agora. Tente de novo em instantes. Suas vendas continuam guardadas.');
+        $('sess-pw').select();
+        return;
+      }
+      if (currentUser && currentUser.id && r.data.user.id !== currentUser.id) {
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+        msgErr('Esta não é a conta desta loja. Entre com o e-mail mostrado acima.');
+        return;
+      }
+      currentUser = r.data.user;
+      $('sess-pw').value = '';
+      lost = false; later = false;
+      const antes = pend();
+      draw();
+      try { await syncOfflineQueue(false); } catch (e) { console.warn('[sessao] sync', e); }
+      try { await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]); } catch (e) { console.warn('[sessao] recarga', e); }
+      const sobrou = pend();
+      draw();
+      try {
+        if (sobrou > 0) showToast('⚠️ Entrou, mas ' + sobrou + (sobrou === 1 ? ' venda ainda não subiu' : ' vendas ainda não subiram') + '. O caixa tenta de novo sozinho.');
+        else if (antes > 0) showToast('✅ ' + antes + (antes === 1 ? ' venda enviada' : ' vendas enviadas') + '. Está tudo sincronizado.');
+        else showToast('✅ Login refeito. Tudo certo.');
+      } catch (e) {}
+      try { $('main-barcode-input').focus(); } catch (e) {}
+    } catch (e) {
+      msgErr('Não consegui entrar agora. Tente de novo em instantes. Suas vendas continuam guardadas.');
+    } finally { busy = false; $('sess-go').disabled = false; $('sess-go').textContent = 'Entrar'; }
+  }
+
+  async function forgot() {
+    const email = ($('sess-em').value || '').trim();
+    if (!email || !sb) return;
+    try {
+      const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+      const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: base + 'senha.html?loja=' + encodeURIComponent(storeSlug) });
+      if (r && r.error) msgErr((r.error.status === 429) ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : 'Não consegui enviar agora. Tente de novo em instantes.');
+      else msgOk('Se este e-mail tiver cadastro, enviamos um link para criar a senha nova. Veja também o spam. Suas vendas continuam guardadas.');
+    } catch (e) { msgErr('Não consegui enviar agora. Tente de novo em instantes.'); }
+  }
+
+  $('sess-go').onclick = enter;
+  $('sess-later').onclick = enterLater;
+  $('sess-forgot').onclick = forgot;
+  $('sess-bar-go').onclick = openAgain;
+  $('sess-eye').onclick = () => { const i = $('sess-pw'), b = $('sess-eye'); if (i.type === 'password') { i.type = 'text'; b.textContent = 'esconder'; } else { i.type = 'password'; b.textContent = 'mostrar'; } };
+  $('sess-pw').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enter(); } e.stopPropagation(); });
+  $('sess-ov').addEventListener('keydown', e => { e.stopPropagation(); });
+
+  const _busy = window.__txBusy;
+  window.__txBusy = () => (_busy && _busy()) || $('sess-ov').classList.contains('on');
+
+  const _upd = window.updateOnlineStatusUI;
+  window.updateOnlineStatusUI = function () {
+    _upd.apply(this, arguments);
+    try {
+      const el = $('footer-online-status');
+      if (lost && el) { const n = pend(); el.innerHTML = '🔴 <strong>Sem login' + (n ? ' (' + n + ' guardada' + (n > 1 ? 's' : '') + ')' : '') + '</strong>'; }
+      else if (!lost && pend() > 0 && navigator.onLine && !chkT) chkT = setTimeout(() => { chkT = null; check(true); }, 1500);
+    } catch (e) {}
+  };
+
+  const _lo = window.logoutFromPdv;
+  if (_lo) window.logoutFromPdv = function () { loggingOut = true; return _lo.apply(this, arguments); };
+
+  function wire() {
+    if (wired || typeof sb === 'undefined' || !sb || typeof currentStore === 'undefined' || !currentStore || !area()) return;
+    wired = true;
+    try {
+      sb.auth.onAuthStateChange((ev) => {
+        if (ev === 'SIGNED_OUT' && !loggingOut) setTimeout(() => { if (!lost) setLost(); }, 0);
+      });
+    } catch (e) { console.warn('[sessao] onAuthStateChange', e); }
+  }
+  setInterval(() => {
+    wire();
+    if (!wired) return;
+    tick++;
+    if (!lost) { check(tick % 3 === 0 || pend() > 0); return; }
+    if (later && Date.now() >= nextAsk) {
+      let busyScreen = false;
+      try { busyScreen = (typeof cupom !== 'undefined' && cupom.length > 0) || (typeof isAnyModalOpen === 'function' && isAnyModalOpen()); } catch (e) {}
+      if (!busyScreen) openAgain(); else nextAsk = Date.now() + 30000;
+    }
+  }, 20000);
+  window.addEventListener('online', () => setTimeout(() => check(true), 2000));
+  window.__pdvSessaoCheck = () => check(true);
+  window.__pdvSessaoEstado = () => ({ lost, later, busy });
+  window.__pdvSessaoTeste = { wire, vencer: () => { nextAsk = 1; } };
+})();
+</script>
+
 </body>
 </html>
