@@ -205,7 +205,7 @@
       if (error) { showGateError('Login inválido: ' + error.message); return; }
       const isSA = await verifySuperAdmin(data.user);
       if (!isSA) {
-        await sb.auth.signOut();
+        await sb.auth.signOut({ scope: 'local' });
         showGateError('🔒 Acesso negado: e-mail não está na tabela super_admins.');
         return;
       }
@@ -216,7 +216,7 @@
     }
 
     async function doAdminLogout() {
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       location.reload();
     }
 

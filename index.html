@@ -4237,7 +4237,7 @@
         showToast(`🎉 Loja "?loja=${storeSlug}" criada na nuvem!`);
       } else if (currentStoreOwnerId !== currentUser.id && !isSuperAdminUser()) {
         // Permite trocar de conta sem ficar preso no celular!
-        try { if (sb) await sb.auth.signOut(); } catch (e) {}
+        try { if (sb) await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
         currentUser = null;
         document.getElementById('login-modal')?.classList.remove('hidden');
         document.getElementById('login-email')?.focus();
@@ -4265,7 +4265,7 @@
     }
 
     async function logoutManager() {
-      if (sb) await sb.auth.signOut();
+      if (sb) await sb.auth.signOut({ scope: 'local' });
       currentUser = null;
       updateModuleButtonsVisibility();
       customerOrders = [];
