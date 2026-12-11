@@ -807,5 +807,97 @@
   let tries = 0; const iv = setInterval(() => { tries++; try { if (currentUser && !document.getElementById('adm2-kpis')) loadAllStores(); } catch (_) {} if (document.getElementById('adm2-kpis') || tries > 20) clearInterval(iv); }, 500);
 })();
 </script>
+<!-- auto-update-v1: Super Admin se atualiza sozinhos quando sai versão nova, sem perder carrinho nem edição -->
+<script>
+(function(){
+  if (window.__mlAutoUpd) return; window.__mlAutoUpd = true;
+  const cfg = Object.assign({ checkMs: 5 * 60 * 1000, retryMs: 15 * 1000, confirmMs: 20 * 1000, idleManagerMs: 3 * 60 * 1000, idleClientMs: 90 * 1000, guardMs: 10 * 60 * 1000 }, window.__mlUpdCfg || {});
+  let base = null, suspect = null, pending = false, reloading = false, lastAct = Date.now(), bar = null;
+  ['keydown', 'pointerdown', 'touchstart', 'input', 'wheel', 'scroll'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastAct = Date.now(); check(); } });
+  window.addEventListener('online', () => check());
+
+  const isManager = () => { try { const g = document.getElementById('admin-gate'); return !!g && g.classList.contains('hidden'); } catch (e) { return false; } };
+  // Por que NÃO é seguro atualizar agora (lista vazia = pode atualizar)
+  function motivos() {
+    const m = [];
+    try { if (window.__mlBusy) m.push('uma operação em andamento'); } catch (e) {}
+    try { if (typeof cart !== 'undefined' && cart && Object.keys(cart).length > 0) m.push('itens no carrinho'); } catch (e) {}
+    try {
+      const abertas = [...document.querySelectorAll('[id$="-modal"], [id$="modal"], [id^="modal-"]')].filter(e => {
+        if (e.tagName === 'BUTTON' || /^btn-/.test(e.id) || e.classList.contains('hidden')) return false;
+        const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0;
+      });
+      if (abertas.length) m.push('uma janela aberta');
+    } catch (e) {}
+    try {
+      const a = document.activeElement;
+      if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/i.test(a.type))) && String(a.value || '').trim() !== '') m.push('um campo sendo preenchido');
+    } catch (e) {}
+    return m;
+  }
+  function idle() {
+    if (navigator.onLine === false) return false;
+    if (motivos().length) return false;
+    const need = isManager() ? cfg.idleManagerMs : cfg.idleClientMs;
+    return document.hidden || (Date.now() - lastAct) >= need;
+  }
+  function recentlyUpdated() { try { const t = parseInt(sessionStorage.getItem('ml_auto_upd_ts') || '0', 10); return !!t && (Date.now() - t) < cfg.guardMs; } catch (e) { return false; } }
+
+  function showBar(texto, comBotao) {
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'ml-update-bar';
+      bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100000;background:#0f172a;color:#fff;font:700 13px system-ui,sans-serif;padding:10px 14px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;max-width:94vw;pointer-events:auto';
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML = '<span></span>'; bar.firstChild.textContent = texto;
+    if (comBotao) {
+      const b = document.createElement('button'); b.textContent = 'Atualizar agora';
+      b.style.cssText = 'background:#10b981;color:#fff;border:0;border-radius:10px;padding:6px 10px;font:800 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap';
+      b.onclick = () => {
+        const m = motivos();
+        if (m.length && !confirm('Você está com ' + m.join(' e ') + '. Se atualizar agora, o que não foi salvo será perdido. Atualizar mesmo assim?')) return;
+        reloadNow(true);
+      };
+      bar.appendChild(b);
+    }
+  }
+  function reloadNow(manual) {
+    if (reloading) return; reloading = true;
+    if (!manual) { try { sessionStorage.setItem('ml_auto_upd_ts', String(Date.now())); } catch (e) {} }
+    if (isManager()) showBar('🔄 Atualizando para a versão mais nova…', false);
+    setTimeout(() => location.reload(), 800);
+  }
+  function tick() {
+    if (!pending || reloading) return;
+    if (idle() && !recentlyUpdated()) { reloadNow(false); return; }
+    if (isManager()) showBar('📥 Versão nova disponível. Atualiza sozinho quando você terminar o que está fazendo.', true);
+  }
+  // pergunta ao servidor só o "carimbo" da página (leve, sem baixar a página inteira)
+  async function probe() {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.headers.get('etag') || r.headers.get('last-modified') || null;
+  }
+  async function check() {
+    try {
+      const k = await probe();
+      if (k) {
+        if (base === null) base = k;
+        else if (k !== base) {
+          if (suspect === k) pending = true;            // viu a mesma novidade duas vezes: é versão nova de verdade
+          else { suspect = k; setTimeout(check, cfg.confirmMs); }
+        } else suspect = null;
+      }
+    } catch (e) { /* sem internet: tenta depois */ }
+    tick();
+  }
+  window.__mlRequestUpdate = () => { pending = true; tick(); };
+  setInterval(check, cfg.checkMs);
+  setInterval(tick, cfg.retryMs);
+  setTimeout(check, 3000);
+})();
+</script>
 </body>
 </html>
