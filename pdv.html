@@ -283,6 +283,7 @@
           <button onclick="openMotoboyModal()" class="btn-pill-white px-3.5 py-2">🛵 <kbd class="font-black">M</kbd> Painel Entregas</button>
           <button onclick="openClientsModal()" class="btn-pill-white px-3.5 py-2">👥 <kbd class="font-black">C</kbd> Clientes</button>
           <button onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)" class="btn-pill-white px-3.5 py-2">🗃️ <kbd class="font-black">E</kbd> Estoque</button>
+          <button id="btn-transf" style="display:none" onclick="openTransfModal()" title="Pedir produto de outra loja e acompanhar as transferências" class="btn-pill-white px-3.5 py-2">🔁 Transferir entre lojas<span id="tf-badge"></span></button>
           <button onclick="openTrocaModal()" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">T</kbd> Troca</button>
           <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Sangria / Suprimento</button>
           <button onclick="syncOfflineQueue(true)" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">F5</kbd> Sincronizar</button>
@@ -6670,6 +6671,339 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   window.__pdvSessaoCheck = () => check(true);
   window.__pdvSessaoEstado = () => ({ lost, later, busy });
   window.__pdvSessaoTeste = { wire, vencer: () => { nextAsk = 1; } };
+})();
+</script>
+
+<style id="tf-style">
+#tf-badge{display:none;margin-left:6px;min-width:20px;height:20px;line-height:20px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;font:900 12px/20px system-ui;text-align:center;vertical-align:middle;animation:tfpulse 1.6s ease-in-out infinite}
+#tf-badge.on{display:inline-block}
+@keyframes tfpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#modal-transf .tfbox{background:#fff;color:#0f172a;border-radius:18px;width:100%;max-width:680px;max-height:calc(100vh - 20px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#modal-transf .tfhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #e2e8f0}
+#modal-transf .tfhead b{font-size:17px;font-weight:900}
+#modal-transf .tfx{border:0;background:#e2e8f0;border-radius:10px;padding:6px 12px;font-weight:900;cursor:pointer}
+#modal-transf .tfbody{padding:12px 14px;overflow:auto;flex:1}
+#modal-transf h3{margin:0 0 6px;font-size:13px;font-weight:900;color:#334155;text-transform:uppercase;letter-spacing:.03em}
+#modal-transf .tfcard{border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:12px;background:#f8fafc}
+#modal-transf label{display:block;font-size:12px;font-weight:800;color:#475569;margin:6px 0 3px}
+#modal-transf select,#modal-transf input[type=text],#modal-transf input[type=search]{width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:10px;font:700 14px system-ui;color:#0f172a;background:#fff;user-select:text}
+#modal-transf .tfres{max-height:170px;overflow:auto;margin-top:6px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+#modal-transf .tfres button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:8px 10px;font:700 13px system-ui;cursor:pointer;color:#0f172a}
+#modal-transf .tfres button:hover{background:#ecfeff}
+#modal-transf .tfres small{color:#64748b;font-weight:800;white-space:nowrap}
+#modal-transf .tfsel{margin-top:8px;background:#fff;border:2px solid #0e7490;border-radius:12px;padding:10px}
+#modal-transf .tfnums{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+#modal-transf .tfnum{flex:1;min-width:120px;background:#f1f5f9;border-radius:10px;padding:6px 8px;font-size:12px;font-weight:800;color:#475569}
+#modal-transf .tfnum span{display:block;font-size:20px;font-weight:900;color:#0f172a}
+#modal-transf .tfrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:6px}
+#modal-transf .tfrow input{width:110px}
+#modal-transf .tfbtn{border:0;border-radius:12px;padding:11px 14px;font:900 14px system-ui;cursor:pointer;background:#0e7490;color:#fff}
+#modal-transf .tfbtn:disabled{opacity:.5;cursor:not-allowed}
+#modal-transf .tfbtn.sec{background:#e2e8f0;color:#0f172a}
+#modal-transf .tfbtn.red{background:#fee2e2;color:#991b1b}
+#modal-transf .tfbtn.sm{padding:7px 10px;font-size:12px}
+#modal-transf .tfmsg{margin-top:8px;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px}
+#modal-transf .tfmsg.bad{background:#fee2e2;color:#991b1b}
+#modal-transf .tfmsg.ok{background:#d1fae5;color:#065f46}
+#modal-transf .tfmsg.info{background:#e0f2fe;color:#075985}
+#modal-transf .tfitem{border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:8px;background:#fff}
+#modal-transf .tftop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#modal-transf .tfname{font-weight:900;font-size:14px}
+#modal-transf .tfmeta{font-size:12px;font-weight:800;color:#64748b;margin-top:2px}
+#modal-transf .tfsteps{display:flex;gap:4px;margin:8px 0 6px}
+#modal-transf .tfsteps span{flex:1;text-align:center;font-size:11px;font-weight:900;border-radius:8px;padding:4px 2px;background:#e2e8f0;color:#64748b}
+#modal-transf .tfsteps span.on{background:#0e7490;color:#fff}
+#modal-transf .tfsteps span.done{background:#d1fae5;color:#065f46}
+#modal-transf .tfsteps span.x{background:#fee2e2;color:#991b1b}
+#modal-transf .tfact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#modal-transf .tfwait{font-size:12.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:6px 8px}
+#modal-transf .tfdir{font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;white-space:nowrap}
+#modal-transf .tfdir.in{background:#dbeafe;color:#1e40af}
+#modal-transf .tfdir.out{background:#ede9fe;color:#5b21b6}
+#modal-transf .tfempty{font-size:13px;font-weight:700;color:#94a3b8;text-align:center;padding:10px}
+</style>
+<div id="modal-transf" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tf-title">
+  <div class="tfbox">
+    <div class="tfhead"><b id="tf-title">🔁 Transferir entre lojas</b><button type="button" class="tfx" id="tf-close">Fechar (Esc)</button></div>
+    <div class="tfbody">
+      <div class="tfcard">
+        <h3>📥 Pedir para outra loja</h3>
+        <label for="tf-from">Pedir para qual loja?</label>
+        <select id="tf-from"></select>
+        <label for="tf-q">Qual produto? (nome, código interno ou código de barras)</label>
+        <input type="search" id="tf-q" placeholder="Digite para buscar no estoque desta loja" autocomplete="off">
+        <div class="tfres" id="tf-res" style="display:none"></div>
+        <div class="tfsel" id="tf-sel" style="display:none">
+          <div class="tfname" id="tf-sel-name"></div>
+          <div class="tfnums"><div class="tfnum">Aqui tem<span id="tf-n-here">-</span></div><div class="tfnum" id="tf-n-origin-box"><b id="tf-n-origin-lbl">Na outra loja</b><span id="tf-n-origin">-</span></div></div>
+          <div class="tfrow"><div><label for="tf-qty">Quantos?</label><input type="text" id="tf-qty" inputmode="decimal" autocomplete="off"></div><button type="button" class="tfbtn" id="tf-go">📩 Pedir</button><button type="button" class="tfbtn sec" id="tf-clear">Trocar produto</button></div>
+        </div>
+        <div class="tfmsg" id="tf-msg" style="display:none"></div>
+      </div>
+      <h3>O que fazer agora</h3>
+      <div id="tf-list"><div class="tfempty">Carregando...</div></div>
+    </div>
+  </div>
+</div>
+<script>
+/* transferencia-v1: transferencia entre lojas do mesmo dono, com baixa na origem e entrada no destino feitas pelo banco */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => escapeHtml(String(s == null ? '' : s));
+  let stores = [], list = [], sel = null, found = null, busy = false, cancelAsk = null, findSeq = 0;
+  const me = () => currentStore && currentStore.id;
+  const fmtN = v => (v == null ? '-' : fmtQ(v));
+  const fmtDt = iso => { try { return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ''); } catch (e) { return ''; } };
+  const storeName = id => { const s = stores.find(x => x.id === id); return s ? (s.name || s.slug) : 'outra loja'; };
+  const errMsg = e => {
+    const m = String((e && e.message) || e || '');
+    if (/sem_permissao/.test(m)) return 'Você não tem permissão nas duas lojas.';
+    if (/produto_nao_encontrado/.test(m)) return 'Não achei esse produto na outra loja.';
+    if (/estoque_insuficiente/.test(m)) return 'A outra loja não tem essa quantidade.';
+    if (/qtd_invalida/.test(m)) return 'Digite uma quantidade maior que zero.';
+    if (/ja_avancou|estado_mudou/.test(m)) return 'Esta transferência já foi atualizada por outra pessoa. Atualizei a lista.';
+    if (/ja_cancelada/.test(m)) return 'Esta transferência já foi cancelada.';
+    if (/ja_recebida/.test(m)) return 'Esta transferência já foi recebida e não dá mais para cancelar.';
+    return 'Não consegui agora (' + (m.slice(0, 80) || 'erro') + '). Tente de novo.';
+  };
+  function msg(kind, t) { const e = $('tf-msg'); if (!t) { e.style.display = 'none'; return; } e.className = 'tfmsg ' + kind; e.textContent = t; e.style.display = 'block'; }
+
+  async function loadStores() {
+    if (!sb || !currentStore || !currentStore.owner_id) return;
+    const r = await sb.from('stores').select('id,slug,name').eq('owner_id', currentStore.owner_id).order('name');
+    stores = ((r && r.data) || []).filter(s => s.id !== me());
+    const f = $('tf-from'), keep = f.value;
+    f.innerHTML = stores.length ? stores.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name || s.slug) + '</option>').join('') : '<option value="">Você não tem outra loja</option>';
+    if (keep && stores.some(s => s.id === keep)) f.value = keep;
+  }
+  async function loadList() {
+    if (!sb || !currentStore) return;
+    const r = await sb.from('pdv_transfers').select('*').or('store_id.eq.' + me() + ',origin_store_id.eq.' + me()).order('created_at', { ascending: false }).limit(40);
+    if (r && r.error) { $('tf-list').innerHTML = '<div class="tfmsg bad">Não consegui carregar a lista agora.</div>'; return; }
+    list = ((r && r.data) || []).filter(t => t.store_id === me() || t.origin_store_id === me());
+    drawList();
+    badgeAt = 0; refreshBadge(true);
+  }
+  function stepsHtml(t) {
+    const cancelled = t.status === 'cancelada';
+    const names = ['1 · Pedido', '2 · Enviado', '3 · Recebido'];
+    return '<div class="tfsteps">' + names.map((n, i) => {
+      const k = i + 1; let c = '';
+      if (cancelled) c = k <= t.stage ? 'x' : '';
+      else if (k < t.stage || t.stage === 3) c = 'done';
+      else if (k === t.stage) c = 'on';
+      return '<span class="' + c + '">' + n + '</span>';
+    }).join('') + '</div>';
+  }
+  function drawList() {
+    const el = $('tf-list');
+    if (!list.length) { el.innerHTML = '<div class="tfempty">Nenhuma transferência ainda.</div>'; return; }
+    const itemHtml = t => {
+      const legacy = !t.origin_store_id;
+      const isDest = t.store_id === me(), isOrigin = t.origin_store_id === me();
+      const cancelled = t.status === 'cancelada', done = t.stage === 3 && !cancelled, open = !cancelled && !done;
+      const dir = legacy ? '' : (isDest ? '<span class="tfdir in">📥 Você pediu</span>' : '<span class="tfdir out">📤 Pediram para você</span>');
+      const myName = currentStore.name || currentStore.slug;
+      const from = legacy ? t.from_unit : (isOrigin ? myName : storeName(t.origin_store_id));
+      const to = legacy ? t.to_unit : (isDest ? myName : storeName(t.store_id));
+      let act = '';
+      if (legacy) act = '<div class="tfmeta">Transferência antiga (feita antes desta tela). Não dá para mexer por aqui.</div>';
+      else if (cancelled) act = '<div class="tfmeta">❌ Cancelada' + (t.stage === 2 ? ' (as unidades voltaram para ' + esc(from) + ')' : '') + '</div>';
+      else if (done) act = '<div class="tfmeta">✅ Recebida em ' + esc(to) + ' · ' + fmtDt(t.updated_at) + '</div>';
+      else {
+        const parts = [];
+        if (t.stage === 1 && isOrigin) parts.push('<button type="button" class="tfbtn" data-act="step" data-id="' + t.id + '" data-st="1">🚚 Enviei para ' + esc(to) + ' (tira ' + esc(fmtN(t.qty)) + ' do meu estoque)</button>');
+        else if (t.stage === 1) parts.push('<div class="tfwait">⏳ Esperando ' + esc(from) + ' enviar. Nada mudou no estoque ainda.</div>');
+        else if (t.stage === 2 && isDest) parts.push('<button type="button" class="tfbtn" data-act="step" data-id="' + t.id + '" data-st="2">✅ Recebi de ' + esc(from) + ' (soma ' + esc(fmtN(t.qty)) + ' no meu estoque)</button>');
+        else if (t.stage === 2) parts.push('<div class="tfwait">🚚 Enviado. Esperando ' + esc(to) + ' confirmar que recebeu.</div>');
+        if (cancelAsk === t.id) parts.push('<button type="button" class="tfbtn red sm" data-act="cancel2" data-id="' + t.id + '">Confirmar cancelamento' + (t.stage === 2 ? ' (as unidades voltam para ' + esc(from) + ')' : '') + '</button><button type="button" class="tfbtn sec sm" data-act="cancelno">Não cancelar</button>');
+        else parts.push('<button type="button" class="tfbtn sec sm" data-act="cancel1" data-id="' + t.id + '">Cancelar</button>');
+        act = '<div class="tfact">' + parts.join('') + '</div>';
+      }
+      return '<div class="tfitem"><div class="tftop"><div><div class="tfname">' + esc(fmtN(t.qty)) + 'x ' + esc(t.product_name) + '</div><div class="tfmeta">' + esc(to) + ' pediu de ' + esc(from) + ' · ' + fmtDt(t.created_at) + '</div></div>' + dir + '</div>' + (legacy ? '' : stepsHtml(t)) + act + '</div>';
+    };
+        const cls = t => {
+      if (!t.origin_store_id) return 'old';
+      if (t.status === 'cancelada' || t.stage === 3) return 'end';
+      if (t.stage === 1 && t.origin_store_id === me()) return 'send';
+      if (t.stage === 2 && t.store_id === me()) return 'recv';
+      return 'wait';
+    };
+    const G = [
+      ['send', '📤 PARA VOCÊ ENVIAR', 'Outra loja pediu. Separe, mande e aperte o botão.'],
+      ['recv', '📥 PARA VOCÊ RECEBER', 'Já foi enviado para você. Quando chegar, aperte o botão.'],
+      ['wait', '⏳ ESPERANDO A OUTRA LOJA', 'Nada para você fazer agora.'],
+      ['end', '✅ CONCLUÍDAS E CANCELADAS', ''],
+      ['old', '🗂️ ANTIGAS', '']
+    ];
+    el.innerHTML = G.map(g => {
+      const rows = list.filter(t => cls(t) === g[0]);
+      if (!rows.length) return '';
+      return '<div style="margin:10px 0 4px;font-weight:900;font-size:13px;color:#0f172a">' + g[1] + ' (' + rows.length + ')</div>' + (g[2] ? '<div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:6px">' + g[2] + '</div>' : '') + rows.map(itemHtml).join('');
+    }).join('');
+  }
+
+  function drawResults() {
+    const q = normText($('tf-q').value || '').trim(), box = $('tf-res');
+    if (sel || q.length < 2) { box.style.display = 'none'; return; }
+    const rows = (catalog || []).filter(p => p.active !== false && (normText(p.name || '').includes(q) || String(p.plu || '').toLowerCase() === q || p.ean === $('tf-q').value.trim() || (p.extraEans || []).includes($('tf-q').value.trim()))).slice(0, 8);
+    box.style.display = 'block';
+    box.innerHTML = rows.length ? rows.map(p => '<button type="button" data-pick="' + p.id + '"><span>' + esc(p.name) + '</span><small>aqui: ' + esc(fmtN(p.stock)) + '</small></button>').join('') : '<div class="tfempty">Nenhum produto encontrado nesta loja.</div>';
+  }
+  async function pick(id) {
+    const p = (catalog || []).find(x => x.id === id);
+    if (!p) return;
+    sel = p; found = null;
+    $('tf-res').style.display = 'none';
+    $('tf-q').value = p.name;
+    $('tf-sel').style.display = 'block';
+    $('tf-sel-name').textContent = p.name;
+    $('tf-n-here').textContent = fmtN(p.stock);
+    $('tf-qty').value = '';
+    msg('', '');
+    await refind();
+  }
+  async function refind() {
+    if (!sel) return;
+    const from = $('tf-from').value, seq = ++findSeq;
+    $('tf-n-origin').textContent = '...';
+    $('tf-n-origin-lbl').textContent = 'Em ' + (storeName(from));
+    goLabel();
+    $('tf-go').disabled = true;
+    if (!from) { $('tf-n-origin').textContent = '-'; return; }
+    let r;
+    try { r = await sb.rpc('pdv_transfer_find', { p_from_store: from, p_to_store: me(), p_product_id: sel.id }); } catch (e) { r = { error: e }; }
+    if (seq !== findSeq) return;
+    if (r && r.error) { $('tf-n-origin').textContent = '-'; msg('bad', errMsg(r.error)); return; }
+    const row = Array.isArray(r.data) ? r.data[0] : r.data;
+    found = row || null;
+    if (!found) { $('tf-n-origin').textContent = 'não tem'; msg('bad', '🚫 Não achei "' + sel.name + '" em ' + storeName(from) + '. Procurei pelo código de barras, depois pelo código interno e depois pelo nome igual.'); return; }
+    $('tf-n-origin').textContent = fmtN(found.origin_stock);
+    msg('', '');
+    checkQty();
+  }
+  function goLabel() { $('tf-go').textContent = '📩 Pedir para ' + (storeName($('tf-from').value) || 'a outra loja'); }
+  function checkQty() {
+    const q = parseBrNumber($('tf-qty').value);
+    const ok = !!found && q > 0 && q <= Number(found.origin_stock) + 1e-9;
+    $('tf-go').disabled = !ok || busy;
+    if (found && q > Number(found.origin_stock) + 1e-9) msg('bad', '🚫 ' + storeName($('tf-from').value) + ' só tem ' + fmtN(found.origin_stock) + '. Não dá para pedir ' + fmtN(q) + '.');
+    else if (found && $('tf-msg').classList.contains('bad')) msg('', '');
+  }
+  function clearSel() { sel = null; found = null; findSeq++; $('tf-sel').style.display = 'none'; $('tf-q').value = ''; $('tf-res').style.display = 'none'; msg('', ''); $('tf-q').focus(); }
+
+  async function request() {
+    if (busy || !sel || !found) return;
+    if (!navigator.onLine) { msg('bad', 'Sem internet. Transferência só funciona com internet.'); return; }
+    const q = parseBrNumber($('tf-qty').value);
+    if (!(q > 0)) { msg('bad', errMsg('qtd_invalida')); return; }
+    busy = true; $('tf-go').disabled = true; $('tf-go').textContent = 'Pedindo...';
+    let r;
+    try { r = await sb.rpc('pdv_transfer_request', { p_from_store: $('tf-from').value, p_to_store: me(), p_product_id: sel.id, p_qty: q }); } catch (e) { r = { error: e }; }
+    busy = false; goLabel();
+    if (r && r.error) { msg('bad', errMsg(r.error)); $('tf-go').disabled = false; await refind(); return; }
+    const nm = sel.name, fromName = storeName($('tf-from').value);
+    clearSel();
+    msg('ok', '📩 Pedido enviado para ' + fromName + ': ' + fmtN(q) + 'x ' + nm + '. O estoque só muda quando a loja enviar.');
+    await loadList();
+  }
+  async function stepOrCancel(kind, id, st) {
+    if (busy) return;
+    if (!navigator.onLine) { msg('bad', 'Sem internet. Transferência só funciona com internet.'); return; }
+    busy = true;
+    document.querySelectorAll('#tf-list button').forEach(b => b.disabled = true);
+    let r;
+    try {
+      r = kind === 'step' ? await sb.rpc('pdv_transfer_step', { p_id: id, p_expected_stage: st }) : await sb.rpc('pdv_transfer_cancel', { p_id: id });
+    } catch (e) { r = { error: e }; }
+    busy = false; cancelAsk = null;
+    if (r && r.error) msg('bad', errMsg(r.error));
+    else msg('ok', kind === 'cancel' ? '❌ Transferência cancelada.' : (st === 1 ? '🚚 Marcado como enviado. O estoque desta loja já foi reduzido.' : '✅ Recebido. O estoque desta loja foi atualizado.'));
+    try { await loadCatalog(); } catch (e) {}
+    await loadList();
+    if (sel) { const p = (catalog || []).find(x => x.id === sel.id); if (p) { sel = p; $('tf-n-here').textContent = fmtN(p.stock); } }
+  }
+
+  async function open(prodId) {
+    if (!sb || !currentStore) return;
+    openModal('modal-transf');
+    cancelAsk = null; msg('', '');
+    $('tf-list').innerHTML = '<div class="tfempty">Carregando...</div>';
+    await loadStores();
+    if (!stores.length) msg('info', 'Você só tem esta loja cadastrada. Para transferir, precisa de outra loja na mesma conta.');
+    await loadList();
+    if (prodId) await pick(prodId); else { clearSel(); }
+  }
+  function close() { closeModal('modal-transf'); badgeAt = 0; refreshBadge(true); }
+
+  $('tf-close').onclick = close;
+  $('modal-transf').addEventListener('mousedown', e => { if (e.target.id === 'modal-transf') close(); });
+  $('modal-transf').addEventListener('keydown', e => { e.stopPropagation(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal-transf').classList.contains('hidden')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+  $('tf-q').addEventListener('input', () => { if (sel && $('tf-q').value !== sel.name) { sel = null; found = null; findSeq++; $('tf-sel').style.display = 'none'; } drawResults(); });
+  $('tf-res').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) pick(Number(b.dataset.pick)); });
+  $('tf-from').addEventListener('change', refind);
+  $('tf-qty').addEventListener('input', checkQty);
+  $('tf-qty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); request(); } });
+  $('tf-go').onclick = request;
+  $('tf-clear').onclick = clearSel;
+  $('tf-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const a = b.dataset.act, id = Number(b.dataset.id) || b.dataset.id;
+    if (a === 'step') stepOrCancel('step', id, Number(b.dataset.st));
+    else if (a === 'cancel1') { cancelAsk = id; drawList(); }
+    else if (a === 'cancelno') { cancelAsk = null; drawList(); }
+    else if (a === 'cancel2') stepOrCancel('cancel', id);
+  });
+
+
+  /* botao do caixa: so aparece com 2+ lojas na conta; bolinha vermelha = tem algo para a pessoa fazer */
+  let badgeStore = null, badgeAt = 0, badgeLast = null, multi = null, badgeBusy = false;
+  async function refreshBadge(force) {
+    const btn = $('btn-transf');
+    if (!btn || badgeBusy || !sb || !currentStore || !currentStore.owner_id || !navigator.onLine) return;
+    if (badgeStore !== currentStore.id) { badgeStore = currentStore.id; multi = null; badgeLast = null; badgeAt = 0; btn.style.display = 'none'; $('tf-badge').classList.remove('on'); }
+    if (!force && Date.now() - badgeAt < 60000) return;
+    badgeBusy = true; badgeAt = Date.now();
+    try {
+      if (multi === null) {
+        const r = await sb.from('stores').select('id').eq('owner_id', currentStore.owner_id);
+        if (r && r.error) return;
+        multi = ((r && r.data) || []).filter(x => x).length >= 2;
+      }
+      btn.style.display = multi ? '' : 'none';
+      if (!multi) return;
+      const r2 = await sb.from('pdv_transfers').select('id,store_id,origin_store_id,stage,status').eq('status', 'ativa').lt('stage', 3);
+      if (r2 && r2.error) return;
+      const rows = ((r2 && r2.data) || []).filter(t => t.status !== 'cancelada' && t.stage < 3);
+      const send = rows.filter(t => t.stage === 1 && t.origin_store_id === me()).length;
+      const recv = rows.filter(t => t.stage === 2 && t.store_id === me()).length;
+      const n = send + recv, b = $('tf-badge');
+      b.textContent = n; b.classList.toggle('on', n > 0);
+      btn.title = n ? ((send ? send + ' para você enviar' : '') + (send && recv ? ' · ' : '') + (recv ? recv + ' para você receber' : '')) : 'Pedir produto de outra loja e acompanhar as transferências';
+      const prev = badgeLast;
+      badgeLast = { send, recv };
+      if (n > 0 && $('modal-transf').classList.contains('hidden')) {
+        if (!prev) showToast('🔁 Transferência: ' + (send ? send + ' para você ENVIAR' : '') + (send && recv ? ' e ' : '') + (recv ? recv + ' para você RECEBER' : '') + '. Veja no botão 🔁 Transferir entre lojas.');
+        else if (send > prev.send) showToast('📤 Uma loja pediu um produto para você enviar. Veja em 🔁 Transferir entre lojas.');
+        else if (recv > prev.recv) showToast('📥 Um produto foi enviado para você. Veja em 🔁 Transferir entre lojas.');
+      }
+    } catch (e) { console.warn('[transf] aviso', e); }
+    finally { badgeBusy = false; }
+  }
+  setInterval(() => { refreshBadge(false); }, 1500);
+  window.addEventListener('online', () => setTimeout(() => refreshBadge(true), 1500));
+  const _busy = window.__txBusy;
+  window.__txBusy = () => (_busy && _busy()) || !$('modal-transf').classList.contains('hidden');
+
+  window.openTransfModal = open;
+  window.requestTransfer = function (prodId) { open(prodId); };
+  window.advanceTransferStage = function () { open(); };
+  window.renderTransfersList = function () {
+    const el = document.getElementById('repo-transfers-list');
+    if (el) el.innerHTML = '<div class="col-span-2 bg-cyan-50 border border-cyan-200 rounded-xl p-3 text-xs font-bold text-cyan-900">As transferências entre lojas agora ficam na tela <b>🔁 Transferir entre lojas</b> (botão no caixa).<br><button type="button" onclick="openTransfModal()" class="mt-2 px-3 py-2 rounded-xl bg-cyan-700 text-white font-black cursor-pointer">Abrir 🔁 Transferir entre lojas</button></div>';
+  };
+  window.loadTransfers = async function () { window.renderTransfersList(); };
 })();
 </script>
 
