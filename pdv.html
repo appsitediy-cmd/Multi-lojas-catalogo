@@ -3477,8 +3477,10 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const s = salesHistory[idx];
       if (!s) return;
       if ((s.payments || []).some(p => p.troca)) { showToast('🔄 Venda com troca: não muda aqui. Para desfazer, faça uma troca ao contrário.'); return; }
-      await cancelSaleBackend(s);
+      const rc = await cancelSaleBackend(s);
+      if (!rc) return;
       salesHistory.splice(idx, 1);
+      if (rc === 'ja') { renderReportModal(); showToast('ℹ️ Essa venda já tinha sido cancelada em outro aparelho. Nada foi devolvido de novo.'); return; }
       cupom = s.items.map(x => ({
         product_id: x.product_id || null, name: x.name, qty: x.qty,
         base_unit: x.unit_price, unit_price: x.unit_price, subtotal: x.subtotal,
@@ -3495,23 +3497,35 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const s = salesHistory[idx];
       if (s) { if ((s.payments || []).some(p => p.troca)) { showToast('🔄 Venda com troca: não muda aqui. Para desfazer, faça uma troca ao contrário.'); return; } }
       if (!s || !confirm(`Cancelar a venda de ${brl(s.total)} e devolver os itens ao estoque?`)) return;
-      await cancelSaleBackend(s);
+      const rc = await cancelSaleBackend(s);
+      if (!rc) return;
       salesHistory.splice(idx, 1);
       selectedSaleIdx = salesHistory.length ? 0 : null;
       renderReportModal();
-      showToast(`🗑️ Venda de ${brl(s.total)} cancelada e estoque devolvido!`);
+      showToast(rc === 'ja' ? 'ℹ️ Essa venda já tinha sido cancelada em outro aparelho. O estoque não foi devolvido de novo.' : `🗑️ Venda de ${brl(s.total)} cancelada e estoque devolvido!`);
     }
 
+    // Cancela uma venda: o BANCO decide (só devolve o estoque se a venda ainda estava ativa).
+    // Retorna false = não cancelou | 'ja' = já estava cancelada (outro aparelho) | true = cancelou e devolveu o estoque.
     async function cancelSaleBackend(s) {
-      if (typeof s.id === 'number' && navigator.onLine) {
-        await sb.from('pdv_sales').update({ status: 'cancelled' }).eq('id', s.id);
-        for (const it of (s.items || [])) {
-          if (it.product_id && Number(it.qty) > 0) {
-            await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
-          }
-        }
-        await loadCatalog();
+      if (typeof s.id !== 'number') {
+        // venda ainda na fila offline: o estoque nunca baixou no banco; é só tirar da fila
+        try {
+          const q = getOfflineQueue();
+          const nq = q.filter(x => x.local_uid !== s.id);
+          if (nq.length !== q.length) saveOfflineQueue(nq);
+          (s.items || []).forEach(it => {
+            const pr = catalog.find(x => x.id === it.product_id);
+            if (pr && pr.stock != null && Number(it.qty) > 0) pr.stock = +(Number(pr.stock) + Math.abs(Number(it.qty))).toFixed(3);
+          });
+        } catch (e) { console.warn('[cancelar offline]', e); }
+        return true;
       }
+      if (!navigator.onLine || !sb) { showToast('🟠 Sem internet: não dá para cancelar esta venda agora. Tente de novo quando voltar.'); return false; }
+      const { data, error } = await sb.rpc('pdv_cancel_sale', { p_sale_id: s.id });
+      if (error) { showToast('⚠️ Não consegui cancelar a venda: ' + error.message); return false; }
+      await loadCatalog();
+      return (data && data.already) ? 'ja' : true;
     }
 
     // F12 FECHAMENTO DO DIA (INCLUINDO SANGRIAS, SUPRIMENTOS E SALDO DA GAVETA)

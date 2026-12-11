@@ -1,0 +1,20 @@
+const {chromium}=require('playwright'); const http=require('http'), fs=require('fs');
+let etag='"v1"';
+const html=fs.readFileSync('/home/claude/multi-lojas-catalogo/admin.html');
+const srv=http.createServer((q,s)=>{ if(q.method==='HEAD'){s.writeHead(200,{'content-type':'text/html','etag':etag}); return s.end();} s.writeHead(200,{'content-type':'text/html; charset=utf-8','etag':etag}); s.end(html);});
+(async()=>{await new Promise(r=>srv.listen(0,r)); const url=`http://localhost:${srv.address().port}/admin.html`; const b=await chromium.launch();
+ async function novo(init){ const ctx=await b.newContext(); await ctx.addInitScript(()=>{window.__mlUpdCfg={checkMs:1500,retryMs:500,confirmMs:700,idleManagerMs:2500,idleClientMs:1500,guardMs:200};});
+  await ctx.route(/^https?:\/\/(?!localhost)/,r=>r.fulfill({status:200,contentType:'application/javascript',body:''}));
+  const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message)); await pg.goto(url); await pg.evaluate(()=>{window.__marca='VIVO';}); await pg.waitForTimeout(3800); if(init) await pg.evaluate(init); return {ctx,pg,errs};}
+ const marca=async pg=>pg.evaluate(()=>window.__marca||'RECARREGOU').catch(()=>'navegando');
+ let t;
+ etag='"v1"'; t=await novo(); await t.pg.waitForTimeout(5000); console.log('1) sem versão nova → recarregou? (false)',(await marca(t.pg))==='RECARREGOU'); await t.ctx.close();
+ etag='"v1"'; t=await novo(); etag='"v2"'; await t.pg.waitForTimeout(7000); console.log('2) tela de login parada + versão nova → recarregou? (true)',(await marca(t.pg))==='RECARREGOU'); await t.ctx.close();
+ etag='"v1"'; t=await novo(()=>{document.getElementById('admin-gate').classList.add('hidden'); const m=document.getElementById('modal-new-store'); m.classList.remove('hidden'); m.classList.add('flex');}); etag='"v2"'; await t.pg.waitForTimeout(7000);
+ console.log('3) logado com janela "Nova loja" aberta → recarregou? (false)',(await marca(t.pg))==='RECARREGOU','| barra:',await t.pg.evaluate(()=>{const x=document.getElementById('ml-update-bar');return x?x.innerText.slice(0,40):null;}));
+ await t.pg.evaluate(()=>{const m=document.getElementById('modal-new-store'); m.classList.add('hidden'); m.classList.remove('flex');}); await t.pg.waitForTimeout(6500);
+ console.log('   fechou a janela e parou → recarregou? (true)',(await marca(t.pg))==='RECARREGOU'); await t.ctx.close();
+ etag='"v1"'; t=await novo(()=>{document.getElementById('admin-gate').classList.add('hidden'); const i=document.createElement('input'); i.id='tt'; document.body.appendChild(i); i.focus(); i.value='abc';}); etag='"v2"'; await t.pg.waitForTimeout(7000);
+ console.log('4) logado digitando campo → recarregou? (false)',(await marca(t.pg))==='RECARREGOU'); await t.ctx.close();
+ etag='"v1"'; t=await novo(); etag='"x"'; await t.pg.waitForTimeout(900); etag='"v1"'; await t.pg.waitForTimeout(6000); console.log('5) etag oscilou e voltou → recarregou? (false)',(await marca(t.pg))==='RECARREGOU'); await t.ctx.close();
+ await b.close(); srv.close();})();

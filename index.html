@@ -262,7 +262,7 @@
         <h3 class="font-black text-sm text-slate-800">📲 Instalar na Tela Inicial</h3>
         <button onclick="closePwaHelpModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
       </div>
-      <p class="text-xs text-slate-600">Para colocar o ícone redondo da loja na tela do seu celular:</p>
+      <p id="pwa-help-sub" class="text-xs text-slate-600">Para colocar o ícone redondo da loja na tela do seu celular:</p>
       <div id="pwa-help-dyn" class="hidden text-left space-y-2"></div>
       <div id="pwa-help-inapp" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 text-left text-xs text-amber-900 space-y-1.5">
         <p class="font-extrabold">⚠️ Você abriu dentro do WhatsApp/Instagram!</p>
@@ -2519,6 +2519,7 @@
       let br = 'outro';
       if (/SamsungBrowser/i.test(ua)) br = 'samsung';
       else if (/FxiOS|Firefox/i.test(ua)) br = 'firefox';
+      else if (/OPR\/|OPT\/|Opera/i.test(ua)) br = 'opera';
       else if (/EdgiOS|EdgA|Edg\//i.test(ua)) br = 'edge';
       else if (/CriOS|Chrome/i.test(ua)) br = 'chrome';
       else if (/Safari/i.test(ua)) br = 'safari';
@@ -2569,6 +2570,7 @@
         }
         return h;
       }
+      if (e.br === 'opera') return pwaWarn('O Opera do computador não instala aplicativos. Abra este link no <b>Chrome</b> ou no <b>Edge</b> para instalar.') + pwaCopyBtn('Copiar link');
       if (e.br === 'firefox') return pwaWarn('O Firefox do computador não instala aplicativos. Abra este link no <b>Chrome</b> ou no <b>Edge</b> para instalar.') + pwaCopyBtn('Copiar link');
       if (e.br === 'safari') return pwaStep(1, 'No menu <b>Arquivo</b> do Safari, escolha <b>Adicionar ao Dock</b>.') + pwaStep(2, 'Confirme em <b>Adicionar</b>.');
       return pwaStep(1, 'Procure o ícone de instalar ' + pwaIc('⊕') + ' no final da barra de endereço, ou abra o menu ' + pwaIc('⋮') + ' → <b>Instalar</b>.');
@@ -2603,6 +2605,7 @@
           inAppBox.classList.toggle('hidden', !inApp);
           browserBox.classList.toggle('hidden', inApp);
         }
+        try { const sb_ = document.getElementById('pwa-help-sub'); if (sb_) sb_.textContent = pwaEnv().desktop ? 'Para colocar o ícone da loja no seu computador:' : 'Para colocar o ícone redondo da loja na tela do seu celular:'; } catch (e) {}
         document.getElementById('pwa-help-modal').classList.remove('hidden');
       }
     }
