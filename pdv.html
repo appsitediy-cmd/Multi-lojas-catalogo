@@ -6727,6 +6727,10 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 #modal-transf .tfrecv label{margin:0 0 3px}
 #modal-transf .tfrecv input{width:110px}
 #modal-transf .tfrecvhint{font-size:12.5px;font-weight:800;color:#9a3412;margin-top:6px}
+#modal-transf .tfmode{display:flex;gap:6px;margin-bottom:6px}
+#modal-transf .tfmode button{flex:1;border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:10px 6px;font:900 13px system-ui;color:#475569;cursor:pointer}
+#modal-transf .tfmode button.on{background:#0e7490;border-color:#0e7490;color:#fff}
+#modal-transf .tfhelp{font-size:12.5px;font-weight:700;color:#475569;margin:0 0 4px;line-height:1.35}
 #modal-transf .tfempty{font-size:13px;font-weight:700;color:#94a3b8;text-align:center;padding:10px}
 </style>
 <div id="modal-transf" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tf-title">
@@ -6734,15 +6738,16 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     <div class="tfhead"><b id="tf-title">🔁 Transferir entre lojas</b><button type="button" class="tfx" id="tf-close">Fechar (Esc)</button></div>
     <div class="tfbody">
       <div class="tfcard">
-        <h3>📥 Pedir para outra loja</h3>
-        <label for="tf-from">Pedir para qual loja?</label>
+        <div class="tfmode"><button type="button" id="tf-mode-req" class="on">📥 Pedir para outra loja</button><button type="button" id="tf-mode-send">📤 Enviar para outra loja</button></div>
+        <p class="tfhelp" id="tf-help"></p>
+        <label for="tf-from" id="tf-from-lbl">Pedir para qual loja?</label>
         <select id="tf-from"></select>
         <label for="tf-q">Qual produto? (nome, código interno ou código de barras)</label>
         <input type="search" id="tf-q" placeholder="Digite para buscar no estoque desta loja" autocomplete="off">
         <div class="tfres" id="tf-res" style="display:none"></div>
         <div class="tfsel" id="tf-sel" style="display:none">
           <div class="tfname" id="tf-sel-name"></div>
-          <div class="tfnums"><div class="tfnum">Aqui tem<span id="tf-n-here">-</span></div><div class="tfnum" id="tf-n-origin-box"><b id="tf-n-origin-lbl">Na outra loja</b><span id="tf-n-origin">-</span></div></div>
+          <div class="tfnums"><div class="tfnum"><b id="tf-n-here-lbl">Aqui tem</b><span id="tf-n-here">-</span></div><div class="tfnum" id="tf-n-origin-box"><b id="tf-n-origin-lbl">Na outra loja</b><span id="tf-n-origin">-</span></div></div>
           <div class="tfrow"><div><label for="tf-qty">Quantos?</label><input type="text" id="tf-qty" inputmode="decimal" autocomplete="off"></div><button type="button" class="tfbtn" id="tf-go">📩 Pedir</button><button type="button" class="tfbtn sec" id="tf-clear">Trocar produto</button></div>
         </div>
         <div class="tfmsg" id="tf-msg" style="display:none"></div>
@@ -6757,7 +6762,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => escapeHtml(String(s == null ? '' : s));
-  let stores = [], list = [], sel = null, found = null, busy = false, cancelAsk = null, findSeq = 0, recvAsk = null;
+  let stores = [], list = [], sel = null, found = null, busy = false, cancelAsk = null, findSeq = 0, recvAsk = null, mode = 'req';
   const recvVal = {};
   const me = () => currentStore && currentStore.id;
   const fmtN = v => (v == null ? '-' : fmtQ(v));
@@ -6767,7 +6772,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     const m = String((e && e.message) || e || '');
     if (/sem_permissao/.test(m)) return 'Você não tem permissão nas duas lojas.';
     if (/produto_nao_encontrado/.test(m)) return 'Não achei esse produto na outra loja.';
-    if (/estoque_insuficiente/.test(m)) return 'A outra loja não tem essa quantidade.';
+    if (/estoque_insuficiente/.test(m)) return mode === 'send' ? 'Você não tem essa quantidade neste estoque.' : 'A outra loja não tem essa quantidade.';
     if (/qtd_invalida/.test(m)) return 'Digite uma quantidade maior que zero.';
     if (/ja_avancou|estado_mudou/.test(m)) return 'Esta transferência já foi atualizada por outra pessoa. Atualizei a lista.';
     if (/ja_cancelada/.test(m)) return 'Esta transferência já foi cancelada.';
@@ -6806,9 +6811,9 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   }
   function stepsHtml(t) {
     const cancelled = t.status === 'cancelada';
-    const names = ['1 · Pedido', '2 · Enviado', '3 · Recebido'];
+    const sd = !!t.sent_direct, names = sd ? ['1 · Enviado', '2 · Recebido'] : ['1 · Pedido', '2 · Enviado', '3 · Recebido'], first = sd ? 2 : 1;
     return '<div class="tfsteps">' + names.map((n, i) => {
-      const k = i + 1; let c = '';
+      const k = i + first; let c = '';
       if (cancelled) c = k <= t.stage ? 'x' : '';
       else if (k < t.stage || t.stage === 3) c = 'done';
       else if (k === t.stage) c = 'on';
@@ -6822,7 +6827,8 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       const legacy = !t.origin_store_id;
       const isDest = t.store_id === me(), isOrigin = t.origin_store_id === me();
       const cancelled = t.status === 'cancelada', done = t.stage === 3 && !cancelled, open = !cancelled && !done;
-      const dir = legacy ? '' : (isDest ? '<span class="tfdir in">📥 Você pediu</span>' : '<span class="tfdir out">📤 Pediram para você</span>');
+      const sd = !!t.sent_direct;
+      const dir = legacy ? '' : (sd ? (isDest ? '<span class="tfdir in">📥 Enviaram para você</span>' : '<span class="tfdir out">📤 Você enviou</span>') : (isDest ? '<span class="tfdir in">📥 Você pediu</span>' : '<span class="tfdir out">📤 Pediram para você</span>'));
       const myName = currentStore.name || currentStore.slug;
       const from = legacy ? t.from_unit : (isOrigin ? myName : storeName(t.origin_store_id));
       const to = legacy ? t.to_unit : (isDest ? myName : storeName(t.store_id));
@@ -6851,7 +6857,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
         else parts.push('<button type="button" class="tfbtn sec sm" data-act="cancel1" data-id="' + t.id + '">Cancelar</button>');
         act = '<div class="tfact">' + parts.join('') + '</div>';
       }
-      return '<div class="tfitem"><div class="tftop"><div><div class="tfname">' + esc(fmtN(t.qty)) + 'x ' + esc(t.product_name) + '</div><div class="tfmeta">' + esc(to) + ' pediu de ' + esc(from) + ' · ' + fmtDt(t.created_at) + '</div></div>' + dir + '</div>' + (legacy ? '' : stepsHtml(t)) + act + '</div>';
+      return '<div class="tfitem"><div class="tftop"><div><div class="tfname">' + esc(fmtN(t.qty)) + 'x ' + esc(t.product_name) + '</div><div class="tfmeta">' + (sd ? esc(from) + ' enviou para ' + esc(to) : esc(to) + ' pediu de ' + esc(from)) + ' · ' + fmtDt(t.created_at) + '</div></div>' + dir + '</div>' + (legacy ? '' : stepsHtml(t)) + act + '</div>';
     };
         const cls = t => {
       if (!t.origin_store_id) return 'old';
@@ -6905,23 +6911,32 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     $('tf-go').disabled = true;
     if (!from) { $('tf-n-origin').textContent = '-'; return; }
     let r;
-    try { r = await sb.rpc('pdv_transfer_find', { p_from_store: from, p_to_store: me(), p_product_id: sel.id }); } catch (e) { r = { error: e }; }
+    try { r = mode === 'send' ? await sb.rpc('pdv_transfer_send_find', { p_from_store: me(), p_to_store: from, p_product_id: sel.id }) : await sb.rpc('pdv_transfer_find', { p_from_store: from, p_to_store: me(), p_product_id: sel.id }); } catch (e) { r = { error: e }; }
     if (seq !== findSeq) return;
     if (r && r.error) { $('tf-n-origin').textContent = '-'; msg('bad', errMsg(r.error)); return; }
     const row = Array.isArray(r.data) ? r.data[0] : r.data;
     found = row || null;
-    if (!found) { $('tf-n-origin').textContent = 'não tem'; msg('bad', '🚫 Não achei "' + sel.name + '" em ' + storeName(from) + '. Procurei pelo código de barras, depois pelo código interno e depois pelo nome igual.'); return; }
-    $('tf-n-origin').textContent = fmtN(found.origin_stock);
+    if (!found) { $('tf-n-origin').textContent = 'não tem'; msg('bad', '🚫 Não achei "' + sel.name + '" em ' + storeName(from) + '. Procurei pelo código de barras, depois pelo código interno e depois pelo nome igual.' + (mode === 'send' ? ' Cadastre o produto lá antes de enviar.' : '')); return; }
+    $('tf-n-origin').textContent = fmtN(mode === 'send' ? found.dest_stock : found.origin_stock);
     msg('', '');
     checkQty();
   }
-  function goLabel() { $('tf-go').textContent = '📩 Pedir para ' + (storeName($('tf-from').value) || 'a outra loja'); }
+  function goLabel() { $('tf-go').textContent = (mode === 'send' ? '📤 Enviar para ' : '📩 Pedir para ') + (storeName($('tf-from').value) || 'a outra loja'); }
   function checkQty() {
     const q = parseBrNumber($('tf-qty').value);
-    const ok = !!found && q > 0 && q <= Number(found.origin_stock) + 1e-9;
+    const cap = mode === 'send' ? Number(sel ? sel.stock : 0) : Number(found ? found.origin_stock : 0);
+    const ok = !!found && q > 0 && q <= cap + 1e-9;
     $('tf-go').disabled = !ok || busy;
-    if (found && q > Number(found.origin_stock) + 1e-9) msg('bad', '🚫 ' + storeName($('tf-from').value) + ' só tem ' + fmtN(found.origin_stock) + '. Não dá para pedir ' + fmtN(q) + '.');
+    if (found && q > cap + 1e-9) msg('bad', mode === 'send' ? '🚫 Você só tem ' + fmtN(cap) + ' aqui. Não dá para enviar ' + fmtN(q) + '.' : '🚫 ' + storeName($('tf-from').value) + ' só tem ' + fmtN(cap) + '. Não dá para pedir ' + fmtN(q) + '.');
     else if (found && $('tf-msg').classList.contains('bad')) msg('', '');
+  }
+  function setMode(m) {
+    mode = m;
+    $('tf-mode-req').classList.toggle('on', m === 'req'); $('tf-mode-send').classList.toggle('on', m === 'send');
+    $('tf-from-lbl').textContent = m === 'send' ? 'Enviar para qual loja?' : 'Pedir para qual loja?';
+    $('tf-help').textContent = m === 'send' ? 'Use quando você já tem o produto e quer mandar para outra loja, sem ela pedir. O produto sai do seu estoque agora e a outra loja confirma quando receber.' : 'A outra loja separa e envia. O estoque só muda quando ela enviar.';
+    $('tf-n-here-lbl').textContent = m === 'send' ? 'Aqui tem (sai daqui)' : 'Aqui tem';
+    clearSel(); goLabel();
   }
   function clearSel() { sel = null; found = null; findSeq++; $('tf-sel').style.display = 'none'; $('tf-q').value = ''; $('tf-res').style.display = 'none'; msg('', ''); $('tf-q').focus(); }
 
@@ -6930,14 +6945,15 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     if (!navigator.onLine) { msg('bad', 'Sem internet. Transferência só funciona com internet.'); return; }
     const q = parseBrNumber($('tf-qty').value);
     if (!(q > 0)) { msg('bad', errMsg('qtd_invalida')); return; }
-    busy = true; $('tf-go').disabled = true; $('tf-go').textContent = 'Pedindo...';
+    busy = true; $('tf-go').disabled = true; $('tf-go').textContent = mode === 'send' ? 'Enviando...' : 'Pedindo...';
     let r;
-    try { r = await sb.rpc('pdv_transfer_request', { p_from_store: $('tf-from').value, p_to_store: me(), p_product_id: sel.id, p_qty: q }); } catch (e) { r = { error: e }; }
+    try { r = mode === 'send' ? await sb.rpc('pdv_transfer_send', { p_from_store: me(), p_to_store: $('tf-from').value, p_product_id: sel.id, p_qty: q }) : await sb.rpc('pdv_transfer_request', { p_from_store: $('tf-from').value, p_to_store: me(), p_product_id: sel.id, p_qty: q }); } catch (e) { r = { error: e }; }
     busy = false; goLabel();
     if (r && r.error) { msg('bad', errMsg(r.error)); $('tf-go').disabled = false; await refind(); return; }
-    const nm = sel.name, fromName = storeName($('tf-from').value);
+    const nm = sel.name, fromName = storeName($('tf-from').value), wasSend = mode === 'send';
     clearSel();
-    msg('ok', '📩 Pedido enviado para ' + fromName + ': ' + fmtN(q) + 'x ' + nm + '. O estoque só muda quando a loja enviar.');
+    if (wasSend) { msg('ok', '📤 Enviado para ' + fromName + ': ' + fmtN(q) + 'x ' + nm + '. O estoque desta loja já foi reduzido. ' + fromName + ' confirma quando receber.'); try { await loadCatalog(); } catch (e) {} }
+    else msg('ok', '📩 Pedido enviado para ' + fromName + ': ' + fmtN(q) + 'x ' + nm + '. O estoque só muda quando a loja enviar.');
     await loadList();
   }
   async function stepOrCancel(kind, id, st, recv) {
@@ -6974,7 +6990,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   async function open(prodId) {
     if (!sb || !currentStore) return;
     openModal('modal-transf');
-    cancelAsk = null; msg('', '');
+    cancelAsk = null; msg('', ''); setMode('req');
     $('tf-list').innerHTML = '<div class="tfempty">Carregando...</div>';
     await loadStores();
     if (!stores.length) msg('info', 'Você só tem esta loja cadastrada. Para transferir, precisa de outra loja na mesma conta.');
@@ -6994,6 +7010,8 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   $('tf-qty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); request(); } });
   $('tf-go').onclick = request;
   $('tf-clear').onclick = clearSel;
+  $('tf-mode-req').onclick = () => setMode('req');
+  $('tf-mode-send').onclick = () => setMode('send');
   $('tf-list').addEventListener('input', e => {
     const i = e.target.closest('.tfrecv-in'); if (!i) return;
     const id = Number(i.dataset.id) || i.dataset.id, t = list.find(x => x.id === id); if (!t) return;
