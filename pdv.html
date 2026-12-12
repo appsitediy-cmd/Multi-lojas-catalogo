@@ -282,7 +282,7 @@
         <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button onclick="openMotoboyModal()" class="btn-pill-white px-3.5 py-2">🛵 <kbd class="font-black">M</kbd> Painel Entregas</button>
           <button onclick="openClientsModal()" class="btn-pill-white px-3.5 py-2">👥 <kbd class="font-black">C</kbd> Clientes</button>
-          <button onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)" class="btn-pill-white px-3.5 py-2">🗃️ <kbd class="font-black">E</kbd> Estoque</button>
+          <button onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)" class="btn-pill-white px-3.5 py-2">🗃️ <kbd class="font-black">E</kbd> Estoque<span id="es-badge"></span></button>
           <button id="btn-transf" style="display:none" onclick="openTransfModal()" title="Pedir produto de outra loja e acompanhar as transferências" class="btn-pill-white px-3.5 py-2">🔁 Transferir entre lojas<span id="tf-badge"></span></button>
           <button onclick="openTrocaModal()" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">T</kbd> Troca</button>
           <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Sangria / Suprimento</button>
@@ -1314,7 +1314,7 @@
         // Por isso é UMA chamada só. (Antes eram duas, e o estoque entrava/saía em dobro.)
         const rKid = await sb.rpc('pdv_adjust_stock', { p_product_id: fm.kid.id, p_delta: kidDelta });
         if (rKid && rKid.error) { console.warn('[Estoque família]', rKid.error); return rKid; }
-        if (fm.kid.stock != null) fm.kid.stock = Math.max(0, +(Number(fm.kid.stock) + kidDelta).toFixed(3));
+        if (fm.kid.stock != null) { const _v = +(Number(fm.kid.stock) + kidDelta).toFixed(3); fm.kid.stock = pdvNegOk() ? _v : Math.max(0, _v); }
         if (fm.kid.stock != null) fm.pai.stock = Math.floor(fm.kid.stock / fm.kid.factor + 1e-9);
         await pdvSyncAutoPause(fm.kid);
         await pdvSyncAutoPause(fm.pai);
@@ -1323,7 +1323,7 @@
       const res = await sb.rpc('pdv_adjust_stock', { p_product_id: productId, p_delta: +d.toFixed(3) });
       if (res && res.error) console.warn('[Estoque]', res.error);
       if (prod && prod.stock != null) {
-        prod.stock = Math.max(0, +(Number(prod.stock) + d).toFixed(3));
+        { const _v = +(Number(prod.stock) + d).toFixed(3); prod.stock = pdvNegOk() ? _v : Math.max(0, _v); }
         await pdvSyncAutoPause(prod);
       }
       return res || { error: null };
@@ -2705,7 +2705,7 @@
       if (!navigator.onLine) salePayload.items.forEach(it => {
         if (it.product_id) {
           const p = catalog.find(x => x.id === it.product_id);
-          if (p && p.stock != null) p.stock = Math.max(0, +(p.stock - it.qty).toFixed(3));
+          if (p && p.stock != null) { const _v = +(p.stock - it.qty).toFixed(3); p.stock = pdvNegOk() ? _v : Math.max(0, _v); }
         }
       });
 
@@ -7090,6 +7090,154 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     if (el) el.innerHTML = '<div class="col-span-2 bg-cyan-50 border border-cyan-200 rounded-xl p-3 text-xs font-bold text-cyan-900">As transferências entre lojas agora ficam na tela <b>🔁 Transferir entre lojas</b> (botão no caixa).<br><button type="button" onclick="openTransfModal()" class="mt-2 px-3 py-2 rounded-xl bg-cyan-700 text-white font-black cursor-pointer">Abrir 🔁 Transferir entre lojas</button></div>';
   };
   window.loadTransfers = async function () { window.renderTransfersList(); };
+})();
+</script>
+
+<style id="ec-style">
+#es-badge{display:none;margin-left:6px;min-width:20px;height:20px;line-height:20px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;font:900 12px/20px system-ui;text-align:center;vertical-align:middle;animation:ecpulse 1.6s ease-in-out infinite}
+#es-badge.on{display:inline-block}
+@keyframes ecpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#ec-banner{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100050;width:min(560px,calc(100vw - 16px));display:none;background:#fff7ed;border:3px solid #ea580c;border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);font:700 14px/1.4 system-ui,sans-serif;color:#7c2d12}
+#ec-banner.on{display:block}
+#ec-banner .ecrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#ec-banner button{border:0;border-radius:10px;padding:9px 13px;font:900 13px system-ui;cursor:pointer}
+#ec-list{margin-bottom:10px;max-height:42vh;overflow:auto}
+#ec-list .ech{font:900 13px system-ui;color:#9a3412;text-transform:uppercase;letter-spacing:.03em}
+#ec-list .ecsub{font:700 12px/1.35 system-ui;color:#7c2d12;margin:2px 0 6px}
+#ec-list .ecit{background:#fff7ed;border:2px solid #fb923c;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+#ec-list .ecn{font:900 14px system-ui;color:#0f172a}
+#ec-list .ecs{font:800 13px system-ui;color:#9a3412;margin-top:2px}
+#ec-list .ecs b{color:#b91c1c;font-size:15px}
+#ec-list .ecb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#ec-list .ecb button{border:0;border-radius:10px;padding:8px 11px;font:900 13px system-ui;cursor:pointer;background:#059669;color:#fff}
+#ec-list .ecb button.ct{background:#2563eb}
+#ec-list .echint{font:700 11.5px/1.35 system-ui;color:#64748b;margin-top:2px}
+</style>
+<div id="ec-banner" role="alert"></div>
+<script>
+/* estoque-curto-v1: venda e baixa de estoque numa operacao so no banco; vendeu mais do que o sistema tinha = estoque fica negativo (como no sistema antigo), com aviso na venda, bolinha no botao Estoque e lista PARA CONFERIR */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => escapeHtml(String(s == null ? '' : s));
+  const fmt = v => { try { return fmtQ(v); } catch (e) { return String(v); } };
+  const oldPersist = window.persistSale, oldSync = window.syncOfflineQueue;
+  let hideT = null;
+  const noFn = e => /PGRST202|Could not find the function|42883/.test(String((e && (e.code || e.message)) || e || '') + ' ' + String((e && e.message) || ''));
+
+  function applyStock(d) {
+    try { (d && d.changed || []).forEach(c => { const p = (catalog || []).find(x => x.id == c.id); if (p) p.stock = Number(c.stock); }); } catch (e) {}
+    try { drawBadge(); } catch (e) {}
+  }
+  function aviso(list) {
+    if (!list || !list.length) return;
+    const b = $('ec-banner');
+    b.innerHTML = '<b style="font-size:15px">⚠️ ESTOQUE CURTO — confira na prateleira</b>' + list.map(s =>
+      '<div style="margin-top:6px"><b>' + esc(s.name) + '</b>: o sistema tinha <b>' + esc(fmt(s.had)) + '</b> e venderam <b>' + esc(fmt(s.asked)) + '</b>. Ficou <b style="color:#b91c1c">' + esc(fmt(s.now)) + '</b>.</div><div style="margin-top:6px;font-weight:900;font-size:15px;color:#b91c1c">CONFERIR E ARRUMAR ESTOQUE</div>').join('') +
+      '<div class="ecrow"><button type="button" id="ec-go" style="background:#ea580c;color:#fff">🗃️ Ver no Estoque</button><button type="button" id="ec-ok" style="background:#e2e8f0;color:#0f172a">OK</button></div>';
+    b.classList.add('on');
+    clearTimeout(hideT); hideT = setTimeout(() => b.classList.remove('on'), 45000);
+    $('ec-ok').onclick = () => b.classList.remove('on');
+    $('ec-go').onclick = () => { b.classList.remove('on'); try { openEstoqueMenu(); } catch (e) {} };
+  }
+
+  window.pdvNegOk = function () { try { return !!(window.__PV_NEG || (currentStore && currentStore.allow_negative_stock === true)); } catch (e) { return false; } };
+
+  window.persistSale = async function (salePayload) {
+    if (!pdvNegOk()) return oldPersist(salePayload);
+    if (!navigator.onLine) { const q = getOfflineQueue(); q.push(salePayload); saveOfflineQueue(q); return null; }
+    try {
+      const r = await sb.rpc('pdv_finalize_sale', { p_sale: salePayload });
+      if (r && r.error) throw r.error;
+      const d = (r && r.data) || {};
+      applyStock(d);
+      if (d.short && d.short.length) aviso(d.short);
+      return { id: d.id };
+    } catch (e) {
+      if (noFn(e)) { console.warn('[estoque-curto] função nova ausente, usando o jeito antigo'); return oldPersist(salePayload); }
+      console.warn('[Offline fallback]', e);
+      const q = getOfflineQueue(); q.push(salePayload); saveOfflineQueue(q);
+      showToast('🟠 Venda salva na fila local e será sincronizada assim que o banco responder.');
+      return null;
+    }
+  };
+
+  window.syncOfflineQueue = async function (showFeedback) {
+    if (!pdvNegOk()) return oldSync(showFeedback);
+    if (!navigator.onLine || !sb || !currentStore) { if (showFeedback) showToast('🟠 Sem conexão no momento.'); return; }
+    const q = getOfflineQueue(), remaining = [], shorts = [];
+    let synced = 0;
+    for (let i = 0; i < q.length; i++) {
+      const sale = q[i];
+      try {
+        const r = await sb.rpc('pdv_finalize_sale', { p_sale: sale });
+        if (r && r.error) throw r.error;
+        const d = (r && r.data) || {};
+        applyStock(d);
+        if (!d.already && d.short) shorts.push.apply(shorts, d.short);
+        synced++;
+      } catch (e) {
+        if (noFn(e) && i === 0) return oldSync(showFeedback);
+        remaining.push(sale);
+      }
+    }
+    saveOfflineQueue(remaining);
+    if (shorts.length) aviso(shorts);
+    if (showFeedback) {
+      await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
+      showToast(synced ? '🟢 ' + synced + ' venda(s) sincronizada(s) e catálogo atualizado!' : '🟢 Catálogo e vendas sincronizados!');
+    } else if (synced > 0) showToast('🟢 ' + synced + ' venda(s) offline sincronizada(s) com o Supabase!');
+  };
+
+  /* produtos com estoque negativo = faltou lançar entrada (familia: conta so o granel, nao o saco) */
+  function negList() {
+    try {
+      return (catalog || []).filter(p => {
+        if (p.stock == null || !(Number(p.stock) < 0)) return false;
+        const fm = (typeof famOf === 'function') ? famOf(p) : null;
+        return !(fm && fm.pai && fm.pai.id === p.id);
+      });
+    } catch (e) { return []; }
+  }
+  function drawBadge() {
+    const b = $('es-badge'); if (!b) return;
+    const n = negList().length;
+    b.textContent = n; b.classList.toggle('on', n > 0);
+    const btn = b.closest('button');
+    if (btn) { if (!btn.dataset.t0) btn.dataset.t0 = btn.title || ''; btn.title = n ? n + ' produto(s) para conferir: o estoque ficou negativo.' : btn.dataset.t0; }
+  }
+  setInterval(drawBadge, 1200);
+
+  const menu = $('famModalM');
+  if (menu && menu.firstElementChild && menu.firstElementChild.firstElementChild) {
+    const box = document.createElement('div'); box.id = 'ec-list';
+    menu.firstElementChild.firstElementChild.insertAdjacentElement('afterend', box);
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-ec]'); if (!b) return;
+      const p = (catalog || []).find(x => x.id == b.dataset.id); if (!p) return;
+      menu.style.display = 'none';
+      const fill = (id, v) => setTimeout(() => { const i = $(id); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } }, 120);
+      if (b.dataset.ec === 'in') {
+        try { openStockEntryModal(false); } catch (x) {}
+        fill('se-search', p.plu || p.name);
+        setTimeout(() => { const i = $('se-search'); if (i) i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }, 320);
+      } else {
+        try { openContagemEstoque(); } catch (x) {}
+        fill('famq', p.name);
+        setTimeout(() => { const r = document.querySelector('#famres [data-p="' + p.id + '"]') || document.querySelector('#famres [data-p]'); if (r) r.click(); }, 380);
+      }
+    });
+  }
+  function draw() {
+    const box = $('ec-list'); if (!box) return;
+    const L = negList();
+    box.innerHTML = L.length ? '<div class="ech">⚠️ Para conferir (' + L.length + ')</div><div class="ecsub">O estoque ficou negativo: venderam mais do que o sistema tinha. Olhe na prateleira.</div>' +
+      L.map(p => '<div class="ecit"><div class="ecn">' + esc(p.name) + '</div><div class="ecs">Sistema: <b>' + esc(fmt(p.stock)) + '</b> ' + esc(p.unit || '') + '</div><div class="ecb"><button type="button" data-ec="in" data-id="' + esc(p.id) + '">📥 Dar entrada</button><button type="button" class="ct" data-ec="ct" data-id="' + esc(p.id) + '">🔢 Contar</button></div></div>').join('') +
+      '<div class="echint">Some sozinho quando o estoque voltar a zero ou mais (entrada, contagem ou cancelamento da venda).</div>' : '';
+  }
+  const oldMenu = window.openEstoqueMenu;
+  if (typeof oldMenu === 'function') {
+    window.openEstoqueMenu = function () { const r = oldMenu.apply(this, arguments); try { $('ec-banner').classList.remove('on'); draw(); } catch (e) {} return r; };
+  }
 })();
 </script>
 
