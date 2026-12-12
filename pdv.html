@@ -6720,6 +6720,13 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 #modal-transf .tfdir{font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;white-space:nowrap}
 #modal-transf .tfdir.in{background:#dbeafe;color:#1e40af}
 #modal-transf .tfdir.out{background:#ede9fe;color:#5b21b6}
+#modal-transf .tfdiff{background:#ffedd5;border:2px solid #fb923c;color:#9a3412;border-radius:12px;padding:9px 10px;font-weight:800;font-size:13.5px;line-height:1.35;margin-top:8px}
+#modal-transf .tfdiff small{display:block;font-weight:700;margin-top:2px}
+#modal-transf .tfdiff.done{background:#f1f5f9;border-color:#cbd5e1;color:#64748b}
+#modal-transf .tfrecv{margin-top:8px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:8px;width:100%}
+#modal-transf .tfrecv label{margin:0 0 3px}
+#modal-transf .tfrecv input{width:110px}
+#modal-transf .tfrecvhint{font-size:12.5px;font-weight:800;color:#9a3412;margin-top:6px}
 #modal-transf .tfempty{font-size:13px;font-weight:700;color:#94a3b8;text-align:center;padding:10px}
 </style>
 <div id="modal-transf" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tf-title">
@@ -6750,7 +6757,8 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => escapeHtml(String(s == null ? '' : s));
-  let stores = [], list = [], sel = null, found = null, busy = false, cancelAsk = null, findSeq = 0;
+  let stores = [], list = [], sel = null, found = null, busy = false, cancelAsk = null, findSeq = 0, recvAsk = null;
+  const recvVal = {};
   const me = () => currentStore && currentStore.id;
   const fmtN = v => (v == null ? '-' : fmtQ(v));
   const fmtDt = iso => { try { return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ''); } catch (e) { return ''; } };
@@ -6784,6 +6792,18 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     drawList();
     badgeAt = 0; refreshBadge(true);
   }
+  function diffLine(t, from, to) {
+    const q = Number(t.qty), r = Number(t.received_qty), d = r - q, nm = t.product_name;
+    if (r === 0) return '🟠 Nada chegou em ' + to + '. ' + from + ' tinha mandado ' + fmtN(q) + ' de ' + nm + '.';
+    if (d < 0) return '🟠 ' + to + ' recebeu ' + fmtN(r) + ' de ' + nm + ', mas ' + from + ' tinha mandado ' + fmtN(q) + '. Faltaram ' + fmtN(-d) + '.';
+    return '🟠 ' + to + ' recebeu ' + fmtN(r) + ' de ' + nm + ', mas ' + from + ' tinha mandado ' + fmtN(q) + '. Chegaram ' + fmtN(d) + ' a mais.';
+  }
+  function recvHint(t, from, v) {
+    const q = Number(t.qty);
+    if (!(v >= 0) || Math.abs(v - q) < 1e-9) return '';
+    if (v === 0) return '🟠 Nada chegou. ' + from + ' será avisada.';
+    return '🟠 ' + (v < q ? 'Faltam ' + fmtN(q - v) : 'Chegaram ' + fmtN(v - q) + ' a mais') + '. ' + from + ' será avisada.';
+  }
   function stepsHtml(t) {
     const cancelled = t.status === 'cancelada';
     const names = ['1 · Pedido', '2 · Enviado', '3 · Recebido'];
@@ -6809,12 +6829,23 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       let act = '';
       if (legacy) act = '<div class="tfmeta">Transferência antiga (feita antes desta tela). Não dá para mexer por aqui.</div>';
       else if (cancelled) act = '<div class="tfmeta">❌ Cancelada' + (t.stage === 2 ? ' (as unidades voltaram para ' + esc(from) + ')' : '') + '</div>';
-      else if (done) act = '<div class="tfmeta">✅ Recebida em ' + esc(to) + ' · ' + fmtDt(t.updated_at) + '</div>';
+      else if (done) {
+        const hasDiff = t.received_qty != null && Number(t.received_qty) !== Number(t.qty);
+        act = '<div class="tfmeta">✅ Recebida em ' + esc(to) + ' · ' + fmtDt(t.updated_at) + '</div>';
+        if (hasDiff) {
+          act += '<div class="tfdiff' + (t.diff_open ? '' : ' done') + '">' + esc(diffLine(t, from, to)) + '<small>' + (!t.diff_open ? 'Já conferido.' : (isOrigin ? 'Veja se o estoque da ' + esc(from) + ' está certo.' : 'A ' + esc(from) + ' foi avisada.')) + '</small></div>';
+          if (t.diff_open && isOrigin) act += '<div class="tfact" style="margin-top:6px"><button type="button" class="tfbtn sm" data-act="ack" data-id="' + t.id + '">Já conferi o meu estoque</button></div>';
+        }
+      }
       else {
         const parts = [];
         if (t.stage === 1 && isOrigin) parts.push('<button type="button" class="tfbtn" data-act="step" data-id="' + t.id + '" data-st="1">🚚 Enviei para ' + esc(to) + ' (tira ' + esc(fmtN(t.qty)) + ' do meu estoque)</button>');
         else if (t.stage === 1) parts.push('<div class="tfwait">⏳ Esperando ' + esc(from) + ' enviar. Nada mudou no estoque ainda.</div>');
-        else if (t.stage === 2 && isDest) parts.push('<button type="button" class="tfbtn" data-act="step" data-id="' + t.id + '" data-st="2">✅ Recebi de ' + esc(from) + ' (soma ' + esc(fmtN(t.qty)) + ' no meu estoque)</button>');
+        else if (t.stage === 2 && isDest) {
+          const rv = recvVal[t.id] != null ? recvVal[t.id] : fmtN(t.qty);
+          const pv = parseBrNumber(rv), ask = recvAsk && recvAsk.id === t.id && recvAsk.q === pv;
+          parts.push('<div class="tfrecv"><label>Quantos chegaram de verdade? (' + esc(from) + ' mandou ' + esc(fmtN(t.qty)) + ')</label><div class="tfrow" style="margin-top:0"><input type="text" inputmode="decimal" class="tfrecv-in" data-id="' + t.id + '" value="' + esc(rv) + '" autocomplete="off"><button type="button" class="tfbtn tfrecv-go" data-act="step" data-id="' + t.id + '" data-st="2">' + (ask ? '⚠️ Confirmar: chegaram ' + esc(fmtN(pv)) : '✅ Recebi de ' + esc(from)) + '</button></div><div class="tfrecvhint" data-hint="' + t.id + '">' + esc(recvHint(t, from, pv)) + '</div></div>');
+        }
         else if (t.stage === 2) parts.push('<div class="tfwait">🚚 Enviado. Esperando ' + esc(to) + ' confirmar que recebeu.</div>');
         if (cancelAsk === t.id) parts.push('<button type="button" class="tfbtn red sm" data-act="cancel2" data-id="' + t.id + '">Confirmar cancelamento' + (t.stage === 2 ? ' (as unidades voltam para ' + esc(from) + ')' : '') + '</button><button type="button" class="tfbtn sec sm" data-act="cancelno">Não cancelar</button>');
         else parts.push('<button type="button" class="tfbtn sec sm" data-act="cancel1" data-id="' + t.id + '">Cancelar</button>');
@@ -6824,14 +6855,16 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     };
         const cls = t => {
       if (!t.origin_store_id) return 'old';
+      if (t.status !== 'cancelada' && t.stage === 3 && t.diff_open && t.origin_store_id === me()) return 'diff';
       if (t.status === 'cancelada' || t.stage === 3) return 'end';
       if (t.stage === 1 && t.origin_store_id === me()) return 'send';
       if (t.stage === 2 && t.store_id === me()) return 'recv';
       return 'wait';
     };
     const G = [
+      ['diff', '🟠 DIFERENÇA PARA CONFERIR', 'A outra loja recebeu uma quantidade diferente da que você mandou. Confira o seu estoque.'],
       ['send', '📤 PARA VOCÊ ENVIAR', 'Outra loja pediu. Separe, mande e aperte o botão.'],
-      ['recv', '📥 PARA VOCÊ RECEBER', 'Já foi enviado para você. Quando chegar, aperte o botão.'],
+      ['recv', '📥 PARA VOCÊ RECEBER', 'Já foi enviado para você. Conte o que chegou e aperte o botão.'],
       ['wait', '⏳ ESPERANDO A OUTRA LOJA', 'Nada para você fazer agora.'],
       ['end', '✅ CONCLUÍDAS E CANCELADAS', ''],
       ['old', '🗂️ ANTIGAS', '']
@@ -6907,21 +6940,35 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     msg('ok', '📩 Pedido enviado para ' + fromName + ': ' + fmtN(q) + 'x ' + nm + '. O estoque só muda quando a loja enviar.');
     await loadList();
   }
-  async function stepOrCancel(kind, id, st) {
+  async function stepOrCancel(kind, id, st, recv) {
     if (busy) return;
     if (!navigator.onLine) { msg('bad', 'Sem internet. Transferência só funciona com internet.'); return; }
     busy = true;
     document.querySelectorAll('#tf-list button').forEach(b => b.disabled = true);
     let r;
     try {
-      r = kind === 'step' ? await sb.rpc('pdv_transfer_step', { p_id: id, p_expected_stage: st }) : await sb.rpc('pdv_transfer_cancel', { p_id: id });
+      r = kind === 'step' ? await sb.rpc('pdv_transfer_step', st === 2 && recv != null ? { p_id: id, p_expected_stage: st, p_received_qty: recv } : { p_id: id, p_expected_stage: st }) : await sb.rpc('pdv_transfer_cancel', { p_id: id });
     } catch (e) { r = { error: e }; }
-    busy = false; cancelAsk = null;
+    busy = false; cancelAsk = null; recvAsk = null;
+    const tr0 = list.find(x => x.id === id);
     if (r && r.error) msg('bad', errMsg(r.error));
-    else msg('ok', kind === 'cancel' ? '❌ Transferência cancelada.' : (st === 1 ? '🚚 Marcado como enviado. O estoque desta loja já foi reduzido.' : '✅ Recebido. O estoque desta loja foi atualizado.'));
+    else if (kind === 'step' && st === 2 && tr0 && recv != null && Number(recv) !== Number(tr0.qty)) { delete recvVal[id]; msg('ok', '✅ Recebido: chegaram ' + fmtN(recv) + '. O estoque desta loja subiu ' + fmtN(recv) + ' e a outra loja foi avisada da diferença.'); }
+    else { delete recvVal[id]; msg('ok', kind === 'cancel' ? '❌ Transferência cancelada.' : (st === 1 ? '🚚 Marcado como enviado. O estoque desta loja já foi reduzido.' : '✅ Recebido. O estoque desta loja foi atualizado.')); }
     try { await loadCatalog(); } catch (e) {}
     await loadList();
     if (sel) { const p = (catalog || []).find(x => x.id === sel.id); if (p) { sel = p; $('tf-n-here').textContent = fmtN(p.stock); } }
+  }
+
+  async function ackDiff(id) {
+    if (busy) return;
+    if (!navigator.onLine) { msg('bad', 'Sem internet. Tente de novo quando a internet voltar.'); return; }
+    busy = true;
+    document.querySelectorAll('#tf-list button').forEach(b => b.disabled = true);
+    let r;
+    try { r = await sb.rpc('pdv_transfer_ack_diff', { p_id: id }); } catch (e) { r = { error: e }; }
+    busy = false;
+    if (r && r.error) msg('bad', errMsg(r.error)); else msg('ok', '✅ Diferença conferida.');
+    await loadList();
   }
 
   async function open(prodId) {
@@ -6947,10 +6994,29 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   $('tf-qty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); request(); } });
   $('tf-go').onclick = request;
   $('tf-clear').onclick = clearSel;
+  $('tf-list').addEventListener('input', e => {
+    const i = e.target.closest('.tfrecv-in'); if (!i) return;
+    const id = Number(i.dataset.id) || i.dataset.id, t = list.find(x => x.id === id); if (!t) return;
+    recvVal[id] = i.value; recvAsk = null;
+    const h = document.querySelector('[data-hint="' + id + '"]'), bt = i.parentElement.querySelector('.tfrecv-go');
+    const from = t.origin_store_id === me() ? (currentStore.name || currentStore.slug) : storeName(t.origin_store_id);
+    if (h) h.textContent = recvHint(t, from, parseBrNumber(i.value));
+    if (bt) bt.textContent = '✅ Recebi de ' + from;
+  });
+  $('tf-list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.tfrecv-in')) { e.preventDefault(); const b = e.target.parentElement.querySelector('.tfrecv-go'); if (b) b.click(); } });
   $('tf-list').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, id = Number(b.dataset.id) || b.dataset.id;
-    if (a === 'step') stepOrCancel('step', id, Number(b.dataset.st));
+    if (a === 'step' && Number(b.dataset.st) === 2) {
+      const t = list.find(x => x.id === id), inp = document.querySelector('.tfrecv-in[data-id="' + id + '"]');
+      if (!t) return;
+      const raw = inp ? String(inp.value).trim() : '', q = inp ? parseBrNumber(raw) : Number(t.qty);
+      if (inp && (raw === '' || !(q >= 0))) { msg('bad', 'Digite quantos chegaram de verdade (pode ser 0).'); inp.focus(); return; }
+      if (Math.abs(q - Number(t.qty)) > 1e-9 && !(recvAsk && recvAsk.id === id && recvAsk.q === q)) { recvAsk = { id, q }; msg('', ''); drawList(); return; }
+      stepOrCancel('step', id, 2, q);
+    }
+    else if (a === 'step') stepOrCancel('step', id, Number(b.dataset.st));
+    else if (a === 'ack') ackDiff(id);
     else if (a === 'cancel1') { cancelAsk = id; drawList(); }
     else if (a === 'cancelno') { cancelAsk = null; drawList(); }
     else if (a === 'cancel2') stepOrCancel('cancel', id);
@@ -6973,20 +7039,22 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       }
       btn.style.display = multi ? '' : 'none';
       if (!multi) return;
-      const r2 = await sb.from('pdv_transfers').select('id,store_id,origin_store_id,stage,status').eq('status', 'ativa').lt('stage', 3);
+      const r2 = await sb.from('pdv_transfers').select('id,store_id,origin_store_id,stage,status,qty,received_qty,diff_open').eq('status', 'ativa').or('stage.lt.3,diff_open.eq.true');
       if (r2 && r2.error) return;
-      const rows = ((r2 && r2.data) || []).filter(t => t.status !== 'cancelada' && t.stage < 3);
+      const rows = ((r2 && r2.data) || []).filter(t => t.status !== 'cancelada' && (t.stage < 3 || t.diff_open));
       const send = rows.filter(t => t.stage === 1 && t.origin_store_id === me()).length;
       const recv = rows.filter(t => t.stage === 2 && t.store_id === me()).length;
-      const n = send + recv, b = $('tf-badge');
+      const diff = rows.filter(t => t.stage === 3 && t.diff_open && t.origin_store_id === me()).length;
+      const n = send + recv + diff, b = $('tf-badge');
       b.textContent = n; b.classList.toggle('on', n > 0);
-      btn.title = n ? ((send ? send + ' para você enviar' : '') + (send && recv ? ' · ' : '') + (recv ? recv + ' para você receber' : '')) : 'Pedir produto de outra loja e acompanhar as transferências';
+      btn.title = n ? [send ? send + ' para você enviar' : '', recv ? recv + ' para você receber' : '', diff ? diff + ' diferença para conferir' : ''].filter(Boolean).join(' · ') : 'Pedir produto de outra loja e acompanhar as transferências';
       const prev = badgeLast;
-      badgeLast = { send, recv };
+      badgeLast = { send, recv, diff };
       if (n > 0 && $('modal-transf').classList.contains('hidden')) {
-        if (!prev) showToast('🔁 Transferência: ' + (send ? send + ' para você ENVIAR' : '') + (send && recv ? ' e ' : '') + (recv ? recv + ' para você RECEBER' : '') + '. Veja no botão 🔁 Transferir entre lojas.');
+        if (!prev) showToast('🔁 Transferência: ' + [send ? send + ' para você ENVIAR' : '', recv ? recv + ' para você RECEBER' : '', diff ? diff + ' diferença para CONFERIR' : ''].filter(Boolean).join(', ') + '. Veja no botão 🔁 Transferir entre lojas.');
         else if (send > prev.send) showToast('📤 Uma loja pediu um produto para você enviar. Veja em 🔁 Transferir entre lojas.');
         else if (recv > prev.recv) showToast('📥 Um produto foi enviado para você. Veja em 🔁 Transferir entre lojas.');
+        else if (diff > prev.diff) showToast('🟠 Uma loja recebeu uma quantidade diferente da que você enviou. Veja em 🔁 Transferir entre lojas.');
       }
     } catch (e) { console.warn('[transf] aviso', e); }
     finally { badgeBusy = false; }
