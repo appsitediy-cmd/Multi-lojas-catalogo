@@ -4093,7 +4093,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       let add = 0; for (let j = 0; j <= i; j++) if (key(stockEntryDraft[j]) === k0) add += conv(stockEntryDraft[j]);
       const base = fm ? (+fm.kid.stock || 0) : (+p.stock || 0);
       const txt = fm ? famTxt(fm.pai, fm.kid) : `${fmtQ(+p.stock || 0)} ${famW(p.unit, +p.stock || 0)}`;
-      return { txt, alerta: base > 0 && add >= base * 0.8 };
+      return Object.assign({ txt }, window.seDup ? window.seDup(i) : { alerta: false });
     }
 
     function sePick(i) {
@@ -4212,7 +4212,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (warns) {
           const w = document.createElement('div');
           w.style.cssText = 'font-weight:900;font-size:13px;color:#be123c;background:#fff1f2;border:2px solid #fb7185;border-radius:10px;padding:8px;margin-bottom:10px';
-          w.innerHTML = '⚠️ ' + warns + (warns === 1 ? ' linha merece' : ' linhas merecem') + ' atenção. Confira: <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">É lançamento repetido ou número errado?</span>';
+          w.innerHTML = '⚠️ ' + warns + (warns === 1 ? ' linha merece' : ' linhas merecem') + ' atenção. Confira: <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">É a mesma nota lançada de novo?</span>';
           box.appendChild(w);
         }
         const back = document.createElement('button');
@@ -4295,10 +4295,10 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         ${(() => { const _h = seHoje(i); const _al = !!(_h && _h.alerta); return `<div class="${_al ? 'bg-rose-50 border-2 border-rose-400' : 'bg-emerald-50 border border-emerald-200'} rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <div>
             <div class="font-black text-slate-800">+${fmtQ(it.qty)} ${escapeHtml(famW(it.unit, it.qty))} • ${escapeHtml(it.name)}<span class="text-emerald-700">${escapeHtml(famEntradaTxt(it))}</span></div>
-            ${_al ? `<div class="text-[11px] font-black text-rose-700">⚠️ Confira: hoje já tem ${escapeHtml(_h.txt)} e esta entrada é do tamanho disso. <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">Não é lançamento repetido?</span></div>` : ''}
+            ${_al ? `<div class="text-[11px] font-black text-rose-700">⚠️ ${escapeHtml(_h.aviso || '')} <span style="display:inline-block;background:#e11d48;color:#fff;padding:2px 9px;border-radius:7px;font-weight:900;font-size:12px;margin-top:3px">É a mesma nota?</span></div>` : ''}
             ${it.cost ? `<div class="text-[10px] font-bold text-emerald-800">🔒 Novo Custo: ${brl(it.cost)}</div>` : ''}
           </div>
-          <span class="ml-auto text-right text-[11px] font-black ${_al ? 'text-rose-700' : 'text-emerald-800'}" style="white-space:nowrap" title="Estoque antes e depois desta entrada">${_h ? 'Hoje: ' + escapeHtml(_h.txt) + '<br>' : ''}Fica: ${escapeHtml(seFica(i))}</span>
+          <span class="ml-auto text-right text-[11px] font-black ${_al ? 'text-rose-700' : 'text-emerald-800'}" style="white-space:nowrap" title="Estoque antes e depois desta entrada">${_h ? 'Agora: ' + escapeHtml(_h.txt) + '<br>' : ''}Fica: ${escapeHtml(seFica(i))}</span>
           <button onclick="stockEntryDraft.splice(${i},1); renderStockEntryDraft();" class="text-rose-600 font-black cursor-pointer">✕</button>
         </div>`; })()}`).join('') : '<div class="text-center py-4 text-slate-400 font-bold">Adicione acima os produtos que chegaram na nota.</div>';
     }
@@ -4309,7 +4309,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (window.__seBusy) return;
       {
         const _rows = stockEntryDraft.map((it, i) => { const _h = seHoje(i);
-          return { text: '+' + fmtQ(it.qty) + ' ' + famW(it.unit, it.qty) + ' • ' + it.name, detail: (_h ? 'Hoje: ' + _h.txt + '  →  ' : '') + 'Fica: ' + seFica(i), warn: !!(_h && _h.alerta) }; });
+          return { text: '+' + fmtQ(it.qty) + ' ' + famW(it.unit, it.qty) + ' • ' + it.name, detail: (_h && _h.alerta ? _h.aviso + '  ' : '') + (_h ? 'Agora tem: ' + _h.txt + '  →  ' : '') + 'Fica: ' + seFica(i), warn: !!(_h && _h.alerta) }; });
         const _okc = await pdvConfirmSave({
           title: '📥 Confirmar entrada de mercadoria',
           intro: 'Confira antes de salvar: ' + stockEntryDraft.length + (stockEntryDraft.length === 1 ? ' produto.' : ' produtos.') + '\nDepois de salvo, o estoque já muda na hora.',
@@ -5832,7 +5832,7 @@ const fmtT=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',d
 
 /* ----- diário ----- */
 async function l2log(action,what,by,extra){
-  if(!active()||!currentStore)return;
+  if(!currentStore)return;
   const row={store_id:currentStore.id,unit_code:storeSlug,staff_id:L2.op?L2.op.id:null,staff_name:L2.op?L2.op.name:null,action,details:Object.assign({what,by:by?by.name:null},extra||{})};
   try{const{error}=await sb.from('pdv_audit_log').insert(row);if(error)console.warn('diário',error.message);}catch(e){console.warn('diário',e);}
 }
@@ -6121,7 +6121,8 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   <button type="button" data-em="1" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;border:0;border-radius:14px;padding:14px 16px;background:#059669;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">📥</span><span><b style="font-size:17px;display:block">Entrada</b><small style="opacity:.9">Chegou mercadoria / nota · atalho: <b>e</b> + Enter na barra</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">1</span></button>
   <button type="button" data-em="2" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;border:0;border-radius:14px;padding:14px 16px;background:#e11d48;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">➖</span><span><b style="font-size:17px;display:block">Saída</b><small style="opacity:.9">Perda, rasgou, vencido, uso da loja</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">2</span></button>
   <button type="button" data-em="3" style="display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:14px 16px;background:#2563eb;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">🔢</span><span><b style="font-size:17px;display:block">Acerto de estoque</b><small style="opacity:.9">Contar a prateleira · um produto ou por fornecedor</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">3</span></button>
-  <div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Clique ou aperte 1, 2 ou 3 · Esc fecha</div>
+<button type="button" data-hm="1" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px 16px;background:#7c3aed;color:#fff;cursor:pointer;text-align:left"><span style="font-size:26px">📜</span><span><b style="font-size:16px;display:block">Histórico</b><small style="opacity:.9">Ver o que já entrou, saiu ou foi acertado · por dia e por produto</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">4</span></button>
+  <div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Clique ou aperte 1, 2, 3 ou 4 · Esc fecha</div>
  </div></div>
 
 <script>
@@ -7266,6 +7267,201 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     } catch (e) { console.warn('diario reabriu_venda', e); }
     return r;
   };
+})();
+</script>
+
+<script>
+/* entrada-repetida-v1: avisa so quando o MESMO produto (mesmo id) ja recebeu entrada hoje (diario)  */
+(function () {
+  const TZ = 'America/Sao_Paulo';
+  window.__seLog = []; window.__seLogDia = '';
+  const dia = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+  const hm = iso => new Date(iso).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const qtxt = x => { let u = x.unit || 'UN'; try { u = famW(x.unit, x.qty); } catch (e) {} let n = String(x.qty); try { n = fmtQ(x.qty); } catch (e) {} return n + ' ' + u; };
+  window.seDup = function (i) {
+    const it = stockEntryDraft[i]; if (!it) return { alerta: false };
+    const pid = Number(it.product_id), partes = [];
+    if (window.__seLogDia === dia()) {
+      const hits = [];
+      (window.__seLog || []).forEach(r => { const its = (r.details && Array.isArray(r.details.items)) ? r.details.items : []; its.forEach(x => { if (Number(x.id) === pid) hits.push({ t: r.created_at, who: r.staff_name, x }); }); });
+      hits.sort((a, b) => new Date(a.t) - new Date(b.t));
+      if (hits.length === 1) partes.push('Hoje às ' + hm(hits[0].t) + (hits[0].who ? ' (' + hits[0].who + ')' : '') + ' já entrou ' + qtxt(hits[0].x) + ' deste produto.');
+      else if (hits.length > 1) partes.push('Hoje já entrou ' + hits.length + ' vezes deste produto: ' + hits.map(h => hm(h.t) + (h.who ? ' (' + h.who + ')' : '') + ' ' + qtxt(h.x)).join(' · ') + '.');
+    }
+    return partes.length ? { alerta: true, aviso: partes.join(' ') } : { alerta: false };
+  };
+  async function carregar() {
+    try {
+      if (!navigator.onLine || typeof sb === 'undefined' || !currentStore) return;
+      const d = dia(), ini = new Date(d + 'T00:00:00-03:00');
+      const r = await sb.from('pdv_audit_log').select('created_at,staff_name,details').eq('store_id', currentStore.id).eq('action', 'entrada').gte('created_at', ini.toISOString()).order('created_at', { ascending: true }).limit(300);
+      if (r.error) throw r.error;
+      window.__seLog = (r.data || []).filter(x => new Date(x.created_at) >= ini); window.__seLogDia = d;
+      const m = document.getElementById('modal-stock-entry');
+      if (m && !m.classList.contains('hidden') && typeof renderStockEntryDraft === 'function') renderStockEntryDraft();
+    } catch (e) { console.warn('entrada-repetida', e); }
+  }
+  const oldSave = window.confirmStockEntryBatch;
+  if (typeof oldSave === 'function') window.confirmStockEntryBatch = async function () {
+    try { await Promise.race([carregar(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    return oldSave.apply(this, arguments);
+  };
+  const old = window.openStockEntryModal;
+  window.openStockEntryModal = function () { const r = old.apply(this, arguments); carregar(); return r; };
+})();
+</script>
+
+<style id="hs-style">
+#hs-modal{display:none;position:fixed;inset:0;z-index:100002;background:rgba(15,23,42,.6);align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#0f172a}
+#hs-modal .hs-box{background:#fff;width:560px;max-width:96vw;height:min(88vh,760px);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden;border-top:6px solid #7c3aed}
+#hs-modal .hs-top{padding:12px 14px 8px}
+#hs-modal .hs-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#hs-modal .hs-chip{border:2px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:6px 11px;font:900 12px system-ui;cursor:pointer}
+#hs-modal .hs-chip.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+#hs-modal input.hs-q,#hs-modal select.hs-d{border:1.5px solid #c4b5fd;border-radius:10px;padding:8px 10px;font:700 14px system-ui}
+#hs-modal .hs-list{flex:1;overflow:auto;padding:0 14px 14px}
+#hs-modal .hs-day{position:sticky;top:0;background:#fff;font:900 12px system-ui;color:#6d28d9;text-transform:uppercase;letter-spacing:.04em;padding:10px 0 4px;z-index:1}
+#hs-modal .hs-rec{border:2px solid #e2e8f0;border-radius:12px;margin-bottom:7px;overflow:hidden;background:#fff}
+#hs-modal .hs-rec.entrada{border-left:6px solid #059669}
+#hs-modal .hs-rec.saida{border-left:6px solid #e11d48}
+#hs-modal .hs-rec.contagem{border-left:6px solid #2563eb}
+#hs-modal .hs-h{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;width:100%;border:0;background:#fff;text-align:left;font:inherit;color:inherit}
+#hs-modal .hs-h b{font:900 14px system-ui}
+#hs-modal .hs-h small{display:block;color:#64748b;font:700 12px system-ui;margin-top:1px}
+#hs-modal .hs-t{font:900 13px system-ui;color:#334155;white-space:nowrap}
+#hs-modal .hs-arrow{margin-left:auto;color:#94a3b8;font-size:14px}
+#hs-modal .hs-its{border-top:1px solid #e2e8f0;background:#f8fafc;padding:4px 10px 8px}
+#hs-modal .hs-it{display:flex;gap:8px;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e2e8f0;font:700 13px system-ui}
+#hs-modal .hs-it:last-child{border-bottom:0}
+#hs-modal .hs-it.hit{background:#fef9c3;border-radius:6px;padding-left:4px;padding-right:4px}
+#hs-modal .hs-it span.r{white-space:nowrap;text-align:right;color:#334155}
+#hs-modal .hs-pos{color:#047857;font-weight:900}
+#hs-modal .hs-neg{color:#be123c;font-weight:900}
+#hs-modal .hs-empty{padding:26px 8px;text-align:center;color:#64748b;font:700 14px/1.4 system-ui}
+#hs-modal .hs-foot{padding:8px 14px;border-top:1px solid #e2e8f0;font:700 11.5px/1.35 system-ui;color:#64748b}
+</style>
+<div id="hs-modal"><div class="hs-box">
+  <div class="hs-top">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">📜 Histórico de estoque</b><button type="button" id="hs-x" style="border:0;background:#f1f5f9;border-radius:9px;font-size:16px;padding:3px 10px;cursor:pointer">✕</button></div>
+    <div class="hs-chips" id="hs-chips"></div>
+    <div style="display:flex;gap:8px"><input class="hs-q" id="hs-q" type="text" autocomplete="off" placeholder="🔍 Buscar produto (nome ou código)" style="flex:1;min-width:0"><select class="hs-d" id="hs-d"><option value="0">Hoje</option><option value="3">3 dias</option><option value="7" selected>7 dias</option></select></div>
+  </div>
+  <div class="hs-list" id="hs-list"></div>
+  <div class="hs-foot" id="hs-foot"></div>
+</div></div>
+<script>
+/* historico-estoque-v1: lê o diário do caixa (entrada, saída e acerto) e mostra por dia; toque para abrir a lista de produtos */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nrm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fq = v => { try { return fmtQ(v); } catch (e) { return String(v); } };
+  const H = { f: '', days: 7, q: '', recs: [], open: {}, loaded: false, cut: false };
+  const TZ = 'America/Sao_Paulo';
+  const dkey = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
+  const dlabel = iso => {
+    const k = dkey(iso), hoje = dkey(Date.now()), ont = dkey(Date.now() - 86400000);
+    const w = new Date(iso).toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+    return (k === hoje ? 'Hoje · ' : k === ont ? 'Ontem · ' : '') + w;
+  };
+  const tlabel = iso => new Date(iso).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const KIND = { entrada: ['📥', 'Entrada de mercadoria'], saida: ['➖', 'Saída de estoque'], contagem: ['🔢', 'Acerto de estoque'] };
+
+  function catName(id) { try { const p = (catalog || []).find(x => x.id == id); return p ? p.name : null; } catch (e) { return null; } }
+  function parseEntrada(r) {
+    const d = r.details || {};
+    if (Array.isArray(d.items) && d.items.length) return d.items.map(i => ({ name: i.name || catName(i.id) || '—', qty: +i.qty || 0, unit: i.unit || '', after: i.after }));
+    return String(d.what || '').split(' · ').filter(Boolean).map(s => {
+      const m = s.match(/^\+([\d.,]+)\s+(\S*)\s+(.*?)(?:\s+\(ficou ([^)]*)\))?$/);
+      return m ? { name: m[3], qty: parseFloat(String(m[1]).replace(',', '.')) || 0, unit: m[2], after: m[4] } : { name: s, qty: 0, unit: '' };
+    });
+  }
+  function parseSaida(r) {
+    const d = r.details || {}, w = String(d.what || '');
+    const mu = w.match(/^-([\d.,]+)\s+(\S+)\s+/), af = w.match(/\(ficou ([^)]*)\)/);
+    const name = catName(d.id) || w.replace(/^-[\d.,]+\s+\S+\s+/, '').replace(/\s·\s.*$/, '').replace(/\s*\(ficou.*$/, '');
+    return [{ name, qty: +d.qty || (mu ? parseFloat(mu[1].replace(',', '.')) : 0), unit: mu ? mu[2] : '', after: af ? af[1] : undefined, motivo: d.motivo || '' }];
+  }
+  function parseContagem(r) {
+    const d = r.details || {}, w = String(d.what || '');
+    const name = catName(d.id) || w.split(': era')[0] || '—';
+    const mu = w.match(/contou [\d.,]+\s+(\S+)/);
+    return [{ name, antes: d.antes, depois: d.depois, unit: mu ? mu[1] : '' }];
+  }
+  function build(rows) {
+    const recs = [];
+    rows.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).forEach(r => {
+      const k = r.action; if (!KIND[k]) return;
+      const items = k === 'entrada' ? parseEntrada(r) : k === 'saida' ? parseSaida(r) : parseContagem(r);
+      const last = recs[recs.length - 1];
+      if (k !== 'entrada' && last && last.kind === k && (last.who || '') === (r.staff_name || '') && (new Date(last.tEnd) - new Date(r.created_at)) <= 150000) {
+        last.items.push(...items); last.tEnd = r.created_at; return;
+      }
+      recs.push({ id: recs.length, kind: k, t: r.created_at, tEnd: r.created_at, who: r.staff_name || '', items });
+    });
+    recs.forEach(rc => { if (rc.kind !== 'entrada') rc.items.reverse(); });
+    return recs;
+  }
+  const hit = (it, q) => !q || q.split(/\s+/).every(w => nrm(it.name).includes(w));
+  function itemHtml(it, kind, q) {
+    let right = '';
+    if (kind === 'entrada') right = '<span class="hs-pos">+' + esc(fq(it.qty)) + ' ' + esc(it.unit) + '</span>' + (it.after != null && it.after !== '' ? ' <span style="color:#64748b">· ficou ' + esc(it.after) + '</span>' : '');
+    else if (kind === 'saida') right = '<span class="hs-neg">−' + esc(fq(it.qty)) + ' ' + esc(it.unit) + '</span>' + (it.motivo ? ' <span style="color:#64748b">· ' + esc(it.motivo) + '</span>' : '') + (it.after != null ? ' <span style="color:#64748b">· ficou ' + esc(it.after) + '</span>' : '');
+    else {
+      const a = it.antes, d = it.depois, df = (a != null && d != null) ? +(d - a).toFixed(3) : null;
+      right = 'era ' + (a == null ? '—' : esc(fq(a))) + ' → contou <b>' + esc(fq(d)) + '</b> ' + (df == null ? '' : df === 0 ? '<span class="hs-pos">· certo</span>' : '<span class="' + (df > 0 ? 'hs-pos' : 'hs-neg') + '">· ' + (df > 0 ? '+' : '−') + esc(fq(Math.abs(df))) + '</span>');
+    }
+    return '<div class="hs-it' + (q && hit(it, q) ? ' hit' : '') + '"><span>' + esc(it.name) + '</span><span class="r">' + right + '</span></div>';
+  }
+  function draw() {
+    const q = nrm(H.q).trim();
+    $('hs-chips').innerHTML = [['', 'Tudo'], ['entrada', '📥 Entradas'], ['saida', '➖ Saídas'], ['contagem', '🔢 Acertos']].map(([k, t]) => '<button type="button" class="hs-chip' + (H.f === k ? ' on' : '') + '" data-f="' + k + '">' + t + '</button>').join('');
+    const L = $('hs-list');
+    if (!H.loaded) { L.innerHTML = '<div class="hs-empty">Carregando...</div>'; return; }
+    const recs = H.recs.filter(r => (!H.f || r.kind === H.f) && (!q || r.items.some(i => hit(i, q))));
+    if (!recs.length) {
+      const o = H.f ? ({ entrada: 'entrada', saida: 'saída', contagem: 'acerto' }[H.f]) : 'entrada, saída ou acerto';
+      L.innerHTML = '<div class="hs-empty">' + (q ? 'Não achei nenhuma ' + o + ' de “' + esc(H.q.trim()) + '” ' + (H.days === 0 ? 'hoje' : 'nos últimos ' + H.days + ' dias') + '.<br><small>Se era para ter entrado, lance a entrada agora para não faltar no sistema.</small>' : 'Nada registrado ' + (H.days === 0 ? 'hoje' : 'nos últimos ' + H.days + ' dias') + '.') + '</div>';
+      $('hs-foot').textContent = ''; return;
+    }
+    let day = '', html = '';
+    recs.forEach(r => {
+      const dl = dlabel(r.t); if (dl !== day) { day = dl; html += '<div class="hs-day">' + esc(day) + '</div>'; }
+      const open = q ? true : !!H.open[r.id], n = r.items.length;
+      const dif = r.kind === 'contagem' ? r.items.filter(i => i.antes != null && i.depois != null && +i.antes !== +i.depois).length : 0;
+      const sum = n + (n === 1 ? ' produto' : ' produtos') + (r.kind === 'contagem' ? ' · ' + (dif ? dif + ' com diferença' : 'tudo certo') : '');
+      html += '<div class="hs-rec ' + r.kind + '"><button type="button" class="hs-h" data-id="' + r.id + '"><span style="font-size:22px">' + KIND[r.kind][0] + '</span><span><b>' + KIND[r.kind][1] + '</b><small>' + esc(sum) + ' · por ' + esc(r.who || '—') + '</small></span><span class="hs-t" style="margin-left:auto">' + esc(tlabel(r.t)) + '</span><span class="hs-arrow">' + (open ? '▾' : '▸') + '</span></button>' +
+        (open ? '<div class="hs-its">' + r.items.map(i => itemHtml(i, r.kind, q)).join('') + '</div>' : '') + '</div>';
+    });
+    L.innerHTML = html;
+    $('hs-foot').textContent = 'Toque numa linha para ver os produtos. Só entradas, saídas e acertos; vendas e transferências ficam nas outras telas.' + (H.cut ? ' Mostrando só os mais recentes.' : '');
+  }
+  async function load() {
+    H.loaded = false; draw();
+    const since = (H.days === 0 ? new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + 'T00:00:00-03:00') : new Date(Date.now() - H.days * 86400000)).toISOString();
+    const r = await sb.from('pdv_audit_log').select('created_at,staff_name,action,details').eq('store_id', currentStore.id).in('action', ['entrada', 'saida', 'contagem']).gte('created_at', since).order('created_at', { ascending: false }).limit(1500);
+    if (r.error) { $('hs-list').innerHTML = '<div class="hs-empty">Não consegui ler o histórico agora: ' + esc(r.error.message) + '</div>'; return; }
+    H.cut = (r.data || []).length >= 1500;
+    H.recs = build(r.data || []); H.open = {}; H.loaded = true; draw();
+  }
+  window.openHistoricoEstoque = function () {
+    if (!currentStore) { try { showToast('Abra o caixa primeiro.'); } catch (e) {} return; }
+    try { $('famModalM').style.display = 'none'; } catch (e) {}
+    $('hs-modal').style.display = 'flex'; H.q = ''; $('hs-q').value = ''; load();
+    try { if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(() => $('hs-q').focus(), 60); } catch (e) {}
+  };
+  const close = () => { $('hs-modal').style.display = 'none'; };
+  $('hs-x').onclick = close;
+  $('hs-modal').addEventListener('click', e => { if (e.target === $('hs-modal')) close(); });
+  $('hs-chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; H.f = b.dataset.f; draw(); });
+  $('hs-list').addEventListener('click', e => { const b = e.target.closest('.hs-h'); if (!b) return; const id = b.dataset.id; H.open[id] = !H.open[id]; const y = $('hs-list').scrollTop; draw(); $('hs-list').scrollTop = y; });
+  let tq = null; $('hs-q').addEventListener('input', e => { H.q = e.target.value; clearTimeout(tq); tq = setTimeout(draw, 120); });
+  $('hs-d').addEventListener('change', e => { H.days = +e.target.value; load(); });
+  document.addEventListener('keydown', e => {
+    if ($('hs-modal').style.display === 'flex') { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } return; }
+    if ($('famModalM') && $('famModalM').style.display === 'flex' && e.key === '4') { e.preventDefault(); window.openHistoricoEstoque(); }
+  }, true);
+  const btn = document.querySelector('[data-hm="1"]'); if (btn) btn.onclick = () => window.openHistoricoEstoque();
 })();
 </script>
 
