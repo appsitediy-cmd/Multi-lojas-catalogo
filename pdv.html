@@ -274,7 +274,7 @@
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button onclick="openF3Modal()" class="btn-pill-white px-3.5 py-2">📦 <kbd class="font-black">F3</kbd> Produtos</button>
           <button onclick="openDiversos()" class="btn-pill-white px-3.5 py-2">➕ <kbd class="font-black">N1</kbd> Diversos</button>
-          <button onclick="openGranelValueModal()" class="btn-pill-white px-3.5 py-2">⚖️ <kbd class="font-black">G</kbd> Granel por Valor</button>
+          <button id="btn-granel-barra" onclick="openGranelValueModal()" class="btn-pill-white px-3.5 py-2">⚖️ <kbd class="font-black">G</kbd> Granel por Valor</button>
           <button onclick="openReportModal()" class="btn-pill-white px-3.5 py-2">📋 <kbd class="font-black">R</kbd> Relatório</button>
           <button onclick="openF12Modal()" class="btn-pill-white px-3.5 py-2">📊 <kbd class="font-black">F12</kbd> Fechamento</button>
           <button onclick="reprintLastSale()" class="btn-pill-white px-3.5 py-2">🖨️ <kbd class="font-black">I</kbd> Imprimir Última</button>
@@ -1188,6 +1188,8 @@
       storeSlug = String(asked || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
     }
     if (storeSlug) { try { localStorage.setItem('pdv_last_slug', storeSlug); localStorage.setItem('ml_last_slug', storeSlug); } catch (e) {} }
+    /* granel-sem-botao-v1: botão da barra some só na loja teste; tecla G e código$valor seguem funcionando */
+    if (storeSlug === 'teste') { try { var gb = document.getElementById('btn-granel-barra'); if (gb) gb.remove(); } catch (e) {} }
 
     let currentUser = null;
     let currentStore = null;
