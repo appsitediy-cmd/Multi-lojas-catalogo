@@ -6070,7 +6070,7 @@ function rNiv(){
     l2log('equipe','Mudou as permissões dos níveis',ovBy);nMsg='<div class="note ok">✅ Níveis salvos. Já valem neste caixa.</div>';renderOv();};
 }
 function rNivKeep(){const y=$('#l2-body').scrollTop;renderOv();$('#l2-body').scrollTop=y;}
-const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado'};
+const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado',troca_pagto:'💳 Pagamento',reabriu_venda:'✏️ Reaberta',saida:'📤 Saída',contagem:'🔢 Contagem'};
 let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item'];
 const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rDia(){
@@ -7238,6 +7238,34 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   if (typeof oldMenu === 'function') {
     window.openEstoqueMenu = function () { const r = oldMenu.apply(this, arguments); try { $('ec-banner').classList.remove('on'); draw(); } catch (e) {} return r; };
   }
+})();
+</script>
+
+<script>
+/* diario-pagamento-v1: grava no diario (1) troca de pagamento de venda ja feita e (2) venda reaberta no caixa */
+(function () {
+  const pays = a => (Array.isArray(a) ? a : []).map(p => (p.method || '?') + ' ' + brl(p.amount)).join(' + ') || '—';
+  const num = (s, idx) => { try { return '#' + (salesHistory.length - idx); } catch (e) { return ''; } };
+  const oldQ = window.quickChangeSalePayment;
+  if (typeof oldQ === 'function') window.quickChangeSalePayment = async function (idx, newMethod) {
+    const s = salesHistory[idx]; const antes = s ? JSON.stringify(s.payments || []) : null; const de = s ? pays(s.payments) : '';
+    const r = await oldQ.apply(this, arguments);
+    try {
+      if (s && antes !== null && JSON.stringify(s.payments || []) !== antes && window.l2log)
+        l2log('troca_pagto', 'Mudou o pagamento da venda ' + num(s, idx) + ' de ' + brl(s.total) + ': de ' + de + ' para ' + pays(s.payments), null, { sale_id: s.id, total: s.total, de: JSON.parse(antes), para: s.payments, venda_em: s.created_at || s.time || null });
+    } catch (e) { console.warn('diario troca_pagto', e); }
+    return r;
+  };
+  const oldR = window.reopenSaleInCaixa;
+  if (typeof oldR === 'function') window.reopenSaleInCaixa = async function (idx) {
+    const s = salesHistory[idx]; const n0 = salesHistory.length; const info = s ? { sale_id: s.id, total: s.total, pagamento: pays(s.payments), itens: (s.items || []).map(i => i.name + ' x' + i.qty).join(', ').slice(0, 300) } : null; const nn = s ? num(s, idx) : '';
+    const r = await oldR.apply(this, arguments);
+    try {
+      if (s && salesHistory.length < n0 && window.l2log)
+        l2log('reabriu_venda', 'Reabriu no caixa a venda ' + nn + ' de ' + brl(info.total) + ' (' + info.pagamento + ') — a venda foi cancelada e os itens voltaram ao caixa', null, info);
+    } catch (e) { console.warn('diario reabriu_venda', e); }
+    return r;
+  };
 })();
 </script>
 
