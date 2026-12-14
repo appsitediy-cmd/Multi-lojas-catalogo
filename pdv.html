@@ -271,7 +271,7 @@
         <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
           <button onclick="openEstoqueMenu()" title="Entrada, Saída e Acerto de estoque (letra E = Entrada direto)" class="btn-pill-white px-3.5 py-2">🗃️ <kbd class="font-black">E</kbd> Estoque<span id="es-badge"></span></button>
           <button id="btn-transf" style="display:none" onclick="openTransfModal()" title="Pedir produto de outra loja e acompanhar as transferências" class="btn-pill-white px-3.5 py-2">🔁 Transferir entre lojas<span id="tf-badge"></span></button>
-          <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Sangria / Suprimento</button>
+          <button onclick="openCaixaMoveModal()" class="btn-pill-white px-3.5 py-2">💵 <kbd class="font-black">S</kbd> Retirada / Suprimento</button>
           <button onclick="syncOfflineQueue(true)" class="btn-pill-white px-3.5 py-2">🔄 <kbd class="font-black">F5</kbd> Sincronizar</button>
         </div>
       </div>
@@ -526,8 +526,23 @@
   </div>
 
   <!-- ==================== MODAL: F12 FECHAMENTO DO DIA ==================== -->
+
+  <!-- ==================== MODAL: FIXO DO CAIXA ==================== -->
+  <div id="modal-fixo" class="hidden fixed inset-0 z-[70] bg-slate-900/75 items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="fx-title" style="color: var(--pdv-primary-dark);" class="text-sm font-black">☀️ Abrir o caixa</h3>
+        <button onclick="fixoFechar()" class="font-black text-slate-400 cursor-pointer">✕</button>
+      </div>
+      <p id="fx-sub" class="text-xs font-bold text-slate-600"></p>
+      <input id="fx-val" type="text" inputmode="numeric" oninput="maskBrlCents(this)" placeholder="0,00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xl font-black text-center" />
+      <button id="fx-ok" onclick="fixoConfirmar()" style="background-color: var(--pdv-primary);" class="w-full py-2.5 rounded-xl text-white font-black text-xs cursor-pointer">✅ Conferi, abrir o caixa</button>
+      <button id="fx-depois" onclick="fixoFechar()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 font-black text-xs cursor-pointer">Depois</button>
+    </div>
+  </div>
+
   <div id="modal-f12" class="hidden fixed inset-0 z-50 bg-slate-900/70 items-center justify-center p-3">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3.5">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3.5 max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">📊 F12 — Fechamento do Dia</h3>
         <button onclick="closeModal('modal-f12')" class="font-black text-slate-400 cursor-pointer">✕</button>
@@ -602,19 +617,22 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SANGRIA / SUPRIMENTO ==================== -->
+  <!-- ==================== MODAL: RETIRADA / SUPRIMENTO ==================== -->
   <div id="modal-caixa-move" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-3">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
-        <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">💵 Sangria / Suprimento</h3>
+        <h3 style="color: var(--pdv-primary-dark);" class="text-sm font-black">💵 Retirada / Suprimento</h3>
         <button onclick="closeModal('modal-caixa-move')" class="font-black text-slate-400 cursor-pointer">✕</button>
       </div>
       <div class="grid grid-cols-2 gap-2 text-xs">
-        <button id="mv-btn-sangria" onclick="setCashMoveType('sangria')" class="py-2 rounded-xl bg-rose-600 text-white font-black cursor-pointer">➖ Sangria</button>
+        <button id="mv-btn-sangria" onclick="setCashMoveType('sangria')" class="py-2 rounded-xl bg-rose-600 text-white font-black cursor-pointer">➖ Retirada</button>
         <button id="mv-btn-suprimento" onclick="setCashMoveType('suprimento')" class="py-2 rounded-xl bg-slate-100 text-slate-700 font-black cursor-pointer">➕ Suprimento</button>
       </div>
+      <div id="mv-motlabel" class="text-[10px] font-black text-slate-500 uppercase">Motivo (escolha um)</div>
+      <div id="mv-motivos" class="flex flex-wrap gap-1.5"></div>
       <input id="mv-val" type="text" inputmode="numeric" oninput="maskBrlCents(this)" placeholder="0,00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-lg font-black" />
       <input id="mv-note" type="text" placeholder="Motivo (ex: Troco, pagamento fornecedor)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+      <input id="mv-det" type="text" placeholder="Detalhe" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" style="display:none" />
       <button onclick="confirmCashMove()" style="background-color: var(--pdv-primary);" class="w-full py-2.5 rounded-xl text-white font-black text-xs cursor-pointer">Salvar Movimentação</button>
     </div>
   </div>
@@ -1878,7 +1896,7 @@
       t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
-      s: ['💵', 'Sangria / Suprimento', () => openCaixaMoveModal()],
+      s: ['💵', 'Retirada / Suprimento', () => openCaixaMoveModal()],
       d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
     };
     function pvScUpdate() {
@@ -3023,7 +3041,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const amount = parseBrNumber(document.getElementById('mv-val')?.value);
       const note = (document.getElementById('mv-note')?.value || '').trim();
       if (amount <= 0) return;
-      if (!navigator.onLine) { showToast('⚠️ Sem internet: sangria e suprimento só podem ser registrados com conexão.'); return; }
+      if (!navigator.onLine) { showToast('⚠️ Sem internet: retirada e suprimento só podem ser registrados com conexão.'); return; }
       {
         const { error } = await sb.from('pdv_cash_movements').insert({
           store_id: currentStore.id, unit_code: storeSlug, move_type: cashMoveType, amount, note, operator_email: currentUser?.email || ''
@@ -3031,7 +3049,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         if (error) { showToast('⚠️ Não foi possível registrar: ' + (error.message || 'erro') + '. Nada foi lançado no caixa.'); return; }
       }
       closeModal('modal-caixa-move');
-      showToast(`✅ ${cashMoveType === 'sangria' ? 'Sangria' : 'Suprimento'} de ${brl(amount)} registrado!`);
+      showToast(`✅ ${cashMoveType === 'sangria' ? 'Retirada' : 'Suprimento'} de ${brl(amount)} registrado!`);
     }
 
     async function persistSale(salePayload) {
@@ -3551,7 +3569,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           <div class="text-xs font-black">⚠️ Atenção: ${pendingCodDeliveries.length} entrega(s) a cobrar sem acerto do motoboy (${brl(pendingCodTotal)})</div>
           <button type="button" onclick="closeModal('modal-f12'); openMotoboyModal(); setMbStatusFilter('cod');" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black cursor-pointer">🛵 Abrir Pendências do Motoboy</button>
         </div>` : '';
-      const expectedCash = +(byMethod.Dinheiro + totalSuprimento - totalSangria - totalRefund).toFixed(2);
+      const expectedCash = +(byMethod.Dinheiro + totalSuprimento - totalSangria - totalRefund).toFixed(2); window.__expCash = expectedCash;
       document.getElementById('f12-body').innerHTML = `
         ${pendingCodAlertHtml}
         <div class="grid grid-cols-2 gap-2">
@@ -3569,11 +3587,11 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           ${trocaTotal > 0 ? `<div class="border-t border-slate-200 pt-1.5 text-amber-900 space-y-1"><div class="flex justify-between"><span>🛒 Vendas do dia</span><span class="font-black">${brl(salesGross)}</span></div><div class="flex justify-between"><span>🔄 Produtos que voltaram em troca</span><span class="font-black">- ${brl(trocaTotal)}</span></div><div class="text-[10px] font-semibold text-slate-500">A parte paga com troca não é dinheiro novo: fica fora do Dinheiro, Pix e cartão.</div></div>` : ''}
         </div>
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1 text-[11px] font-bold text-amber-950">
-          <div class="flex justify-between"><span>➕ Suprimentos / Abertura:</span><span>${brl(totalSuprimento)}</span></div>
-          <div class="flex justify-between text-rose-700"><span>➖ Sangrias:</span><span>- ${brl(totalSangria)}</span></div>
+          <div class="flex justify-between"><span>➕ Abertura e suprimentos:</span><span>${brl(totalSuprimento)}</span></div>
+          <div class="flex justify-between text-rose-700"><span>➖ Retiradas:</span><span>- ${brl(totalSangria)}</span></div>
           <div class="flex justify-between text-rose-700"><span>➖ Devolvido em dinheiro (trocas/estornos):</span><span>- ${brl(totalRefund)}</span></div>
           <div class="flex justify-between pt-1.5 border-t border-amber-300 text-xs font-black"><span>💵 Esperado em Dinheiro na Gaveta:</span><span class="${expectedCash < 0 ? 'text-rose-700' : ''}">${expectedCash < 0 ? '- ' + brl(-expectedCash) : brl(expectedCash)}</span></div>
-          ${expectedCash < 0 ? `<div class="text-[10px] font-black text-rose-700">⚠️ Saiu mais dinheiro do que entrou. Faltou lançar o troco de abertura (suprimento)?</div>` : ''}
+          ${expectedCash < 0 ? `<div class="text-[10px] font-black text-rose-700">⚠️ Saiu mais dinheiro do que entrou. Faltou abrir o caixa com o fixo?</div>` : ''}
         </div>`;
       openModal('modal-f12');
     }
@@ -5795,7 +5813,7 @@ const ACTS=[
  {k:'desconto',t:'Dar desconto',lim:true},
  {k:'cancItem',t:'Cancelar item'},
  {k:'cancVenda',t:'Cancelar venda inteira'},
- {k:'sangria',t:'Sangria / suprimento'},
+ {k:'sangria',t:'Retirada / suprimento'},
  {k:'entrada',t:'Entrada de mercadoria'},
  {k:'estoque',t:'Saída e contagem de estoque'},
  {k:'devolve',t:'Troca: devolver dinheiro, mudar valor, ver relatório'},
@@ -5921,7 +5939,7 @@ const _cdisc0=window.confirmDiscount;const _cdisc=function(){const r=_cdisc0.app
 window.confirmDiscount=function(){if(!active())return _cdisc.apply(this,arguments);const v=parseBrNumber(document.getElementById('disc-input').value);const sub=getCupomSubtotal();if(!v||!sub)return _cdisc.apply(this,arguments);
   const pct=discMode==='pct'?Math.min(100,v):Math.min(100,v/sub*100);const p=Math.ceil(pct-0.001);
   need('desconto',p,`dar ${pct.toFixed(1).replace('.',',')}% de desconto`,by=>{_cdisc();l2log('desconto',`Desconto de ${brl(discountAmount)} (${pct.toFixed(1).replace('.',',')}%) numa venda de ${brl(sub)}`,by);});};
-const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const a=arguments;need('sangria',0,'fazer sangria ou suprimento',()=>_san.apply(this,a));};
+const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const a=arguments;need('sangria',0,'fazer retirada ou suprimento',()=>_san.apply(this,a));};
 const _crs=window.cancelRecordedSale;window.cancelRecordedSale=function(idx){const s=salesHistory[idx];if(!s||!active()||(s.payments||[]).some(p=>p.troca))return _crs.apply(this,arguments);
   need('cancVenda',0,'cancelar uma venda já feita',async by=>{const tot=s.total;const n0=salesHistory.length;await _crs(idx);if(salesHistory.length<n0)l2log('cancel_venda',`Cancelou venda já feita de ${brl(tot)} (itens voltaram ao estoque)`,by);});};
 const _gm=window.goToManager;window.goToManager=function(){need('func',0,'abrir o Gestor',()=>_gm());};
@@ -5932,7 +5950,7 @@ const _swStore=window.switchPdvGlobalStore;window.switchPdvGlobalStore=function(
   if(sel)sel.value=storeSlug;
   need('trocarLoja',0,'trocar de loja / filial',()=>{if(sel)sel.value=newSlug;_swStore(newSlug);});
 };
-const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Sangria':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
+const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Retirada':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
 const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}`,null);return r;};
 
 /* ----- ✏️ ajustar valor de um item ----- */
@@ -6059,7 +6077,7 @@ function rNiv(){
     l2log('equipe','Mudou as permissões dos níveis',ovBy);nMsg='<div class="note ok">✅ Níveis salvos. Já valem neste caixa.</div>';renderOv();};
 }
 function rNivKeep(){const y=$('#l2-body').scrollTop;renderOv();$('#l2-body').scrollTop=y;}
-const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado',troca_pagto:'💳 Pagamento',reabriu_venda:'✏️ Reaberta',saida:'📤 Saída',contagem:'🔢 Contagem'};
+const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',abertura:'🔓 Abertura',fechamento:'🔒 Fechamento',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado',troca_pagto:'💳 Pagamento',reabriu_venda:'✏️ Reaberta',saida:'📤 Saída',contagem:'🔢 Contagem'};
 let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item'];
 const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rDia(){
@@ -7454,5 +7472,236 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 })();
 </script>
 
+
+<script>
+/* fixo-caixa-v1: fixo do caixa (troco que fica na gaveta), abertura em 1 toque e fechamento com contagem */
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var busy=false, modo='abrir', askedKey='pdv_fixo_asked_'+storeSlug;
+  /* fase 1: so a loja teste usa as novidades de dinheiro; nas outras o caixa segue como antes (so a palavra Retirada muda) */
+  if(storeSlug!=='teste'){
+    try{ var ml=$('mv-motlabel'), mm=$('mv-motivos'); if(ml) ml.style.display='none'; if(mm) mm.style.display='none'; }catch(e){}
+    return;
+  }
+  var FX={v:0,ok:false,loaded:false};
+  function getFixo(){ return FX.ok&&FX.v>0?FX.v:0; }
+  async function loadFixo(){
+    if(!navigator.onLine||!sb||!currentStore) return;
+    try{
+      var r=await sb.from('pdv_settings').select('cash_float').eq('store_id',currentStore.id).maybeSingle();
+      FX.loaded=true;
+      if(r&&r.error){ FX.ok=false; return; }
+      FX.ok=true; FX.v=parseFloat(r&&r.data&&r.data.cash_float)||0;
+    }catch(e){}
+  }
+  async function saveFixo(v){
+    try{
+      var r=await sb.from('pdv_settings').upsert({store_id:currentStore.id,cash_float:v,updated_at:new Date().toISOString()});
+      if(r&&r.error) return r.error;
+      FX.v=v; FX.ok=true; return null;
+    }catch(e){ return e; }
+  }
+  function hoje(){ var d=new Date(); d.setHours(0,0,0,0); return d.toISOString(); }
+  function fmtIn(v){ return Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function nivel5(){ try{ return !window.__l2active()||(window.__l2op()&&window.__l2op().level>=5); }catch(e){ return true; } }
+  function gate(k,label,fn){ if(window.__l2need) return window.__l2need(k,0,label,fn); return fn(null); }
+  var _any=window.isAnyModalOpen; window.isAnyModalOpen=function(){ return _any.apply(this,arguments)||!$('modal-fixo').classList.contains('hidden'); };
+
+  async function movHoje(){
+    if(!navigator.onLine||!sb||!currentStore) return null;
+    try{
+      var r=await sb.from('pdv_cash_movements').select('move_type,amount,note,created_at').eq('store_id',currentStore.id).gte('created_at',hoje());
+      return r&&r.data?r.data:[];
+    }catch(e){ return null; }
+  }
+  function abertoHoje(list){ return (list||[]).filter(function(m){return m.move_type==='opening';}).reduce(function(a,m){return a+(parseFloat(m.amount)||0);},0); }
+
+  /* ----- janela do fixo (abrir o caixa / mudar o fixo) ----- */
+  window.fixoAbrirJanela=function(m){
+    modo=m; var f=getFixo();
+    if(m==='abrir'){
+      $('fx-title').textContent='☀️ Abrir o caixa';
+      $('fx-sub').innerHTML='Fixo do caixa: confira o dinheiro na gaveta. Se estiver diferente, corrija o valor.';
+      $('fx-ok').textContent='✅ Conferi, abrir o caixa'; $('fx-depois').style.display='';
+      $('fx-val').value=fmtIn(f);
+    } else {
+      $('fx-title').textContent='⚙️ Fixo do caixa';
+      $('fx-sub').innerHTML='Valor que fica <b>sempre</b> na gaveta. Todo dia, o caixa abre com esse valor. Digite 0 para desligar.';
+      $('fx-ok').textContent='💾 Salvar o fixo'; $('fx-depois').style.display='none';
+      $('fx-val').value=fmtIn(f);
+    }
+    openModal('modal-fixo'); setTimeout(function(){ var i=$('fx-val'); i.focus(); i.select(); },60);
+  };
+  window.fixoFechar=function(){
+    try{ if(modo==='abrir') sessionStorage.setItem(askedKey,new Date().toDateString()); }catch(e){}
+    closeModal('modal-fixo');
+  };
+  window.fixoConfirmar=async function(){
+    if(busy) return;
+    var v=parseBrNumber($('fx-val').value);
+    if(modo==='editar'){
+      if(busy) return; busy=true;
+      var er=await saveFixo(v<0?0:v); busy=false;
+      if(er){ showToast('⚠️ Não consegui salvar o fixo: '+(er.message||'erro')); return; }
+      closeModal('modal-fixo'); showToast(v>0?'✅ Fixo do caixa: '+brl(v):'Fixo do caixa desligado.');
+      try{ window.l2log&&window.l2log('equipe','Mudou o fixo do caixa para '+brl(v),null); }catch(e){}
+      try{ if(!$('modal-f12').classList.contains('hidden')) fixoDesenhar(); }catch(e){}
+      return;
+    }
+    if(!(v>=0)) return;
+    if(!navigator.onLine){ showToast('⚠️ Sem internet: a abertura só pode ser registrada com conexão.'); return; }
+    busy=true; $('fx-ok').disabled=true;
+    try{
+      var f=getFixo();
+      var r=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'opening',amount:v,note:'Fixo do caixa',operator_email:(currentUser&&currentUser.email)||''});
+      if(r&&r.error){ showToast('⚠️ Não foi possível registrar a abertura: '+(r.error.message||'erro')); return; }
+      closeModal('modal-fixo'); showToast('☀️ Caixa aberto com '+brl(v)+' de fixo.');
+      try{ window.l2log&&window.l2log('abertura','Abriu o caixa com '+brl(v)+(f>0&&Math.abs(f-v)>0.004?' (o fixo é '+brl(f)+')':''),null); }catch(e){}
+      try{ if(!$('modal-f12').classList.contains('hidden')) fixoDesenhar(); }catch(e){}
+    } finally { busy=false; $('fx-ok').disabled=false; }
+  };
+
+  /* ----- pergunta sozinha, uma vez por dia, se ainda nao abriu ----- */
+  var perguntou=false;
+  async function checarAbertura(){
+    if(perguntou||!currentStore||window.__pdvBootedOffline||!navigator.onLine) return;
+    if(!FX.loaded) await loadFixo();
+    if(getFixo()<=0) return;
+    var pinAberto=$('l2pin')&&!$('l2pin').hidden; if(pinAberto) return;
+    try{ if(window.__l2active()&&!window.__l2op()) return; }catch(e){}
+    if(window.isAnyModalOpen&&window.isAnyModalOpen()) return;
+    try{ if(sessionStorage.getItem(askedKey)===new Date().toDateString()){ perguntou=true; return; } }catch(e){}
+    perguntou=true;
+    var list=await movHoje(); if(list===null){ perguntou=false; return; }
+    if(abertoHoje(list)>0 || list.some(function(m){return m.move_type==='opening';})) return;
+    window.fixoAbrirJanela('abrir');
+  }
+  setInterval(checarAbertura,2500);
+
+  /* ----- fechamento (F12): fixo, esperado, contagem, diferenca e retirada ----- */
+  async function fixoDesenhar(){
+    var body=$('f12-body'); if(!body) return;
+    var old=$('fx-box'); if(old) old.remove();
+    var box=document.createElement('div'); box.id='fx-box'; box.className='bg-sky-50 border border-sky-200 rounded-2xl p-3 space-y-2 text-[11px] font-bold text-sky-950';
+    if(!FX.loaded) await loadFixo();
+    var f=getFixo(); var list=await movHoje(); var ab=list?abertoHoje(list):null; var temAb=list?list.some(function(m){return m.move_type==='opening';}):null;
+    var exp=Number(window.__expCash||0);
+    var linhaFixo=!FX.ok?'':'<div class="flex justify-between items-center"><span>💵 Fixo do caixa:</span><span class="font-black">'+(f>0?brl(f):'não definido')+(nivel5()?' <button type="button" id="fx-edit" class="ml-1 px-2 py-0.5 rounded-lg bg-white border border-sky-300 text-[10px] font-black cursor-pointer">✏️ '+(f>0?'mudar':'definir')+'</button>':'')+'</span></div>';
+    var linhaAb='';
+    if(f>0){ linhaAb=temAb?'<div class="flex justify-between"><span>☀️ Abertura de hoje:</span><span class="font-black text-emerald-700">✅ '+brl(ab)+'</span></div>':(temAb===false?'<div class="flex justify-between items-center"><span>☀️ Abertura de hoje:</span><span class="font-black text-rose-700">⚠️ não registrada <button type="button" id="fx-abrir" class="ml-1 px-2 py-0.5 rounded-lg bg-white border border-rose-300 text-[10px] font-black cursor-pointer">Registrar</button></span></div>':''); }
+    var NOME={opening:'☀️ Abertura',suprimento:'➕ Suprimento',sangria:'➖ Retirada',refund:'🔄 Devolvido em dinheiro'};
+    var linhasMov='';
+    if(list&&list.length){
+      var ord=list.slice().sort(function(a,b){return String(a.created_at).localeCompare(String(b.created_at));});
+      var gasto=0,cofre=0; ord.forEach(function(m){ if(m.move_type==='sangria'){ if(/^Levar ao cofre/.test(m.note||'')) cofre+=parseFloat(m.amount)||0; else gasto+=parseFloat(m.amount)||0; } });
+      var resumo=(gasto>0||cofre>0)?'<div class="flex justify-between text-[10px] font-black text-slate-600"><span>Retiradas para gastos: '+brl(gasto)+'</span><span>Levado ao cofre: '+brl(cofre)+'</span></div>':'';
+      linhasMov='<div class="border-t border-sky-200 pt-2 space-y-1"><div class="text-[10px] font-black text-sky-800">MOVIMENTOS DO CAIXA HOJE</div>'+resumo+'<div style="max-height:130px;overflow-y:auto" class="space-y-1">'+ord.map(function(m){
+        var d=new Date(m.created_at); var h=isNaN(d)?'':d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+        var neg=(m.move_type==='sangria'||m.move_type==='refund');
+        return '<div class="flex justify-between gap-2"><span class="min-w-0"><span class="text-sky-700">'+h+'</span> '+(NOME[m.move_type]||m.move_type)+(m.note?'<span class="block text-[10px] font-semibold text-slate-500 truncate">'+String(m.note).replace(/</g,'&lt;')+'</span>':'')+'</span><b class="shrink-0 '+(neg?'text-rose-700':'text-emerald-700')+'">'+(neg?'- ':'+ ')+brl(parseFloat(m.amount)||0)+'</b></div>';
+      }).join('')+'</div></div>';
+    }
+    box.innerHTML=linhaFixo+linhaAb+linhasMov+
+      '<div class="border-t border-sky-200 pt-2 space-y-1.5">'+
+      '<div class="text-[10px] font-black text-sky-800">CONTAGEM DA GAVETA</div>'+
+      '<div class="flex items-center gap-2"><label for="fx-cont" class="shrink-0">Contei na gaveta:</label><input id="fx-cont" type="text" inputmode="numeric" oninput="maskBrlCents(this);fixoCalc()" placeholder="0,00" class="flex-1 min-w-0 bg-white border border-sky-300 rounded-xl px-3 py-1.5 text-base font-black text-right" /></div>'+
+      '<div id="fx-res" class="space-y-1"></div>'+
+      '<button type="button" id="fx-reg" class="w-full py-2 rounded-xl text-white font-black text-xs cursor-pointer" style="background-color: var(--pdv-primary);">✅ Registrar fechamento</button>'+
+      '</div>';
+    body.appendChild(box);
+    var e1=$('fx-edit'); if(e1) e1.onclick=function(){ gate('func','mudar o fixo do caixa',function(){ window.fixoAbrirJanela('editar'); }); };
+    var e2=$('fx-abrir'); if(e2) e2.onclick=function(){ window.fixoAbrirJanela('abrir'); };
+    $('fx-reg').onclick=fixoRegistrar;
+    window.fixoCalc();
+  }
+  window.fixoCalc=function(){
+    var res=$('fx-res'); if(!res) return;
+    var inp=$('fx-cont'); var txt=inp?inp.value:''; var f=getFixo(); var exp=Number(window.__expCash||0);
+    if(!txt){ res.innerHTML='<div class="text-slate-600">Esperado na gaveta: <b>'+brl(exp)+'</b>. Conte o dinheiro e digite acima.</div>'; return; }
+    var cnt=parseBrNumber(txt); var dif=+(cnt-exp).toFixed(2); var h='';
+    h+='<div class="flex justify-between"><span>Esperado:</span><b>'+brl(exp)+'</b></div>';
+    if(Math.abs(dif)<0.005) h+='<div class="font-black text-emerald-700">✅ Bateu certinho</div>';
+    else if(dif>0) h+='<div class="font-black text-amber-700">⬆️ Sobrou '+brl(dif)+'</div>';
+    else h+='<div class="font-black text-rose-700">⬇️ Faltou '+brl(-dif)+'</div>';
+    if(f>0){
+      if(cnt>=f){ var lev=+(cnt-f).toFixed(2); h+='<div class="flex justify-between"><span>Fica no caixa para amanhã:</span><b>'+brl(f)+'</b></div>'+(lev>0?'<div class="flex justify-between text-rose-800"><span>➖ Levar para o cofre (Retirada):</span><b>'+brl(lev)+'</b></div>':''); }
+      else h+='<div class="font-black text-rose-700">⚠️ Faltam '+brl(+(f-cnt).toFixed(2))+' para completar o fixo de amanhã</div>';
+    }
+    res.innerHTML=h;
+  };
+  async function fixoRegistrar(){
+    if(busy) return;
+    var cnt=parseBrNumber($('fx-cont').value); if(!$('fx-cont').value){ showToast('Digite quanto você contou na gaveta.'); $('fx-cont').focus(); return; }
+    var f=getFixo(); var exp=Number(window.__expCash||0); var dif=+(cnt-exp).toFixed(2);
+    var lev=(f>0&&cnt>f)?+(cnt-f).toFixed(2):0;
+    var go=async function(by){
+      if(busy) return; busy=true; $('fx-reg').disabled=true;
+      try{
+        if(!navigator.onLine){ showToast('⚠️ Sem internet: o fechamento só pode ser registrado com conexão.'); return; }
+        if(lev>0){
+          var r=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'sangria',amount:lev,note:'Levar ao cofre: fechamento do dia (fica '+brl(f)+' de fixo)'+(function(){try{var o=window.__l2op&&window.__l2op();return o&&o.name?' · '+o.name:'';}catch(e){return '';}})(),operator_email:(currentUser&&currentUser.email)||''});
+          if(r&&r.error){ showToast('⚠️ Não foi possível registrar a retirada: '+(r.error.message||'erro')+'. Nada foi lançado.'); return; }
+        }
+        var dtxt=Math.abs(dif)<0.005?'bateu':(dif>0?'sobrou '+brl(dif):'faltou '+brl(-dif));
+        try{ window.l2log&&window.l2log('fechamento','Contou '+brl(cnt)+' · esperado '+brl(exp)+' · '+dtxt+(lev>0?' · retirou '+brl(lev)+' para o cofre':''),by||null); }catch(e){}
+        showToast('🔒 Fechamento registrado'+(lev>0?' · Retirada de '+brl(lev)+' lançada.':'.'));
+        $('fx-reg').textContent='🔒 Fechamento registrado'; $('fx-reg').style.opacity='.6';
+        $('fx-cont').disabled=true;
+      } finally { busy=false; if($('fx-reg')&&$('fx-reg').textContent.indexOf('registrado')<0) $('fx-reg').disabled=false; }
+    };
+    if(lev>0) gate('sangria','fazer a retirada do fechamento',go); else go(null);
+  }
+
+  /* ----- motivo obrigatorio na Retirada e no Suprimento ----- */
+  var MOT={
+    sangria:[['fornecedor','🏭 Fornecedor','Qual fornecedor? (opcional)',false],['motoboy','🛵 Motoboy (gasolina etc.)','',false],['despesa','🛒 Despesa da loja','O que foi comprado? (obrigatório)',true],['cofre','🏦 Levar ao cofre','',false],['outro','✏️ Outro','Explique o motivo (obrigatório)',true]],
+    suprimento:[['troco','🪙 Troco','',false],['outro','✏️ Outro','Explique o motivo (obrigatório)',true]]
+  };
+  var motSel=null;
+  function limpo(l){ return String(l).replace(/^[^A-Za-zÀ-ú]+/,''); }
+  function drawMot(){
+    var box=$('mv-motivos'); if(!box) return;
+    var lista=MOT[cashMoveType]||MOT.sangria;
+    box.innerHTML=lista.map(function(m){ var on=motSel===m[0]; return '<button type="button" data-m="'+m[0]+'" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black cursor-pointer border '+(on?'bg-slate-900 text-white border-slate-900':'bg-white text-slate-700 border-slate-300')+'">'+m[1]+'</button>'; }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ motSel=b.getAttribute('data-m'); drawMot(); var d=$('mv-det'); var m=lista.filter(function(x){return x[0]===motSel;})[0]; if(m&&m[2]){ d.placeholder=m[2]; d.style.display=''; setTimeout(function(){d.focus();},30);} else { d.style.display='none'; d.value=''; } }; });
+    var d=$('mv-det'); if(d&&!motSel){ d.style.display='none'; d.value=''; }
+  }
+  var _setT=window.setCashMoveType;
+  window.setCashMoveType=function(t){ var r=_setT.apply(this,arguments); motSel=null; try{ drawMot(); }catch(e){} return r; };
+  var _cm2=window.confirmCashMove;
+  window.confirmCashMove=function(){
+    var lista=MOT[cashMoveType]||MOT.sangria;
+    var m=lista.filter(function(x){return x[0]===motSel;})[0];
+    if(!m){ showToast('Escolha o motivo antes de salvar.'); return; }
+    var det=(($('mv-det')||{}).value||'').trim();
+    if(m[3]&&det.length<3){ showToast('Escreva o detalhe: '+(m[2]||'qual foi o motivo?').replace(' (obrigatório)','')); try{$('mv-det').focus();}catch(e){} return; }
+    var nome=''; try{ var o=window.__l2op&&window.__l2op(); if(o&&o.name) nome=o.name; }catch(e){}
+    $('mv-note').value=limpo(m[1])+(det?': '+det:'')+(nome?' · '+nome:'');
+    return _cm2.apply(this,arguments);
+  };
+  var _ct=window.confirmTroca;
+  if(typeof _ct==='function'){
+    window.confirmTroca=function(mode){
+      var self=this, args=arguments;
+      var v=parseBrNumber(($('tr-value')||{}).value), qty=parseBrNumber(($('tr-qty')||{}).value)||0;
+      var pid=Number(($('tr-prod')||{}).value||0); var pr=(typeof catalog!=='undefined'?catalog:[]).find(function(x){return x.id===pid;});
+      var dam=!!($('tr-damaged')&&$('tr-damaged').checked);
+      var run=async function(by){
+        var r=await _ct.apply(self,args);
+        try{
+          if(v>0&&$('modal-troca').classList.contains('hidden')){
+            window.l2log&&window.l2log('troca',(mode==='vale'?'Troca: gerou vale-troca de ':'Troca: devolveu em dinheiro ')+brl(v)+' · '+qty+'x '+(pr?pr.name:'produto')+(dam?' (avariado, fora do estoque)':''),by||null);
+          }
+        }catch(e){}
+        return r;
+      };
+      if(mode==='refund'&&v>0) return gate('devolve','devolver '+brl(v)+' em dinheiro',function(by){ return run(by); });
+      return run(null);
+    };
+  }
+  var _f12=window.openF12Modal;
+  window.openF12Modal=async function(){ await _f12.apply(this,arguments); try{ await fixoDesenhar(); }catch(e){ console.warn('[fixo]',e); } };
+})();
+</script>
 </body>
 </html>
