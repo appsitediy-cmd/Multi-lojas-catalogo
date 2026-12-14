@@ -7483,6 +7483,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     try{ var ml=$('mv-motlabel'), mm=$('mv-motivos'); if(ml) ml.style.display='none'; if(mm) mm.style.display='none'; }catch(e){}
     return;
   }
+  try{ var mn=$('mv-note'); if(mn) mn.style.display='none'; }catch(e){}
   var FX={v:0,ok:false,loaded:false};
   function getFixo(){ return FX.ok&&FX.v>0?FX.v:0; }
   async function loadFixo(){
