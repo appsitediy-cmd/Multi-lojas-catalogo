@@ -12008,12 +12008,12 @@
       bar.classList.toggle('hidden', !canSeeBar);
       if (!canSeeBar) return;
 
-      // funcionário com PIN de nível 4 ou menos (vindo do PDV) não vê Gestor nem Sair nesta barra
+      // funcionário com PIN de nível 4 ou menos (vindo do PDV) não vê Gestor, Entregas (já tem no painel do PDV) nem Sair nesta barra
       try {
         const rawOp = sessionStorage.getItem('l2op-' + currentStoreId);
         const op = rawOp ? JSON.parse(rawOp) : null;
         const baixo = !!(op && Number(op.level) < 5);
-        ['gtb-btn-gestor', 'gtb-btn-sair'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = baixo ? 'none' : ''; });
+        ['gtb-btn-gestor', 'gtb-btn-entregas', 'gtb-btn-sair'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = baixo ? 'none' : ''; });
         const selo = bar.querySelector('span.uppercase'); if (selo) selo.style.display = baixo ? 'none' : '';
       } catch (e) {}
 
