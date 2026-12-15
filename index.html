@@ -182,6 +182,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase">🔑 Gestor</span>
         <select id="global-store-switcher" onchange="switchGlobalStore(this.value)" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-1 text-xs font-black focus:outline-none cursor-pointer"></select>
+        <button id="gtb-esg" type="button" onclick="abrirEsgotadosGestor()" title="Produtos da vitrine sem estoque: toque para ver a lista" class="hidden btn-pill-white px-3 py-1 text-xs">📦 0 esgotados</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="gtb-btn-gestor" type="button" onclick="openManagerLoginModal()" class="btn-pill-white px-3 py-1 text-xs">⚙️ Gestor</button>
@@ -2834,7 +2835,7 @@
 
     // Colunas que o visitante pode ler. stock_qty e min_stock ficam fechados no banco para quem não entrou na conta.
     // Coluna nova em products: liberar no banco (grant select (coluna) on public.products to anon) e incluir aqui.
-    const VITRINE_PRODUCT_COLS = 'id,store_id,name,category,subcategory,price,brand,weight,image_url,promo,created_at,active,promo_start,promo_end,promo_price,barcode,ncm,promo_show_end,pickup_price,variant_group,wholesale_qty,wholesale_price,internal_code,unit_type,extra_barcodes,parent_product_id,conversion_factor,cfop,csosn,expiry_date,is_service,wholesale_group,show_in_catalog,auto_paused_zero_stock,description,pickup_start,pickup_end,wholesale_start,wholesale_end';
+    const VITRINE_PRODUCT_COLS = 'id,store_id,name,category,subcategory,price,brand,weight,image_url,promo,created_at,active,promo_start,promo_end,promo_price,barcode,ncm,promo_show_end,pickup_price,variant_group,wholesale_qty,wholesale_price,internal_code,unit_type,extra_barcodes,parent_product_id,conversion_factor,cfop,csosn,expiry_date,is_service,wholesale_group,show_in_catalog,auto_paused_zero_stock,sold_out,description,pickup_start,pickup_end,wholesale_start,wholesale_end';
 
     function mapDbProducts(prodList) {
       return (prodList || []).map(p => ({
@@ -2850,6 +2851,7 @@
         barcode: p.barcode || '',
         ncm: p.ncm || '',
         stockQty: p.stock_qty != null ? (parseFloat(p.stock_qty) || 0) : null,
+        soldOut: p.sold_out === true,
         brand: p.brand,
         weight: p.weight,
         image: p.image_url || '',
@@ -4294,6 +4296,51 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    /* esgotado-v1: produto sem estoque continua na vitrine com selo "Esgotado" (familia: um estoque so) */
+    function vitEsgotado(p) {
+      if (!p) return false;
+      try {
+        const fm = (typeof gFamOf === 'function') ? gFamOf(p) : null;
+        if (fm && fm.kid && fm.kid.stockQty != null) {
+          const T = Number(fm.kid.stockQty) || 0, f = Number(fm.kid.conversionFactor) || 0;
+          if (fm.pai === p) return !(f > 0 && Math.floor(T / f + 1e-9) >= 1);
+          return !(T > 0);
+        }
+        if (p.stockQty != null) return Number(p.stockQty) <= 0;
+      } catch (e) {}
+      return p.soldOut === true;
+    }
+    function avisarEsgotadoWhatsApp(id) {
+      const p = products.find(x => String(x.id) === String(id)); if (!p) return;
+      const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
+      const msg = encodeURIComponent(`Olá! Vi no catálogo da ${storeConfig.name} que "${p.name}" está esgotado. Podem me avisar quando chegar? 🐾`);
+      const url = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
+      const win = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!win) window.location.href = url;
+    }
+    function vitEsgotadosContar() { return products.filter(p => p.active !== false && p.showInCatalog !== false && vitEsgotado(p)).length; }
+    function atualizarChipEsgotados() {
+      const b = document.getElementById('gtb-esg'); if (!b) return;
+      const n = vitEsgotadosContar();
+      b.textContent = `📦 ${n} ${n === 1 ? 'esgotado' : 'esgotados'}`;
+      b.classList.toggle('hidden', n === 0);
+    }
+    async function abrirEsgotadosGestor() {
+      try { await openManagerLoginModal(); } catch (e) {}
+      managerStatusFilters.clear(); managerStatusFilters.add('no_stock'); managerStatusFilters.add('in_catalog');
+      try { managerSectionState[4] = true; renderManagerSectionState(4); } catch (e) {}
+      try { syncManagerFilterUI(); } catch (e) {}
+      try { clearManagerSelection(); renderManagerProducts(); } catch (e) {}
+      setTimeout(() => { const el = document.getElementById('mgr-sec-4'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+    }
+
+    (function () {
+      ['renderManagerProducts', 'filterProducts', 'syncManagerGlobalTopbar'].forEach(n => {
+        const o = window[n]; if (typeof o !== 'function') return;
+        window[n] = function () { const r = o.apply(this, arguments); try { atualizarChipEsgotados(); } catch (e) {} return r; };
+      });
+      setTimeout(() => { try { atualizarChipEsgotados(); } catch (e) {} }, 3000);
+    })();
     /* fone-padrao-v1: telefone com DDD já preenchido (DDD da loja; 11 se a loja não tiver) */
     function foneDDD() {
       const w = String((typeof storeConfig !== 'undefined' && storeConfig && storeConfig.whatsapp) || '').replace(/\D/g, '');
@@ -5198,6 +5245,11 @@
             </div>
           `;
         }
+        const __esg = vitEsgotado(p);
+        if (__esg) actionArea = `
+            <div class="w-full bg-slate-100 border border-slate-300 text-slate-600 rounded-xl py-2 px-3 text-xs font-black text-center mb-1.5">Esgotado</div>
+            <button type="button" onclick="avisarEsgotadoWhatsApp(${p.id})" class="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">🔔 Avise-me quando chegar</button>
+          `;
 
         return `
           <div style="${flashItem ? getFlashBadgeStyle().cardInlineStyle : (hasPickup ? 'border-color:#059669;border-width:3px;box-shadow:0 6px 18px rgba(5,150,105,.28);' : `border-color: ${isPromoNow ? 'var(--brand-accent)' : 'var(--brand-card-border)'};`)}" class="bg-white rounded-2xl p-3 flex flex-col justify-between transition border-2 ${isPromoNow || hasPickup ? 'shadow-md hover:shadow-lg' : 'shadow-sm hover:shadow-md'}">
@@ -5211,7 +5263,7 @@
                     : '')}
                 ${hasWholesale ? (() => { const mixQ = p.wholesaleGroup ? Math.max(qty, getWholesaleGroupCartQty(p.wholesaleGroup)) : qty; const whOn = mixQ >= p.wholesaleQty; return `<span class="absolute bottom-1.5 left-1.5 z-10 ${whOn ? 'bg-emerald-600' : 'bg-amber-500'} text-white text-[9px] font-black px-2 py-0.5 rounded-lg shadow">${whOn ? `✅ ${mixQ} UN ${p.wholesaleGroup ? 'MIX ' : ''}ATACADO` : (p.wholesaleGroup ? `🎨 MIX LEVE ${p.wholesaleQty}` : `📦 LEVE ${p.wholesaleQty}`)}</span>`; })() : ''}
                 ${pctOff >= 1 ? `<span class="pv-off absolute bottom-1.5 right-1.5 z-10 bg-emerald-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow">-${pctOff}% OFF</span>` : ''}
-                <img src="${imgSrc}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;" class="w-full h-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-125">
+                ${__esg ? '<span class="absolute top-1.5 right-1.5 z-10 bg-slate-700 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow">ESGOTADO</span>' : ''}<img src="${imgSrc}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=DEFAULT_PRODUCT_IMG;" class="${__esg ? 'opacity-50 grayscale ' : ''}w-full h-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-125">
               </div>
               <div class="flex items-center gap-1 mb-1 flex-wrap">
                 <span class="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md">${escapeHtml(p.category)}</span>
@@ -5267,6 +5319,7 @@
     }
 
     function addToCart(productId) {
+      try { const _g = products.find(x => String(x.id) === String(productId)); if (_g && vitEsgotado(_g)) { showToast('😕 Este produto está esgotado no momento.'); return; } } catch (e) {}
       try { maybeShowPwaInvite(); } catch(e) {}
       try { const _ap = products.find(x => String(x.id) === String(productId)); if (_ap) trackAnalyticsEvent('cart_add', _ap.name); } catch(e) {}
       cart[productId] = (cart[productId] || 0) + 1;
@@ -5290,6 +5343,7 @@
     function addWholesalePack(productId) {
       const p = products.find(prod => prod.id == productId);
       if (!p || !hasValidWholesale(p)) return;
+      if (vitEsgotado(p)) { showToast('😕 Este produto está esgotado no momento.'); return; }
       try { trackAnalyticsEvent('cart_add', p.name); } catch(e) {}
       const current = cart[productId] || 0;
       const effQty = p.wholesaleGroup ? Math.max(current, getWholesaleGroupCartQty(p.wholesaleGroup)) : current;
@@ -5384,6 +5438,7 @@
     function openClientMixModal(productId) {
       const ref = products.find(x => Number(x.id) === Number(productId));
       if (!ref || !ref.wholesaleGroup || !hasValidWholesale(ref)) return;
+      if (vitEsgotado(ref)) { showToast('😕 Este produto está esgotado no momento.'); return; }
       try { trackAnalyticsEvent('product_click', ref.name); } catch (e) {}
       activeClientMixRefProdId = ref.id;
       activeClientMixGroupKey = ref.wholesaleGroup.trim().toLowerCase();
