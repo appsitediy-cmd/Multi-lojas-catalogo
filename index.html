@@ -17434,5 +17434,110 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 })();
 
 </script>
+<style id="gm-style">
+#gm-pin{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.82);font-family:system-ui,sans-serif}
+#gm-pin .pb{background:#fff;border-radius:22px;width:min(340px,100%);padding:20px 18px 14px;box-shadow:0 20px 60px rgba(0,0,0,.45);text-align:center;color:#0f172a}
+#gm-pin h3{font-size:18px;font-weight:900;margin:0 0 4px}
+#gm-pin .msg{font-size:13px;color:#475569;font-weight:600;line-height:1.4}
+#gm-pin .dots{display:flex;gap:12px;justify-content:center;margin:14px 0 6px}
+#gm-pin .dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid #0f766e;display:block}
+#gm-pin .dots i.f{background:#0f766e}
+#gm-pin .err{min-height:18px;color:#be123c;font-size:12.5px;font-weight:800}
+#gm-pin .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+#gm-pin .pad button{height:52px;border-radius:14px;border:1.5px solid #e2e8f0;background:#f8fafc;font-size:21px;font-weight:900;color:#0f172a;cursor:pointer}
+#gm-pin .pad button:active{background:#ccfbf1}
+#gm-pin .lk{margin-top:10px;border:0;background:none;color:#64748b;font-weight:800;font-size:13px;cursor:pointer;display:block;width:100%}
+#gm-pin input.pw{width:100%;border:1.5px solid #5eead4;border-radius:10px;padding:9px 10px;font:700 15px system-ui;margin-top:8px;box-sizing:border-box}
+#gm-pin.shake .pb{animation:gmsh .3s}
+@keyframes gmsh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+<div id="gm-pin" role="dialog" aria-modal="true"><div class="pb">
+  <h3>🔒 Entrar no Gestor</h3>
+  <div class="msg" id="gm-msg">Digite o seu PIN de 4 números.<br>Só o <b>nível 5</b> (responsável) entra aqui.</div>
+  <div id="gm-pinbox"><div class="dots" id="gm-dots"><i></i><i></i><i></i><i></i></div><div class="err" id="gm-err"></div><div class="pad" id="gm-pad"></div></div>
+  <div id="gm-pwbox" style="display:none"><input class="pw" id="gm-pw" type="password" autocomplete="current-password" placeholder="Senha da conta do Gestor"><div class="err" id="gm-err2"></div><button type="button" id="gm-pwok" style="margin-top:6px;width:100%;border:0;border-radius:12px;padding:12px;background:#0f766e;color:#fff;font:900 15px system-ui;cursor:pointer">Entrar com a senha</button></div>
+  <button type="button" class="lk" id="gm-alt">🔑 Usar a senha da conta (esqueci o PIN)</button>
+  <button type="button" class="lk" id="gm-back">← Voltar</button>
+</div></div>
+<script>
+/* gestor-pin-v1: pede o PIN de nivel 5 sempre que a pagina abre o Gestor (mesmo com a conta ja logada) */
+(function () {
+  const $ = id => document.getElementById(id);
+  if (typeof enterManagerAfterAuth !== 'function') return;
+  const orig = enterManagerAfterAuth;
+  let buf = '', busy = false, cont = null, usePw = false;
+  const dots = () => { document.querySelectorAll('#gm-dots i').forEach((e, i) => e.classList.toggle('f', i < buf.length)); };
+  const shake = m => { $('gm-err').textContent = m; const b = $('gm-pin'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
+  $('gm-pad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(d => '<button type="button" data-d="' + d + '">' + d + '</button>').join('');
+  function open(c) { cont = c; buf = ''; dots(); usePw = false; $('gm-pinbox').style.display = ''; $('gm-pwbox').style.display = 'none'; $('gm-alt').style.display = ''; $('gm-err').textContent = ''; $('gm-pin').style.display = 'flex'; }
+  function close() { $('gm-pin').style.display = 'none'; cont = null; buf = ''; }
+  function passou(extra) {
+    window.__gmPinOk = true;
+    const c = cont; close();
+    try { if (extra) sb.from('pdv_audit_log').insert({ store_id: currentStoreId, unit_code: (typeof storeSlug !== 'undefined' ? storeSlug : null), staff_id: extra.id || null, staff_name: extra.name || null, action: 'entrou', details: { what: 'Entrou no Gestor' + (extra.level ? ' (nível ' + extra.level + ')' : ' (senha da conta)'), by: null } }).then(() => {}, () => {}); } catch (e) {}
+    if (c) c();
+  }
+  async function key(d) {
+    if (busy || usePw) return;
+    if (d === 'C') buf = ''; else if (d === '⌫') buf = buf.slice(0, -1); else if (buf.length < 4) buf += d;
+    $('gm-err').textContent = ''; dots();
+    if (buf.length < 4) return;
+    const p = buf; busy = true; $('gm-err').textContent = 'Conferindo...';
+    try {
+      const r = await sb.rpc('pdv_check_pin', { p_store: currentStoreId, p_pin: p, p_unit: (typeof storeSlug !== 'undefined' ? storeSlug : null) });
+      buf = ''; dots();
+      if (r.error) { shake(/Muitos/.test(r.error.message) ? 'Muitos PINs errados. Espere 5 minutos.' : 'Não consegui conferir agora. Tente de novo.'); return; }
+      const s = (r.data || [])[0];
+      if (!s) { shake('PIN não encontrado. Tente de novo.'); return; }
+      if (+s.staff_level < 5) { shake(s.staff_name + ' é nível ' + s.staff_level + '. Só o nível 5 entra no Gestor.'); return; }
+      passou({ id: s.staff_id, name: s.staff_name, level: s.staff_level });
+    } catch (e) { buf = ''; dots(); shake('Sem internet para conferir o PIN.'); }
+    finally { busy = false; }
+  }
+  $('gm-pad').addEventListener('click', e => { const d = e.target.closest('button'); if (d) key(d.dataset.d); });
+  document.addEventListener('keydown', e => {
+    if ($('gm-pin').style.display !== 'flex') return;
+    if (usePw) { if (e.key === 'Enter') { e.preventDefault(); $('gm-pwok').click(); } return; }
+    if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Escape') voltar();
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  function voltar() {
+    close();
+    try { if (/pdv\.html/.test(document.referrer || '') && typeof storeSlug !== 'undefined') { location.href = 'pdv.html?loja=' + encodeURIComponent(storeSlug); return; } } catch (e) {}
+    try { document.getElementById('manager-view').classList.add('hidden'); document.getElementById('client-view').classList.remove('hidden'); } catch (e) {}
+  }
+  $('gm-back').onclick = voltar;
+  $('gm-alt').onclick = () => { usePw = true; $('gm-pinbox').style.display = 'none'; $('gm-pwbox').style.display = ''; $('gm-alt').style.display = 'none'; $('gm-err2').textContent = ''; setTimeout(() => $('gm-pw').focus(), 50); };
+  $('gm-pwok').onclick = async () => {
+    const pw = $('gm-pw').value; if (!pw) { $('gm-err2').textContent = 'Digite a senha.'; return; }
+    $('gm-err2').textContent = 'Conferindo...';
+    try {
+      const r = await sb.auth.signInWithPassword({ email: currentUser.email, password: pw });
+      if (r.error || !r.data || !r.data.user) { $('gm-err2').textContent = 'Senha não confere.'; return; }
+      $('gm-pw').value = ''; passou({ name: currentUser.email });
+    } catch (e) { $('gm-err2').textContent = 'Sem internet para conferir.'; }
+  };
+  async function precisa() {
+    if (!sb || !currentUser || typeof currentStoreId === 'undefined' || !currentStoreId) return false;
+    if (window.__gmPinOk) return false;
+    const r = await sb.from('pdv_staff').select('id,level').eq('store_id', currentStoreId).eq('active', true);
+    if (r.error) return 'erro';
+    return (r.data || []).some(s => +s.level >= 5);
+  }
+  enterManagerAfterAuth = async function () {
+    if (window.__gmSkipOnce) { window.__gmSkipOnce = false; window.__gmPinOk = true; return orig.apply(this, arguments); }
+    let n = false;
+    try { n = await precisa(); } catch (e) { n = 'erro'; }
+    if (n === 'erro') { try { showToast('⚠️ Não consegui conferir a trava do Gestor agora. Tente de novo.'); } catch (e) {} return; }
+    if (!n) return orig.apply(this, arguments);
+    const args = arguments, self = this;
+    return new Promise(res => open(() => res(orig.apply(self, args))));
+  };
+  /* login com e-mail e senha nesta mesma tela ja prova quem é: não pede PIN em seguida */
+  const ol = typeof loginManager === 'function' ? loginManager : null;
+  if (ol) loginManager = async function () { window.__gmSkipOnce = true; try { return await ol.apply(this, arguments); } finally { window.__gmSkipOnce = false; } };
+})();
+</script>
+
 </body>
 </html>
