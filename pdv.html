@@ -2910,7 +2910,7 @@
     }
 
     function openTrocaModal() {
-      if (storeSlug === 'teste' && window.pvTrocaMenu) { window.pvTrocaMenu(); return; }
+      if (window.pvTrocaMenu) { window.pvTrocaMenu(); return; }
       document.getElementById('tr-search').value = '';
       document.getElementById('tr-qty').value = '1';
       document.getElementById('tr-client').value = '';
@@ -5531,7 +5531,7 @@ const txFmtPh=s=>{let d=txDig(s).slice(0,11);if(d.length>10)return `(${d.slice(0
 const txDay=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch(e){return '';}};
 const txNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 let TX=null;
-const TXN=()=>{try{return storeSlug==='teste';}catch(e){return false;}};
+const TXN=()=>true;
 const txRemaining=()=>(TX&&TX.solo)?0:Math.max(0,+(getCupomNetTotal()-currentPayments.reduce((s,p)=>s+p.amount,0)).toFixed(2));
 const txValue=()=>TX.manual!=null?TX.manual:+TX.items.reduce((s,i)=>s+i.price*(i.qty||0),0).toFixed(2);
 window.pvOpenTroca=async function(mode){
@@ -7562,11 +7562,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 (function(){
   var $=function(id){return document.getElementById(id);};
   var busy=false, modo='abrir', askedKey='pdv_fixo_asked_'+storeSlug;
-  /* fase 1: so a loja teste usa as novidades de dinheiro; nas outras o caixa segue como antes (so a palavra Retirada muda) */
-  if(storeSlug!=='teste'){
-    try{ var ml=$('mv-motlabel'), mm=$('mv-motivos'); if(ml) ml.style.display='none'; if(mm) mm.style.display='none'; }catch(e){}
-    return;
-  }
+  /* liberado para todas as lojas (era so da loja teste na fase 1) */
   try{ var mn=$('mv-note'); if(mn) mn.style.display='none'; }catch(e){}
   var FX={v:0,ok:false,loaded:false};
   function getFixo(){ return FX.ok&&FX.v>0?FX.v:0; }
