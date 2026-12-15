@@ -342,7 +342,7 @@
       <span id="footer-products-count" style="display:none">0 produtos carregados</span>
       <span id="footer-operator" style="display:none">Operador: --</span>
       <button id="btn-cor-caixa" type="button" onclick="pvOpenTheme()" class="btn-pill-white" style="padding:2px 10px;font-size:11px">🎨 Cor do caixa</button>
-      <button type="button" onclick="pvOpenTxReport()" class="btn-pill-white" style="padding:2px 10px;font-size:11px">📋 Trocas</button>
+      <button id="btn-trocas-rodape" type="button" onclick="pvOpenTxReport()" class="btn-pill-white" style="padding:2px 10px;font-size:11px">📋 Trocas</button>
     </div>
     <div id="footer-last-sale">✓ Pronto para iniciar vendas</div>
   </footer>
@@ -5984,7 +5984,7 @@ window.__l2op=()=>L2.op;
 
 /* ----- barra de cima ----- */
 /* tela-limpa-v1: botao Gestor, Cor do caixa e Sair so aparecem para nivel 5 (ou quando a loja nao usa equipe) */
-function applyLvVis(){const ok=!active()||(L2.op&&L2.op.level>=5);['btn-gestor-topo','btn-cor-caixa','btn-sair-topo'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=ok?'':'none';});}
+function applyLvVis(){const ok=!active()||(L2.op&&L2.op.level>=5);['btn-gestor-topo','btn-cor-caixa','btn-sair-topo','btn-trocas-rodape'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display=ok?'':'none';});}
 function drawTop(){
   const bar=document.querySelector('#manager-global-topbar > div');if(!bar)return;
   const L=bar.children[0];let ob=document.getElementById('l2-opbox');
