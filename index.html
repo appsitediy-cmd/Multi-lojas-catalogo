@@ -17799,6 +17799,14 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   }
   function vis() { try { return typeof getModuleAllowed === 'function' && getModuleAllowed('pdv') && !!currentUser && !!currentStoreOwnerId; } catch (e) { return false; } }
   function tick() { if (!mount()) return; var ok = vis(); var s = $('mgr-sec-6'), p = $('au-pill'); if (s) s.classList.toggle('hidden', !ok); if (p) p.classList.toggle('hidden', !ok); }
+  // "Recolher tudo" / "Abrir tudo" do Gestor passam a incluir a gaveta 6
+  (function () {
+    var orig = window.setAllManagerSections; if (typeof orig !== 'function') return;
+    window.setAllManagerSections = function (openVal) {
+      orig.apply(this, arguments);
+      try { managerSectionState[6] = !!openVal; renderManagerSectionState(6); if (openVal && vis() && !S.ready && !S.loading) load(); } catch (e) { }
+    };
+  })();
   setInterval(tick, 1500); setTimeout(tick, 300);
 })();
 </script>
