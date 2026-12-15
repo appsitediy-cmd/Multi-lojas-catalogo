@@ -12763,14 +12763,17 @@
     else { const data=B.det.header?t.slice(1):t;
       data.forEach((r,idx)=>{ const o=blank(idx+(B.det.header?2:1));
         B.map.forEach((role,i)=>{ const v=String(r[i]??"").trim(); if(!role||!v)return;
-          if(role==="name")o.name=v; else if(role==="barcode"){const d=digits(v); if(d.length>=8&&d.length<=14)o.barcode=d;}
+          if(role==="name")o.name=v; else if(role==="barcode"){const d=digits(v); if(d.length>=8&&d.length<=14)o.barcode=d; else if(d.length>=1&&d.length<=7&&d===v.replace(/\s/g,""))o.codCurto=d;}
           else if(role==="plu")o.plu=v.slice(0,32); else if(role==="ncm")o.ncm=digits(v).slice(0,8);
           else if(role==="price")o.price=num(v); else if(role==="cost")o.cost=num(v); else if(role==="qty")o.qty=num(v); else if(role==="min")o.min=num(v);
           else if(role==="unit"){const uc=unitCode(v); o.unit=uc.code; if(!uc.known)o.unitRaw=v;}
           else if(role==="cat")o.catRaw=v; else if(role==="sub")o.subRaw=v; else if(role==="brand")o.brand=v; else if(role==="supplier")o.supplier=supOf(v);
           else if(role==="cfop")o.cfop=digits(v).slice(0,4); else if(role==="csosn")o.csosn=digits(v).slice(0,4); else if(role==="expiry")o.expiry=v; });
         if(o.name)rows.push(o); }); }
-    rows.forEach(o=>{ if(o.unit==="UN"&&/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(o.name))o.unit="KG"; o.isKit=/\b(KIT|COMBO|JOGO|CONJUNTO|CJ)\b/i.test(o.name); o.catKey=catKey(o); if(o.qty!=null&&o.qty<0)o.qtyNeg=o.qty;
+    rows.forEach(o=>{ if(o.unit==="UN"&&/\b(GRANEL|AVULSO|FRACIONADO)\b/i.test(o.name))o.unit="KG";
+      /* codigo-granel-v2: produto a granel usa o "Codigo" curto da planilha (o numero da balanca), nao o ID */
+      if(["KG","G","L","ML","M"].indexOf(o.unit)>=0&&o.codCurto&&o.plu!==o.codCurto){ if(o.plu)o.pluIdPlanilha=o.plu; o.plu=o.codCurto; }
+      o.isKit=/\b(KIT|COMBO|JOGO|CONJUNTO|CJ)\b/i.test(o.name); o.catKey=catKey(o); if(o.qty!=null&&o.qty<0)o.qtyNeg=o.qty;
       if(o.catKey&&!(o.catKey in B.catMap)) B.catMap[o.catKey]=suggestPair(o.catRaw,o.subRaw); });
     rows.forEach(o=>{ o.catFrom=""; let p=o.catKey?B.catMap[o.catKey]:"";
       if(!p){ const g=pairFromCatalog(o.name); if(g){p=g.v;o.catFrom=g.from;} }
@@ -13207,7 +13210,7 @@
     return `<div class="bk-row" style="gap:12px;padding:6px 10px;border-radius:10px;background:${on?"var(--bk-news)":"var(--bk-s2)"};border:1px solid var(--bk-ln)">
       <label class="bk-inc" style="color:var(--bk-fg);font-size:13px"><input type="checkbox" id="bk-vit-${i}" data-bkvit="${i}" ${on?"checked":""} ${r.price>0?"":"disabled"}> 🛍️ Mostrar na vitrine</label>
       <span class="bk-hint">🖥️ Sempre no PDV</span>${!on&&why&&r.vitrine==null?`<span class="bk-hint">· desmarcado: ${why}</span>`:""}${!(r.price>0)?`<span class="bk-hint">· coloque o preço para poder mostrar</span>`:""}</div>`; }
-  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.pluMoved)fl.push(`código interno "${esc(r.pluOrig)}" já é de outro produto desta planilha: ficou sem código interno`); if(r.eanRemovido)fl.push("sem código de barras (era repetido)"); if(Array.isArray(r.extraBarcodes)&&r.extraBarcodes.length)fl.push(`🎨 +${r.extraBarcodes.length} código(s) extra(s) no mesmo PLU`);
+  function vStatus(r){ const m=missing(r), fl=[]; if(r.qtyNeg!=null&&B.opts.zeroNeg)fl.push(`estoque ${qtd(r.qtyNeg)} → 0`); if(isGranel(r))fl.push(`vendido por ${({KG:"kg",G:"grama",L:"litro",ML:"ml",M:"metro"})[r.unit]}`); if(r.unitRaw)fl.push(`unidade "${esc(r.unitRaw)}" entrou como UN`); if(r.isKit)fl.push("kit / conjunto"); if(r.catFrom)fl.push(`categoria igual a: ${esc(r.catFrom)}`); if(r.priceAuto)fl.push("preço calculado pela margem"); if(r.costAuto)fl.push("custo calculado pela embalagem fechada"); if(r.eanMoved)fl.push("sem código de barras: ele ficou com o unitário da mesma família"); if(r.pluIdPlanilha)fl.push(`⚖️ código interno <b>${esc(r.plu)}</b> (o "Código" da planilha, que a balança usa; o ID ${esc(r.pluIdPlanilha)} não foi usado)`); if(r.pluMoved)fl.push(`código interno "${esc(r.pluOrig)}" já é de outro produto desta planilha: ficou sem código interno`); if(r.eanRemovido)fl.push("sem código de barras (era repetido)"); if(Array.isArray(r.extraBarcodes)&&r.extraBarcodes.length)fl.push(`🎨 +${r.extraBarcodes.length} código(s) extra(s) no mesmo PLU`);
     return `${m.req.length?`<div class="bk-miss">Falta: ${m.req.join(" e ")}</div>`:""}${fl.length?`<div class="bk-flags">${fl.map(t=>`<span class="bk-flag">${t}</span>`).join("")}</div>`:""}`; }
   function vItem(r,i){ const meta=(r.status==="novo"||(r.status==="duv"&&r.decision==="new"))?"":[r.barcode&&`EAN ${r.barcode}`,r.qty!=null&&`Qtd ${qtd(r.qty)}`,r.cost!=null&&`Custo ${brl(r.cost)}`,r.price!=null&&`Venda ${brl(r.price)}`,`linha ${r.line}`].filter(Boolean).join(" · ");
     const inc=(r.status==="novo"||r.status==="duv")?`<label class="bk-inc"><input type="checkbox" data-bkinc="${i}" ${r.include?"checked":""}>cadastrar</label>`:""; let pill="",body="";
