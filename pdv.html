@@ -7912,7 +7912,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       var r=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'opening',amount:v,note:'Fixo do caixa',operator_email:(currentUser&&currentUser.email)||''});
       if(r&&r.error){ showToast('⚠️ Não foi possível registrar a abertura: '+(r.error.message||'erro')); return; }
       closeModal('modal-fixo'); showToast('☀️ Caixa aberto com '+brl(v)+' de fixo.');
-      try{ window.l2log&&window.l2log('abertura','Abriu o caixa com '+brl(v)+(f>0&&Math.abs(f-v)>0.004?' (o fixo é '+brl(f)+')':''),null); }catch(e){}
+      try{ window.l2log&&window.l2log('abertura','Abriu o caixa com '+brl(v)+(f>0&&Math.abs(f-v)>0.004?' (o fixo é '+brl(f)+')':''),null,{valor:v,fixo:f}); }catch(e){}
       try{ if(!$('modal-f12').classList.contains('hidden')) fixoDesenhar(); }catch(e){}
     } finally { busy=false; $('fx-ok').disabled=false; }
   };
@@ -7999,7 +7999,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
           if(r&&r.error){ showToast('⚠️ Não foi possível registrar a retirada: '+(r.error.message||'erro')+'. Nada foi lançado.'); return; }
         }
         var dtxt=Math.abs(dif)<0.005?'bateu':(dif>0?'sobrou '+brl(dif):'faltou '+brl(-dif));
-        try{ window.l2log&&window.l2log('fechamento','Contou '+brl(cnt)+' · esperado '+brl(exp)+' · '+dtxt+(lev>0?' · retirou '+brl(lev)+' para o cofre':''),by||null); }catch(e){}
+        try{ window.l2log&&window.l2log('fechamento','Contou '+brl(cnt)+' · esperado '+brl(exp)+' · '+dtxt+(lev>0?' · retirou '+brl(lev)+' para o cofre':''),by||null,{contado:cnt,esperado:exp,dif:dif,fixo:f,retirou:lev}); }catch(e){}
         showToast('🔒 Fechamento registrado'+(lev>0?' · Retirada de '+brl(lev)+' lançada.':'.'));
         $('fx-reg').textContent='🔒 Fechamento registrado'; $('fx-reg').style.opacity='.6';
         $('fx-cont').disabled=true;

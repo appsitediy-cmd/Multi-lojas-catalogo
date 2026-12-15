@@ -17590,7 +17590,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 (function () {
   'use strict';
   var TZ = 'America/Sao_Paulo';
-  var LIM = { cancVendaRed: 100, cancItemYel: 50, cancItemRed: 150, descYel: 5, descRed: 10, retYel: 100, retRed: 300, trocaDinRed: 100, pinErrado: 3, saidaQtd: 5, contagemRedQtd: 5, contagemRedPct: 20, opTaxa: 15, opMin: 5 };
+  var LIM = { cancVendaRed: 100, cancItemYel: 50, cancItemRed: 150, descYel: 5, descRed: 10, retYel: 100, retRed: 300, trocaDinRed: 100, pinErrado: 3, saidaQtd: 5, contagemRedQtd: 5, contagemRedPct: 20, opTaxa: 15, opMin: 5, fechFaltaYel: 5, fechFaltaRed: 20, fechSobraYel: 20 };
   var CATS = [['vendas', '💰 Vendas'], ['cancel', '❌ Cancelamentos'], ['desc', '🏷️ Descontos'], ['troca', '🔄 Trocas'], ['caixa', '➖ Caixa'], ['estoque', '📦 Estoque'], ['acessos', '🔑 Acessos'], ['outros', '📝 Outros']];
   var S = { act: '', onlyCat: 'all', ready: false, loading: false, tab: 'resumo', range: '7', store: 'all', who: 'all', q: '', onlyAlerts: false, cats: {}, shown: 150, stores: [], rows: [], ledger: [], sales: [], err: '' };
   CATS.forEach(function (c) { S.cats[c[0]] = true; });
@@ -17611,6 +17611,50 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
   function whoKey(r) { return whoOf(r).toLowerCase(); }
   function storeName(id) { var s = S.stores.filter(function (x) { return x.id === id; })[0]; return s ? s.name : '—'; }
 
+  // ---------- fechamento do caixa: numeros do diario (ou, nos antigos, lidos do texto) ----------
+  function nBr(x) { return parseFloat(String(x).replace(/\./g, '').replace(',', '.')); }
+  function fechInfo(r) {
+    var d = r.details || {};
+    if (isFinite(parseFloat(d.dif)) && isFinite(parseFloat(d.contado))) return { cont: +d.contado, esp: +d.esperado, dif: +d.dif, fixo: d.fixo != null ? +d.fixo : null, ret: +d.retirou || 0 };
+    var m = String(d.what || '').match(/Contou R\$\s*([\d.]+,\d{2}).*?esperado R\$\s*([\d.]+,\d{2})\s*·\s*(bateu|sobrou R\$\s*([\d.]+,\d{2})|faltou R\$\s*([\d.]+,\d{2}))/i);
+    if (!m) return null;
+    return { cont: nBr(m[1]), esp: nBr(m[2]), dif: /^bateu/i.test(m[3]) ? 0 : (/^sobrou/i.test(m[3]) ? nBr(m[4]) : -nBr(m[5])), fixo: null, ret: 0 };
+  }
+  function fechDif(fi) {
+    if (!fi) return '—';
+    if (Math.abs(fi.dif) < 0.005) return '✅ Bateu certinho';
+    if (fi.dif > 0) return (fi.dif >= LIM.fechSobraYel ? '🟡 ' : '⬆️ ') + 'Sobrou ' + brl(fi.dif);
+    return (-fi.dif >= LIM.fechFaltaRed ? '🔴 ' : (-fi.dif >= LIM.fechFaltaYel ? '🟡 ' : '⬇️ ')) + 'Faltou ' + brl(-fi.dif);
+  }
+  function fechHtml() {
+    var hoje = dayKey(new Date().toISOString()), adotou = {}, map = {};
+    S.rows.forEach(function (r) { if (r.action === 'fechamento') adotou[r.store_id] = 1; });
+    function slot(st, day) { var k = st + '|' + day; return map[k] || (map[k] = { st: st, day: day, ab: null, fe: [], vendas: 0 }); }
+    function okStore(id) { return S.store === 'all' || id === S.store; }
+    S.rows.forEach(function (r) {
+      if (!inRange(r) || !okStore(r.store_id)) return;
+      if (r.action === 'abertura') { var s = slot(r.store_id, dayKey(r.created_at)); if (!s.ab) s.ab = r; }
+      else if (r.action === 'fechamento') slot(r.store_id, dayKey(r.created_at)).fe.push(r);
+    });
+    S.sales.forEach(function (v) { if (!inRange(v) || !okStore(v.store_id) || !adotou[v.store_id] || /cancel/i.test(v.status || '')) return; slot(v.store_id, dayKey(v.created_at)).vendas++; });
+    var lista = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : (storeName(a.st) < storeName(b.st) ? -1 : 1); });
+    var multi = S.store === 'all' && S.stores.length > 1;
+    var trs = lista.slice(0, 21).map(function (s) {
+      var fe = s.fe[0] || null, fi = fe ? fechInfo(fe) : null, ab = '—';
+      if (s.ab) { var ad = s.ab.details || {}; ab = isFinite(parseFloat(ad.valor)) ? brl(ad.valor) : (money(ad.what) != null ? brl(money(ad.what)) : '✅'); }
+      var quem = fe ? esc(whoOf(fe) || '—') + (s.fe.length > 1 ? ' <small>(registrou ' + s.fe.length + ' vezes)</small>' : '') : '—';
+      var cont = fi ? brl(fi.cont) : '—', esp = fi ? brl(fi.esp) : '—', dif = fe ? fechDif(fi) : '—', bad = false;
+      if (!fe) {
+        if (s.day === hoje) dif = '⏳ Caixa ainda aberto';
+        else if (adotou[s.st] && s.vendas > 0) { dif = '🟡 Sem fechamento registrado'; bad = true; }
+      } else if (fi && (fi.dif <= -LIM.fechFaltaYel || fi.dif >= LIM.fechSobraYel)) bad = true;
+      return '<tr class="' + (bad ? 'bad' : '') + '"><td>' + dayLabel(s.day) + '</td>' + (multi ? '<td>' + esc(storeName(s.st)) + '</td>' : '') + '<td>' + ab + '</td><td>' + cont + '</td><td>' + esp + '</td><td>' + dif + '</td><td>' + quem + '</td></tr>';
+    }).join('');
+    var h = '<h4>🔒 Fechamento do caixa</h4>';
+    if (!trs) return h + '<p class="au-hint">Nenhum fechamento registrado neste período. Ele aparece quando o caixa é fechado no F12 ("Registrar fechamento").</p>';
+    return h + '<div style="overflow-x:auto"><table><thead><tr><th>Dia</th>' + (multi ? '<th>Loja</th>' : '') + '<th>Abriu com</th><th>Contou</th><th>Esperado</th><th>Diferença</th><th>Quem fechou</th></tr></thead><tbody>' + trs + '</tbody></table></div><p class="au-hint">🔴 faltou ' + brl(LIM.fechFaltaRed) + ' ou mais · 🟡 faltou ' + brl(LIM.fechFaltaYel) + ' ou mais, sobrou ' + brl(LIM.fechSobraYel) + ' ou mais, ou dia com vendas sem fechamento (só para loja que já usa o fechamento). Diferença pequena aparece, mas não vira alerta.</p>';
+  }
+
   // ---------- classificar cada linha do diario ----------
   function cls(r) {
     var a = r.action, d = r.details || {}, t = String(d.what || ''), v = money(t), o = { cat: 'outros', ic: '📝', txt: t || a, amt: null, lvl: '', why: '' };
@@ -17620,7 +17664,15 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     else if (a === 'desconto') { o.cat = 'desc'; o.ic = '🏷️'; o.amt = v; var p = pct(t); if (p != null && p >= LIM.descRed) { o.lvl = 'r'; o.why = 'Desconto de ' + String(p).replace('.', ',') + '%'; } else if (p != null && p >= LIM.descYel) { o.lvl = 'y'; o.why = 'Desconto de ' + String(p).replace('.', ',') + '%'; } }
     else if (a === 'troca') { o.cat = 'troca'; o.ic = '🔄'; o.amt = v; if (/dinheiro/i.test(t)) { o.lvl = v != null && v >= LIM.trocaDinRed ? 'r' : 'y'; o.why = 'Devolveu dinheiro numa troca'; } }
     else if (a === 'sangria') { o.cat = 'caixa'; o.ic = '➖'; o.amt = v; if (!/cofre/i.test(t)) { if (v != null && v >= LIM.retRed) { o.lvl = 'r'; o.why = 'Retirada alta do caixa'; } else if (v != null && v >= LIM.retYel) { o.lvl = 'y'; o.why = 'Retirada do caixa acima de ' + brl(LIM.retYel); } } }
-    else if (a === 'fechamento' || a === 'abertura' || a === 'suprimento') { o.cat = 'caixa'; o.ic = a === 'abertura' ? '☀️' : '🧾'; o.amt = v; if (a === 'fechamento' && /faltou/i.test(t)) { o.lvl = 'r'; o.why = 'Faltou dinheiro no fechamento'; } }
+    else if (a === 'fechamento') {
+      o.cat = 'caixa'; o.ic = '🔒'; o.amt = v; var fi = fechInfo(r);
+      if (fi) {
+        if (fi.dif <= -LIM.fechFaltaRed) { o.lvl = 'r'; o.why = 'Faltou ' + brl(-fi.dif) + ' no fechamento'; }
+        else if (fi.dif <= -LIM.fechFaltaYel) { o.lvl = 'y'; o.why = 'Faltou ' + brl(-fi.dif) + ' no fechamento'; }
+        else if (fi.dif >= LIM.fechSobraYel) { o.lvl = 'y'; o.why = 'Sobrou ' + brl(fi.dif) + ' no fechamento: confira se alguma venda ficou sem registro'; }
+      } else if (/faltou/i.test(t)) { o.lvl = 'r'; o.why = 'Faltou dinheiro no fechamento'; }
+    }
+    else if (a === 'abertura' || a === 'suprimento') { o.cat = 'caixa'; o.ic = a === 'abertura' ? '☀️' : '🧾'; o.amt = v; }
     else if (a === 'saida') { o.cat = 'estoque'; o.ic = '📤'; var q = Number(d.qty) || 0; if (/furto|roubo/i.test(d.motivo || '')) { o.lvl = 'r'; o.why = 'Saída por ' + d.motivo; } else if (/perda|quebra|vencid|consumo/i.test(d.motivo || '') && q >= LIM.saidaQtd) { o.lvl = 'y'; o.why = d.motivo + ' de ' + q + ' un'; } }
     else if (a === 'entrada') { o.cat = 'estoque'; o.ic = '📥'; }
     else if (a === 'contagem') { o.cat = 'estoque'; o.ic = '🔢'; var ant = Number(d.antes), dep = Number(d.depois); if (isFinite(ant) && isFinite(dep) && dep < ant) { var falta = ant - dep; var pc = ant > 0 ? falta / ant * 100 : 0; if (falta >= LIM.contagemRedQtd || pc >= LIM.contagemRedPct) { o.lvl = 'r'; o.why = 'Contagem com falta de ' + falta; } else { o.lvl = 'y'; o.why = 'Contagem com falta de ' + falta; } } }
@@ -17725,6 +17777,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     var vermelhos = rows.filter(function (r) { return r._c.lvl === 'r'; }), amarelos = rows.filter(function (r) { return r._c.lvl === 'y'; });
     var card = function (lab, big, small, warn, act) { return '<button type="button" class="au-card au-go' + (warn ? ' warn' : '') + '" onclick="auVer(\'' + act + '\')"><span>' + lab + '</span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '<em>ver na linha do tempo ›</em></button>'; };
     var h = '<div class="au-cards">' + card('Vendas', vend.length, brl(sum(vend)), false, 'venda') + card('Vendas canceladas', cv.length, brl(sum(cv)), cv.length > 0, 'cancel_venda') + card('Itens cancelados', ci.length, brl(sum(ci)), false, 'cancel_item') + card('Descontos', de.length, brl(sum(de)) + ' em desconto', false, 'desconto') + card('Trocas', tr.length, brl(sum(tr)), false, 'troca') + card('Retiradas do caixa', sg.length, brl(sum(sg)), false, 'sangria') + card('PIN errado', pin.length, '', pin.length >= LIM.pinErrado, 'pin_errado') + card('Pontos de atenção', vermelhos.length + amarelos.length, vermelhos.length + ' 🔴 · ' + amarelos.length + ' 🟡', vermelhos.length > 0, 'alertas') + '</div>';
+    h += fechHtml();
     // pessoas
     var by = {}; rows.forEach(function (r) { var k = whoKey(r); if (!k) return; var o = by[k] || (by[k] = { n: whoOf(r), v: 0, cv: 0, ci: 0, d: 0, s: 0, vl: 0, cl: 0 }); if (r.action === 'venda') { o.v++; o.vl += r._c.amt || 0; } else if (r.action === 'cancel_venda') { o.cv++; o.cl += r._c.amt || 0; } else if (r.action === 'cancel_item') { o.ci++; o.cl += r._c.amt || 0; } else if (r.action === 'desconto') o.d++; else if (r.action === 'sangria' && !/cofre/i.test((r.details || {}).what || '')) o.s++; });
     var ks = Object.keys(by).filter(function (k) { var o = by[k]; return o.v + o.cv + o.ci + o.d + o.s > 0; }).sort(function (a, b) { return by[b].v - by[a].v; });
