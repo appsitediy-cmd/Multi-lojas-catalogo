@@ -202,6 +202,7 @@
         onkeydown="handleMainInputKey(event)"
         style="min-width:0;width:0" class="flex-1 bg-transparent text-white placeholder:text-white/75 text-lg sm:text-2xl font-semibold text-center focus:outline-none tracking-wide"
       />
+      <button type="button" id="btn-preco" onclick="precoOpen()" title="Só consulta o preço: não lança nada no carrinho (atalho F2)" class="shrink-0 shadow-lg px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs sm:text-sm ring-2 ring-white/80 cursor-pointer transition">🔎 Consultar preço <span class="ml-1 px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] align-middle">F2</span></button>
       <button onclick="openPaymentScreen()" title="Ir para Recebimento (ou Enter com campo vazio)" class="btn-pill-white px-4 py-2 text-xs shrink-0 shadow">
         💰 Receber
       </button>
@@ -263,6 +264,7 @@
       <!-- ESTADO 1: CAIXA LIVRE -->
       <div id="state-caixa-livre" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
         <img id="pdv-free-logo" alt="" class="hidden object-contain rounded-3xl bg-white p-2 shadow-md" style="width:140px;height:140px;margin-bottom:14px;border:3px solid var(--pdv-primary)" />
+        <button type="button" id="btn-preco-livre" onclick="precoOpen()" title="Só consulta o preço: não lança nada no carrinho (atalho F2)" class="mb-6 px-8 py-4 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 text-xl sm:text-2xl font-black shadow-xl ring-4 ring-amber-200 cursor-pointer transition">🔎 Consultar preço <span class="ml-2 px-2 py-0.5 rounded-lg bg-slate-900 text-white text-sm align-middle">F2</span></button>
         <div style="color: var(--pdv-primary-dark);" class="text-5xl sm:text-7xl font-black tracking-tight">Caixa Livre</div>
         <div id="live-clock" style="color: var(--pdv-primary-mid);" class="text-3xl sm:text-4xl font-extrabold mt-3 tabular-nums">00:00:00</div>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -970,6 +972,23 @@
         <button type="button" id="vit-send" onclick="vitEnviar()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-black cursor-pointer">📲 Enviar pelo WhatsApp</button>
         <div id="vit-aviso" class="hidden rounded-xl bg-amber-100 border border-amber-300 p-2 font-black text-amber-900"></div>
         <button type="button" id="vit-cad" onclick="vitCadastrar()" class="hidden w-full py-2 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-black cursor-pointer">➕ Cadastrar esse cliente também</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-preco" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-3" onkeydown="if(event.key==='Escape'){event.preventDefault();event.stopPropagation();precoFechar();}">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div>
+          <h3 style="color: var(--pdv-primary-dark);" class="text-sm sm:text-base font-black">🔎 Consultar preço</h3>
+          <div class="text-[11px] font-bold text-slate-500">Só consulta: não lança nada no carrinho e não mexe no estoque.</div>
+        </div>
+        <button type="button" onclick="precoFechar()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black cursor-pointer shrink-0">✕ Fechar (Esc)</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="preco-q" type="text" autocomplete="off" placeholder="Bipe o código ou digite o nome" oninput="precoSel=0;precoRender()" onkeydown="precoKey(event)" class="w-full bg-white border-2 border-slate-300 focus:border-amber-400 rounded-2xl px-4 py-3 text-lg font-black text-slate-800 focus:outline-none" />
+        <div id="preco-card" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50 p-4"></div>
+        <div id="preco-lista" class="space-y-1 max-h-[34vh] overflow-y-auto"></div>
       </div>
     </div>
   </div>
@@ -1795,7 +1814,7 @@
     // MODAIS & ATALHOS GLOBAIS
     function isAnyModalOpen() {
       return !document.getElementById('pdv-gate').classList.contains('hidden') ||
-        ['modal-payment', 'modal-f3', 'modal-n1', 'modal-disc', 'modal-report', 'modal-f12', 'modal-print-popup', 'modal-troca', 'modal-caixa-move', 'modal-repo', 'modal-stock-entry', 'modal-pdv-zoom', 'modal-voucher-picker', 'modal-granel-val', 'modal-motoboy', 'modal-clients', 'modal-delivery-checkout', 'modal-delivery-edit', 'modal-delivery-settle', 'modal-motoboy-summary', 'modal-pdv-mix']
+        ['modal-preco', 'modal-payment', 'modal-f3', 'modal-n1', 'modal-disc', 'modal-report', 'modal-f12', 'modal-print-popup', 'modal-troca', 'modal-caixa-move', 'modal-repo', 'modal-stock-entry', 'modal-pdv-zoom', 'modal-voucher-picker', 'modal-granel-val', 'modal-motoboy', 'modal-clients', 'modal-delivery-checkout', 'modal-delivery-edit', 'modal-delivery-settle', 'modal-motoboy-summary', 'modal-pdv-mix']
           .some(id => !document.getElementById(id).classList.contains('hidden')) || !document.getElementById('pv-theme')?.hidden || !!(window.__txBusy && window.__txBusy());
     }
 
@@ -1829,7 +1848,7 @@
       }
       const payOpen = !document.getElementById('modal-payment').classList.contains('hidden');
       if (e.key === 'Escape') {
-        ['modal-pdv-zoom', 'modal-voucher-picker', 'modal-granel-val', 'modal-delivery-edit', 'modal-delivery-settle', 'modal-delivery-checkout', 'modal-motoboy-summary', 'modal-clients', 'modal-pdv-mix', 'modal-motoboy', 'modal-payment', 'modal-f3', 'modal-n1', 'modal-disc', 'modal-report', 'modal-f12', 'modal-troca', 'modal-caixa-move', 'modal-repo', 'modal-stock-entry'].forEach(closeModal);
+        ['modal-pdv-zoom', 'modal-voucher-picker', 'modal-granel-val', 'modal-delivery-edit', 'modal-delivery-settle', 'modal-delivery-checkout', 'modal-motoboy-summary', 'modal-clients', 'modal-pdv-mix', 'modal-motoboy', 'modal-payment', 'modal-f3', 'modal-n1', 'modal-disc', 'modal-report', 'modal-f12', 'modal-troca', 'modal-caixa-move', 'modal-repo', 'modal-stock-entry', 'modal-preco'].forEach(closeModal);
         return;
       }
       if (payOpen) {
@@ -1847,6 +1866,7 @@
         else if (e.key === 'F6') { e.preventDefault(); window.pvOpenTroca && pvOpenTroca(); }
         return;
       }
+      if (e.key === 'F2') { e.preventDefault(); if (!isAnyModalOpen()) precoOpen(); return; }
       if (e.key === 'F3') { e.preventDefault(); openF3Modal(); return; }
       if (e.key === 'F12') { e.preventDefault(); openF12Modal(); return; }
       if (e.key === 'F5') { e.preventDefault(); if (!isAnyModalOpen()) syncOfflineQueue(true); return; }
@@ -1937,6 +1957,7 @@
       t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
+      p: ['🔎', 'Consultar preço', () => precoOpen()],
       v: ['📲', 'Mandar a vitrine', () => vitOpen()],
       s: ['💵', 'Retirada / Suprimento', () => openCaixaMoveModal()],
       d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
@@ -4844,6 +4865,69 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       finally { cadBusy = false; document.getElementById('cad-salvar').disabled = false; }
     }
 
+
+
+    // ===== Consultar preço (F2 / letra P / botão amarelo): só mostra, nunca lança no carrinho =====
+    let precoSel = 0, precoList = [];
+    function precoOpen() {
+      const m = document.getElementById('modal-preco'); if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const q = document.getElementById('preco-q'); q.value = ''; precoSel = 0; precoRender();
+      setTimeout(() => q.focus(), 60);
+    }
+    function precoFechar() { closeModal('modal-preco'); }
+    function precoKey(e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (precoList.length) { precoSel = Math.min(precoList.length - 1, precoSel + 1); precoRender(true); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (precoList.length) { precoSel = Math.max(0, precoSel - 1); precoRender(true); } }
+      else if (e.key === 'Enter') { e.preventDefault(); e.target.select(); }
+    }
+    function precoIsGranel(p) { return /^(KG|L|M)$/.test(String(p.unit || '').toUpperCase()); }
+    function precoCard(p) {
+      const card = document.getElementById('preco-card');
+      if (!p) { card.classList.add('hidden'); card.innerHTML = ''; return; }
+      const un = String(p.unit || 'UN').toUpperCase(), gr = precoIsGranel(p);
+      const promo = p.promoPrice && p.promoPrice < p.price ? p.promoPrice : null, val = promo || p.price;
+      const est = p.stock == null || p.stock === '' ? '' : (+p.stock > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">Tem ${String(+(+p.stock).toFixed(3)).replace('.', ',')} ${escapeHtml(un.toLowerCase())}</span>` : '<span class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 text-[11px] font-black">Sem estoque</span>');
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <div class="text-[11px] font-black text-slate-500">${p.plu ? `Código ${escapeHtml(p.plu)}` : ''}${p.plu && p.ean ? ' · ' : ''}${p.ean ? `EAN ${escapeHtml(p.ean)}` : ''}</div>
+        <div class="text-lg sm:text-xl font-black text-slate-800 leading-tight">${escapeHtml(p.name)}</div>
+        <div class="flex items-end justify-between gap-3 flex-wrap mt-1">
+          <div>
+            ${promo ? `<div class="text-xs font-black text-slate-500">de <s>${brl(p.price)}</s> por</div>` : ''}
+            ${!(val > 0) ? '<div class="text-2xl font-black text-red-600 leading-tight">⚠️ Sem preço cadastrado</div>' : ''}
+            <div style="color: var(--pdv-primary-dark);${!(val > 0) ? 'display:none' : ''}" class="text-5xl font-black leading-none">${brl(val)}${gr ? `<span class="text-lg font-black text-slate-500"> / ${escapeHtml(un.toLowerCase())}</span>` : ''}</div>
+            ${promo ? '<div class="inline-block mt-1 px-2 py-0.5 rounded-lg bg-red-500 text-white text-[11px] font-black">🏷️ EM PROMOÇÃO</div>' : ''}
+          </div>
+          <div class="text-right">${est}</div>
+        </div>
+        ${gr ? `<div class="mt-3 pt-3 border-t border-amber-200 flex items-center gap-2 flex-wrap text-sm font-black text-slate-700">
+          Quanto fica
+          <input id="preco-peso" type="text" inputmode="decimal" autocomplete="off" oninput="precoCalc()" placeholder="0,000" class="w-24 bg-white border-2 border-slate-300 rounded-xl px-2 py-1.5 text-center font-black" />
+          ${escapeHtml(un.toLowerCase())}? <span id="preco-total" class="text-xl" style="color: var(--pdv-primary-dark);">—</span>
+        </div>` : ''}`;
+    }
+    function precoCalc() {
+      const p = precoList[precoSel]; if (!p) return;
+      const v = parseBrNumber(document.getElementById('preco-peso').value), val = (p.promoPrice && p.promoPrice < p.price) ? p.promoPrice : p.price;
+      document.getElementById('preco-total').textContent = v > 0 ? brl(+(v * val).toFixed(2)) : '—';
+    }
+    function precoRender(soSelecao) {
+      const q = document.getElementById('preco-q').value.trim();
+      if (!soSelecao) precoList = q ? rankSearchMatches(q).slice(0, 8) : [];
+      if (precoSel >= precoList.length) precoSel = 0;
+      const lista = document.getElementById('preco-lista');
+      if (!q) { lista.innerHTML = '<div class="text-xs font-bold text-slate-400 text-center py-4">Bipe o código de barras ou digite parte do nome.</div>'; precoCard(null); return; }
+      if (!precoList.length) { lista.innerHTML = '<div class="text-sm font-black text-slate-500 text-center py-4">😕 Não achei esse produto.</div>'; precoCard(null); return; }
+      lista.innerHTML = precoList.map((p, i) => {
+        const pr = p.promoPrice && p.promoPrice < p.price ? p.promoPrice : p.price;
+        return `<div onclick="precoSel=${i};precoRender(true);document.getElementById('preco-q').focus()" style="${i === precoSel ? 'border-color: var(--pdv-primary); background-color: var(--pdv-soft);' : ''}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+          <div class="min-w-0 text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
+          <div class="shrink-0 text-sm font-black" style="color: var(--pdv-primary-dark);">${pr > 0 ? brl(pr) + (precoIsGranel(p) ? '/' + escapeHtml(String(p.unit).toLowerCase()) : '') : '<span class="text-red-600">sem preço</span>'}</div>
+        </div>`;
+      }).join('');
+      if (!soSelecao || true) precoCard(precoList[precoSel]);
+    }
 
     // ===== Tecla V: mandar a vitrine (copiar link ou WhatsApp direto) =====
     function vitTexto(nome) { const n = String(nome || '').trim(); return n ? cadTexto(n) : cadTexto('').replace('Olá, cliente!', 'Olá!'); }
