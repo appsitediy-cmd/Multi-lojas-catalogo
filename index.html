@@ -17475,6 +17475,7 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
     window.__gmPinOk = true;
     const c = cont; close();
     try { if (extra) sb.from('pdv_audit_log').insert({ store_id: currentStoreId, unit_code: (typeof storeSlug !== 'undefined' ? storeSlug : null), staff_id: extra.id || null, staff_name: extra.name || null, action: 'entrou', details: { what: 'Entrou no Gestor' + (extra.level ? ' (nível ' + extra.level + ')' : ' (senha da conta)'), by: null } }).then(() => {}, () => {}); } catch (e) {}
+    try { if (extra) sb.rpc('ledger_write', { p_store: currentStoreId, p_kind: 'diario', p_ref_type: 'pdv_audit_log', p_staff_name: extra.name || null, p_unit_code: (typeof storeSlug !== 'undefined' ? storeSlug : null), p_details: { acao: 'entrou', what: 'Entrou no Gestor' } }).then(() => {}, () => {}); } catch (e) {}
     if (c) c();
   }
   async function key(d) {

@@ -6029,6 +6029,8 @@ async function l2log(action,what,by,extra){
   if(!currentStore)return;
   const row={store_id:currentStore.id,unit_code:storeSlug,staff_id:L2.op?L2.op.id:null,staff_name:L2.op?L2.op.name:null,action,details:Object.assign({what,by:by?by.name:null},extra||{})};
   try{const{error}=await sb.from('pdv_audit_log').insert(row);if(error)console.warn('diário',error.message);}catch(e){console.warn('diário',e);}
+  /* caderno do banco: copia o diário (com o nome de quem fez) numa tabela que ninguém consegue alterar */
+  try{sb.rpc('ledger_write',{p_store:currentStore.id,p_kind:'diario',p_ref_type:'pdv_audit_log',p_staff_name:row.staff_name,p_unit_code:storeSlug,p_details:Object.assign({acao:action},row.details)}).then(()=>{},()=>{});}catch(e){}
 }
 window.l2log=l2log;
 
