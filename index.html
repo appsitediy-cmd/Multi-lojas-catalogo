@@ -182,7 +182,7 @@
         <button id="gtb-btn-pdv" type="button" onclick="openPdvModule()" class="btn-pill-white px-3 py-1 text-xs">🖥️ PDV</button>
         <button id="gtb-btn-entregas" type="button" onclick="openDeliveriesModule()" class="btn-pill-white px-3 py-1 text-xs">🛵 Entregas</button>
         <button id="gtb-btn-vitrine" type="button" onclick="switchToClient()" class="btn-pill-white px-3 py-1 text-xs">🛍️ Vitrine</button>
-        <button type="button" onclick="logoutManager()" title="Sair do modo Gestor" class="btn-pill-white btn-pill-danger px-3 py-1 text-xs ml-1">🚪 Sair</button>
+        <button id="gtb-btn-sair" type="button" onclick="logoutManager()" title="Sair do modo Gestor" class="btn-pill-white btn-pill-danger px-3 py-1 text-xs ml-1">🚪 Sair</button>
       </div>
     </div>
   </nav>
@@ -12007,6 +12007,15 @@
       const canSeeBar = !!(currentUser && (isStoreOwner || isSuperAdmin));
       bar.classList.toggle('hidden', !canSeeBar);
       if (!canSeeBar) return;
+
+      // funcionário com PIN de nível 4 ou menos (vindo do PDV) não vê Gestor nem Sair nesta barra
+      try {
+        const rawOp = sessionStorage.getItem('l2op-' + currentStoreId);
+        const op = rawOp ? JSON.parse(rawOp) : null;
+        const baixo = !!(op && Number(op.level) < 5);
+        ['gtb-btn-gestor', 'gtb-btn-sair'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = baixo ? 'none' : ''; });
+        const selo = bar.querySelector('span.uppercase'); if (selo) selo.style.display = baixo ? 'none' : '';
+      } catch (e) {}
 
       styleModuleButton('gtb-btn-pdv', getModuleAllowed('pdv'), '🖥️', 'PDV', true);
       styleModuleButton('gtb-btn-entregas', getModuleAllowed('deliveries'), '🛵', 'Entregas', true);
