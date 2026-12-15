@@ -3626,6 +3626,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           </div>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5 font-bold">
+          <div class="text-[11px] font-black text-slate-500 uppercase tracking-wide pb-1 border-b border-slate-200">🛒 Vendas do dia · por forma de pagamento</div>
           ${Object.entries(byMethod).filter(([m]) => m !== 'Troca').map(([m, v]) => `<div class="flex justify-between"><span>${m}</span><span class="font-black text-slate-900">${brl(v)}</span></div>`).join('')}
           ${trocaTotal > 0 ? `<div class="border-t border-slate-200 pt-1.5 text-amber-900 space-y-1"><div class="flex justify-between"><span>🛒 Vendas do dia</span><span class="font-black">${brl(salesGross)}</span></div><div class="flex justify-between"><span>🔄 Produtos que voltaram em troca</span><span class="font-black">- ${brl(trocaTotal)}</span></div><div class="text-[10px] font-semibold text-slate-500">A parte paga com troca não é dinheiro novo: fica fora do Dinheiro, Pix e cartão.</div></div>` : ''}
         </div>
