@@ -962,6 +962,25 @@
         <button type="button" onclick="closeModal('modal-clients')" class="font-black text-slate-400 hover:text-slate-800 text-lg cursor-pointer">✕</button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto scroll-slim flex-1">
+        <div class="flex gap-2">
+          <button type="button" id="cad-open" onclick="cadOpen()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer">➕ Cadastrar cliente</button>
+        </div>
+        <div id="cad-box" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 space-y-2 text-xs">
+          <div class="font-black text-emerald-900">➕ Novo cliente (passou no balcão)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="font-black text-slate-700">Nome *<input id="cad-nome" type="text" maxlength="60" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Ex.: Maria Souza" /></label>
+            <label class="font-black text-slate-700">WhatsApp *<input id="cad-tel" type="tel" inputmode="numeric" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" oninput="cadMask(this)" /></label>
+          </div>
+          <label class="font-black text-slate-700 block">Endereço (se quiser)<input id="cad-end" type="text" maxlength="120" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Rua, número, bairro" /></label>
+          <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer"><input id="cad-zap" type="checkbox" checked /> 📲 Mandar um "oi" com o link da nossa vitrine no WhatsApp</label>
+          <div id="cad-msg" class="hidden rounded-xl bg-white border border-slate-200 p-2 font-bold text-slate-600 whitespace-pre-wrap"></div>
+          <div id="cad-aviso" class="hidden rounded-xl bg-amber-100 border border-amber-300 p-2 font-black text-amber-900"></div>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" id="cad-salvar" onclick="cadSalvar()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer">💾 Salvar</button>
+            <button type="button" id="cad-so-msg" onclick="cadSoMensagem()" class="hidden px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black cursor-pointer">📲 Só mandar a mensagem</button>
+            <button type="button" onclick="cadFechar()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black cursor-pointer">Cancelar</button>
+          </div>
+        </div>
         <input id="clients-search" type="text" oninput="renderClientsModal()" placeholder="🔍 Buscar cliente por nome, WhatsApp ou rua..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
         <div id="clients-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
       </div>
@@ -4688,7 +4707,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const grid = document.getElementById('clients-list-grid');
       const filtered = storeCustomersList.filter(c => !q || smartText(`${c.name} ${c.phone} ${c.address}`, q));
       if (!filtered.length) {
-        grid.innerHTML = '<div class="col-span-2 py-8 text-center text-xs font-bold text-slate-400">Nenhum cliente salvo ainda. Eles são cadastrados automaticamente ao enviar entregas pelo PDV.</div>';
+        grid.innerHTML = '<div class="col-span-2 py-8 text-center text-xs font-bold text-slate-400">Nenhum cliente salvo ainda. Use ➕ Cadastrar cliente, ou eles entram sozinhos ao enviar entregas pelo PDV.</div>';
         return;
       }
       grid.innerHTML = filtered.slice(0, 80).map(c => {
@@ -4700,7 +4719,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             <div class="space-y-0.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-slate-900 truncate">${escapeHtml(c.name)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black shrink-0">${daysAgo === 0 ? 'Hoje' : `Há ${daysAgo}d`}</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black shrink-0">${!c.last_order_at ? 'Novo cadastro' : (daysAgo === 0 ? 'Hoje' : `Há ${daysAgo}d`)}</span>
               </div>
               <div class="font-bold text-slate-500">📱 ${escapeHtml(c.phone)}</div>
               <div class="font-bold text-slate-700">📍 ${escapeHtml(c.address || 'Sem endereço')}</div>
@@ -4708,10 +4727,97 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             </div>
             <div class="flex gap-1.5 pt-1">
               <button type="button" onclick="repeatStoreCustomerOrder(${c.id})" class="flex-1 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer">🔁 Repetir no Caixa</button>
-              <button type="button" onclick="openClientRebuyWhats('${escapeHtml(c.phone)}', '${escapeHtml(c.name)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer">💬</button>
+              <button type="button" onclick="openClientRebuyWhats('${escapeHtml(c.phone)}', '${escapeHtml(c.name)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer" title="Perguntar se precisa repor">💬</button>
+              <button type="button" onclick="cadMandarVitrine('${escapeHtml(c.phone)}', '${escapeHtml(c.name)}')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-black cursor-pointer" title="Mandar o link da vitrine">📲 Vitrine</button>
             </div>
           </div>`;
       }).join('');
+    }
+
+
+    // ===== Cadastro rápido de cliente no balcão + "oi" com a vitrine =====
+    let cadBusy = false, cadAchado = null;
+    function cadDDD() {
+      const w = String((currentStore && currentStore.whatsapp) || '').replace(/\D/g, '');
+      const s = w.startsWith('55') && w.length >= 12 ? w.slice(2) : w;
+      return s.length >= 10 ? s.slice(0, 2) : '11';
+    }
+    function cadMask(el) {
+      let d = String(el.value || '').replace(/\D/g, '');
+      const ddd = cadDDD();
+      if (d.length > 11) d = d.slice(2);
+      if (d.startsWith('55') && d.length > 11) d = d.slice(2);
+      if (d.length < 2) d = ddd;
+      d = d.slice(0, 11);
+      let o = '(' + d.slice(0, 2) + ') ';
+      const r = d.slice(2);
+      o += r.length > 5 ? r.slice(0, r.length - 4) + '-' + r.slice(-4) : r;
+      el.value = o;
+    }
+    function cadLimpaFone(v) { return String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); }
+    function cadVitrineLink() { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'index.html?loja=' + encodeURIComponent(storeSlug); }
+    function cadTexto(nome) {
+      const first = String(nome || 'cliente').trim().split(/\s+/)[0] || 'cliente';
+      const loja = (currentStore && currentStore.name) || 'nossa loja';
+      return `Olá, ${first}! 😊 Aqui é da ${loja}. Salve este número para receber nossas ofertas e fazer seus pedidos por aqui.\nNossa vitrine: ${cadVitrineLink()}`;
+    }
+    function cadAbrirZap(fone, nome) {
+      const d = cadLimpaFone(fone);
+      if (d.length < 10) { showToast('⚠️ Telefone incompleto.'); return false; }
+      window.open(`https://wa.me/55${d}?text=${encodeURIComponent(cadTexto(nome))}`, '_blank', 'noopener');
+      return true;
+    }
+    function cadMandarVitrine(fone, nome) { if (cadAbrirZap(fone, nome)) { try { window.l2log && window.l2log('Mandou a vitrine', `${nome} ${fone}`, null); } catch (e) {} } }
+    function cadOpen() {
+      document.getElementById('cad-box').classList.remove('hidden');
+      document.getElementById('cad-open').classList.add('hidden');
+      document.getElementById('cad-nome').value = '';
+      document.getElementById('cad-end').value = '';
+      document.getElementById('cad-zap').checked = true;
+      const t = document.getElementById('cad-tel'); t.value = '(' + cadDDD() + ') ';
+      cadAchado = null; cadAviso('');
+      document.getElementById('cad-so-msg').classList.add('hidden');
+      document.getElementById('cad-salvar').classList.remove('hidden');
+      const m = document.getElementById('cad-msg'); m.textContent = '📲 A mensagem que vai sair:\n' + cadTexto('Maria'); m.classList.remove('hidden');
+      setTimeout(() => document.getElementById('cad-nome').focus(), 50);
+    }
+    function cadFechar() { document.getElementById('cad-box').classList.add('hidden'); document.getElementById('cad-open').classList.remove('hidden'); }
+    function cadAviso(t) { const a = document.getElementById('cad-aviso'); a.textContent = t || ''; a.classList.toggle('hidden', !t); }
+    function cadSoMensagem() {
+      if (!cadAchado) return;
+      cadAbrirZap(cadAchado.phone, cadAchado.name);
+      try { window.l2log && window.l2log('Mandou a vitrine', `${cadAchado.name} ${cadAchado.phone}`, null); } catch (e) {}
+      cadFechar(); showToast('📲 Mensagem aberta no WhatsApp.');
+    }
+    async function cadSalvar() {
+      if (cadBusy) return;
+      const nome = document.getElementById('cad-nome').value.trim().replace(/\s+/g, ' ');
+      const fone = cadLimpaFone(document.getElementById('cad-tel').value);
+      const end = document.getElementById('cad-end').value.trim();
+      const zap = document.getElementById('cad-zap').checked;
+      if (nome.length < 2) { cadAviso('⚠️ Escreva o nome do cliente.'); return; }
+      if (fone.length < 10) { cadAviso('⚠️ O WhatsApp está incompleto. Precisa de DDD + número.'); return; }
+      if (!navigator.onLine || !sb || !currentStore) { cadAviso('⚠️ Sem internet agora. Cadastre quando voltar.'); return; }
+      cadBusy = true; document.getElementById('cad-salvar').disabled = true;
+      try {
+        const ult = fone.slice(-9);
+        const { data: ja } = await sb.from('store_customers').select('id,name,phone').eq('store_id', currentStore.id).like('phone', '%' + ult).limit(1);
+        if (ja && ja.length) {
+          cadAchado = ja[0];
+          cadAviso(`⚠️ Esse WhatsApp já está cadastrado como "${ja[0].name}". Não vou duplicar.`);
+          document.getElementById('cad-so-msg').classList.remove('hidden');
+          document.getElementById('cad-salvar').classList.add('hidden');
+          return;
+        }
+        if (zap && !cadAbrirZap(fone, nome)) return;
+        const agora = new Date().toISOString();
+        const { error } = await sb.from('store_customers').upsert({ store_id: currentStore.id, phone: fone, name: nome, address: end, last_items: [], last_order_at: null, updated_at: agora }, { onConflict: 'store_id,phone' });
+        if (error) { cadAviso('❌ Não consegui salvar: ' + error.message); return; }
+        try { window.l2log && window.l2log('Cadastrou cliente', `${nome} · ${document.getElementById('cad-tel').value}${zap ? ' · mandou a vitrine' : ''}`, null); } catch (e) {}
+        cadFechar(); showToast(`✅ ${nome} cadastrado${zap ? ' · mensagem aberta no WhatsApp' : ''}.`);
+        await loadStoreCustomers(); renderClientsModal();
+      } catch (e) { cadAviso('❌ Erro: ' + (e && e.message || e)); }
+      finally { cadBusy = false; document.getElementById('cad-salvar').disabled = false; }
     }
 
     function repeatStoreCustomerOrder(custId) {
