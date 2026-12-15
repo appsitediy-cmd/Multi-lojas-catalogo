@@ -203,21 +203,23 @@
           <img id="header-logo-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="Logo" decoding="async" onerror="this.onerror=null;this.src=NEUTRAL_LOGO_IMG;" class="w-full h-full object-contain rounded-full transition-transform duration-200">
         </div>
         <div class="min-w-0 flex-1">
-          <h1 id="header-store-name" class="text-base sm:text-lg font-extrabold tracking-tight leading-snug break-words"></h1>
-          <p id="header-store-subtitle" class="text-xs text-white/90 font-medium leading-tight break-words"></p>
+          <h1 id="header-store-name" class="text-base sm:text-lg font-extrabold tracking-tight leading-snug whitespace-nowrap"></h1>
+          <div class="flex items-center justify-between gap-2 mt-0.5">
+            <p id="header-store-subtitle" class="min-w-0 flex-1 text-xs text-white/90 font-medium leading-tight break-words"></p>
+<div class="flex items-center gap-2 shrink-0">
+              <a id="header-whatsapp-btn" href="https://api.whatsapp.com/send?phone=5511999999999" target="_blank" rel="noopener noreferrer" onclick="openHeaderWhatsApp(event)" style="background-color: var(--brand-wa-bg); color: var(--brand-wa-text);" class="hover:opacity-90 active:scale-95 border-2 border-white/60 h-11 min-w-[2.75rem] px-2.5 sm:px-3 justify-center rounded-2xl flex items-center gap-1.5 shadow-md transition-all text-xs font-black">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-5 h-5 fill-[#25D366] shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.281.5-.141.172-.297.375-.422.5-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.719.813 2.016.953.297.141.484.219.563.344.078.125.078.734-.172 1.438z"/></svg>
+                <span class="hidden sm:inline">WhatsApp</span>
+              </a>
+              <button onclick="openCartModal()" class="pv-hcart relative bg-brand-primary-dark hover:opacity-90 active:scale-95 text-white h-11 min-w-[2.75rem] px-2.5 justify-center rounded-2xl flex items-center gap-2 shadow transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span id="cart-badge" class="hidden absolute -top-1.5 -right-1.5 bg-brand-accent text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md border border-white">0</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <a id="header-whatsapp-btn" href="https://api.whatsapp.com/send?phone=5511999999999" target="_blank" rel="noopener noreferrer" onclick="openHeaderWhatsApp(event)" style="background-color: var(--brand-wa-bg); color: var(--brand-wa-text);" class="hover:opacity-90 active:scale-95 border-2 border-white/60 px-2.5 sm:px-3 py-2 rounded-2xl flex items-center gap-1.5 shadow-md transition-all text-xs font-black">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-5 h-5 fill-[#25D366] shrink-0"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.281.5-.141.172-.297.375-.422.5-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.719.813 2.016.953.297.141.484.219.563.344.078.125.078.734-.172 1.438z"/></svg>
-          <span class="hidden sm:inline">WhatsApp</span>
-        </a>
-        <button onclick="openCartModal()" class="pv-hcart relative bg-brand-primary-dark hover:opacity-90 active:scale-95 text-white p-2.5 rounded-2xl flex items-center gap-2 shadow transition-all">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span id="cart-badge" class="hidden absolute -top-1.5 -right-1.5 bg-brand-accent text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md border border-white">0</span>
-        </button>
       </div>
     </div>
     <div id="header-address-bar" class="hidden max-w-6xl mx-auto px-4 pb-2.5 -mt-1 space-y-1.5">
@@ -17811,5 +17813,24 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 })();
 </script>
 
+
+<script id="head-fit-v1">
+(function(){
+  if(!document.getElementById('header-store-name')) return;
+  function fit(){
+    var el=document.getElementById('header-store-name'); if(!el) return;
+    el.style.fontSize=''; el.style.whiteSpace='nowrap';
+    var base=parseFloat(getComputedStyle(el).fontSize)||16, s=base, MIN=13;
+    var guard=0;
+    while(el.scrollWidth>el.clientWidth+1 && s>MIN && guard++<40){ s-=0.5; el.style.fontSize=s+'px'; }
+    if(el.scrollWidth>el.clientWidth+1){ el.style.fontSize='14px'; el.style.whiteSpace='normal'; el.style.wordBreak='break-word'; }
+  }
+  window.fitHeaderName=fit;
+  try{ new MutationObserver(fit).observe(document.getElementById('header-store-name'),{childList:true,characterData:true,subtree:true}); }catch(e){}
+  window.addEventListener('resize',fit); window.addEventListener('orientationchange',fit);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+  setTimeout(fit,0); setTimeout(fit,800);
+})();
+</script>
 </body>
 </html>
