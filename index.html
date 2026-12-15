@@ -17543,5 +17543,265 @@ body>footer.sticky #footer-insta{background:transparent!important;border-color:v
 })();
 </script>
 
+<!-- auditoria-v1: aba 6 do Gestor (diario + caderno protegido) -->
+<style id="au-style">
+#au-root{color:#1e293b;font-size:12px}
+#au-root .au-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#au-root select,#au-root input[type=text]{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:7px 10px;font-size:11.5px;font-weight:700;color:#334155}
+#au-root .au-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#au-root .au-tab{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:800;color:#475569;cursor:pointer}
+#au-root .au-tab.on{background:#1e293b;color:#fff;border-color:#1e293b}
+#au-root .au-chip{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;color:#64748b;cursor:pointer}
+#au-root .au-chip.on{background:#0f766e;border-color:#0f766e;color:#fff}
+#au-root .au-chip.red.on{background:#dc2626;border-color:#dc2626}
+#au-root .au-hint{font-size:10.5px;color:#94a3b8;line-height:1.45}
+#au-root .au-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+#au-root .au-card{border:1px solid #E2E8F0;background:#F8FAFC;border-radius:14px;padding:10px 12px}
+#au-root .au-card b{display:block;font-size:19px;color:#0f172a;line-height:1.1}
+#au-root .au-card span{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+#au-root .au-card small{display:block;font-size:11px;color:#475569;font-weight:700;margin-top:2px}
+#au-root .au-go{text-align:left;cursor:pointer;font:inherit;transition:transform .08s,box-shadow .08s}#au-root .au-go:active{transform:scale(.97)}#au-root .au-go:hover{box-shadow:0 2px 8px rgba(15,23,42,.12)}#au-root .au-go em{display:block;font-style:normal;font-size:10px;font-weight:800;color:#0f766e;margin-top:5px}#au-root .au-card.warn em{color:#b91c1c}#au-root .au-card.warn{background:#FEF2F2;border-color:#FECACA}
+#au-root .au-card.warn b{color:#b91c1c}
+#au-root h4{font-size:12px;font-weight:900;color:#334155;margin:14px 0 6px}
+#au-root .au-ev{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid #E2E8F0;border-left:4px solid #CBD5E1;border-radius:10px;margin:5px 0;background:#fff}
+#au-root .au-ev.r{border-left-color:#dc2626;background:#FEF2F2}
+#au-root .au-ev.y{border-left-color:#f59e0b;background:#FFFBEB}
+#au-root .au-ev .ic{font-size:16px;line-height:1.2}
+#au-root .au-ev .tx{flex:1;min-width:0}
+#au-root .au-ev .tx div{font-weight:700;color:#0f172a;word-break:break-word}
+#au-root .au-ev .tx small{font-size:10.5px;color:#64748b;font-weight:700}
+#au-root .au-ev .prod{font-size:11px;font-weight:700;color:#475569;margin-top:3px;line-height:1.4}#au-root .au-ev .prod.no{color:#94a3b8;font-weight:600}#au-root .au-ev .why{font-size:10.5px;font-weight:800;margin-top:2px}
+#au-root .au-ev.r .why{color:#b91c1c}
+#au-root .au-ev.y .why{color:#b45309}
+#au-root .au-day{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:6px 10px;background:#1e293b;color:#fff;border-radius:10px;font-weight:900;font-size:11.5px}
+#au-root .au-day span{font-weight:700;color:#cbd5e1;font-size:11px}
+#au-root table{width:100%;border-collapse:collapse;font-size:11.5px}
+#au-root th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;color:#94a3b8;font-weight:800;padding:6px 7px;border-bottom:1px solid #E2E8F0;white-space:nowrap}
+#au-root td{padding:7px;border-bottom:1px solid #F1F5F9}
+#au-root tr.bad td{background:#FFFBEB}
+#au-root .au-banner{border-radius:12px;padding:9px 12px;font-weight:800;margin:8px 0}
+#au-root .au-banner.ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#065f46}
+#au-root .au-banner.bad{background:#FFFBEB;border:1px solid #FCD34D;color:#92400e}
+#au-root .au-btn{border:0;border-radius:10px;padding:8px 14px;font-weight:900;font-size:11.5px;background:#1e293b;color:#fff;cursor:pointer}
+</style>
+<script id="auditoria-v1">
+(function () {
+  'use strict';
+  var TZ = 'America/Sao_Paulo';
+  var LIM = { cancVendaRed: 100, cancItemYel: 50, cancItemRed: 150, descYel: 5, descRed: 10, retYel: 100, retRed: 300, trocaDinRed: 100, pinErrado: 3, saidaQtd: 5, contagemRedQtd: 5, contagemRedPct: 20, opTaxa: 15, opMin: 5 };
+  var CATS = [['vendas', '💰 Vendas'], ['cancel', '❌ Cancelamentos'], ['desc', '🏷️ Descontos'], ['troca', '🔄 Trocas'], ['caixa', '➖ Caixa'], ['estoque', '📦 Estoque'], ['acessos', '🔑 Acessos'], ['outros', '📝 Outros']];
+  var S = { act: '', onlyCat: 'all', ready: false, loading: false, tab: 'resumo', range: '7', store: 'all', who: 'all', q: '', onlyAlerts: false, cats: {}, shown: 150, stores: [], rows: [], ledger: [], sales: [], err: '' };
+  CATS.forEach(function (c) { S.cats[c[0]] = true; });
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function brl(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dayKey(iso) { return new Date(iso).toLocaleDateString('sv-SE', { timeZone: TZ }); }
+  function hora(iso) { return new Date(iso).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }); }
+  function dayLabel(k) {
+    var hoje = dayKey(new Date().toISOString()), ontem = dayKey(new Date(Date.now() - 864e5).toISOString());
+    var d = new Date(k + 'T12:00:00-03:00'), w = d.toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'long' });
+    var dm = d.toLocaleDateString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit' });
+    return (k === hoje ? 'Hoje' : k === ontem ? 'Ontem' : w.charAt(0).toUpperCase() + w.slice(1)) + ' · ' + dm;
+  }
+  function money(t) { var m = String(t || '').match(/R\$\s*([\d.]+,\d{2})/); return m ? parseFloat(m[1].replace(/\./g, '').replace(',', '.')) : null; }
+  function pct(t) { var m = String(t || '').match(/\(([\d.,]+)\s*%\)/); return m ? parseFloat(m[1].replace(',', '.')) : null; }
+  function whoOf(r) { return String(r.staff_name || '').trim(); }
+  function whoKey(r) { return whoOf(r).toLowerCase(); }
+  function storeName(id) { var s = S.stores.filter(function (x) { return x.id === id; })[0]; return s ? s.name : '—'; }
+
+  // ---------- classificar cada linha do diario ----------
+  function cls(r) {
+    var a = r.action, d = r.details || {}, t = String(d.what || ''), v = money(t), o = { cat: 'outros', ic: '📝', txt: t || a, amt: null, lvl: '', why: '' };
+    if (a === 'venda') { o.cat = 'vendas'; o.ic = '💰'; o.amt = v; }
+    else if (a === 'cancel_venda') { o.cat = 'cancel'; o.ic = '❌'; o.amt = v; o.lvl = v != null && v >= LIM.cancVendaRed ? 'r' : 'y'; o.why = 'Venda inteira cancelada' + (v != null && v >= LIM.cancVendaRed ? ' de valor alto' : ''); }
+    else if (a === 'cancel_item') { o.cat = 'cancel'; o.ic = '✂️'; o.amt = v; if (v != null && v >= LIM.cancItemRed) { o.lvl = 'r'; o.why = 'Item cancelado de valor alto'; } else if (v != null && v >= LIM.cancItemYel) { o.lvl = 'y'; o.why = 'Item cancelado acima de ' + brl(LIM.cancItemYel); } }
+    else if (a === 'desconto') { o.cat = 'desc'; o.ic = '🏷️'; o.amt = v; var p = pct(t); if (p != null && p >= LIM.descRed) { o.lvl = 'r'; o.why = 'Desconto de ' + String(p).replace('.', ',') + '%'; } else if (p != null && p >= LIM.descYel) { o.lvl = 'y'; o.why = 'Desconto de ' + String(p).replace('.', ',') + '%'; } }
+    else if (a === 'troca') { o.cat = 'troca'; o.ic = '🔄'; o.amt = v; if (/dinheiro/i.test(t)) { o.lvl = v != null && v >= LIM.trocaDinRed ? 'r' : 'y'; o.why = 'Devolveu dinheiro numa troca'; } }
+    else if (a === 'sangria') { o.cat = 'caixa'; o.ic = '➖'; o.amt = v; if (!/cofre/i.test(t)) { if (v != null && v >= LIM.retRed) { o.lvl = 'r'; o.why = 'Retirada alta do caixa'; } else if (v != null && v >= LIM.retYel) { o.lvl = 'y'; o.why = 'Retirada do caixa acima de ' + brl(LIM.retYel); } } }
+    else if (a === 'fechamento' || a === 'abertura' || a === 'suprimento') { o.cat = 'caixa'; o.ic = a === 'abertura' ? '☀️' : '🧾'; o.amt = v; if (a === 'fechamento' && /faltou/i.test(t)) { o.lvl = 'r'; o.why = 'Faltou dinheiro no fechamento'; } }
+    else if (a === 'saida') { o.cat = 'estoque'; o.ic = '📤'; var q = Number(d.qty) || 0; if (/furto|roubo/i.test(d.motivo || '')) { o.lvl = 'r'; o.why = 'Saída por ' + d.motivo; } else if (/perda|quebra|vencid|consumo/i.test(d.motivo || '') && q >= LIM.saidaQtd) { o.lvl = 'y'; o.why = d.motivo + ' de ' + q + ' un'; } }
+    else if (a === 'entrada') { o.cat = 'estoque'; o.ic = '📥'; }
+    else if (a === 'contagem') { o.cat = 'estoque'; o.ic = '🔢'; var ant = Number(d.antes), dep = Number(d.depois); if (isFinite(ant) && isFinite(dep) && dep < ant) { var falta = ant - dep; var pc = ant > 0 ? falta / ant * 100 : 0; if (falta >= LIM.contagemRedQtd || pc >= LIM.contagemRedPct) { o.lvl = 'r'; o.why = 'Contagem com falta de ' + falta; } else { o.lvl = 'y'; o.why = 'Contagem com falta de ' + falta; } } }
+    else if (a === 'pin_errado') { o.cat = 'acessos'; o.ic = '🚫'; o.txt = 'PIN errado'; }
+    else if (a === 'entrou') { o.cat = 'acessos'; o.ic = '🔑'; }
+    else if (a === 'equipe') { o.cat = 'acessos'; o.ic = '👥'; }
+    return o;
+  }
+  function itensDe(v) { var a = v; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = null; } } return Array.isArray(a) ? a : null; }
+  function fmtQtd(q) { return String(Math.round((Number(q) || 0) * 1000) / 1000).replace('.', ','); }
+  function prodTxt(list) {
+    var l = list.filter(function (i) { return i && i.name; }), out = l.slice(0, 6).map(function (i) { var u = i.unit_type || i.unit || '', kg = /^(KG|G|L|ML|M)$/i.test(u); return (kg ? fmtQtd(i.qty) + ' ' + String(u).toLowerCase() + ' ' : fmtQtd(i.qty) + '× ') + i.name + (i.codigo ? ' [cód ' + i.codigo + ']' : '') + (i.subtotal != null ? ' – ' + brl(i.subtotal) : ''); });
+    return out.join(' · ') + (l.length > 6 ? ' · +' + (l.length - 6) + ' itens' : '');
+  }
+  function metaTxt(r) {
+    var d = r.details || {}, o = [];
+    if (r.action === 'cancel_venda' && d.tipo === 'venda_feita') {
+      o.push('Venda' + (d.venda_id != null ? ' nº ' + d.venda_id : '') + ' que já estava paga' + (d.feita_em ? ', feita em ' + d.feita_em : ''));
+      if (d.cliente && !/^(cliente|consumidor)$/i.test(d.cliente)) o.push('cliente: ' + d.cliente);
+      if (Array.isArray(d.pagamentos) && d.pagamentos.length) o.push('pagou em ' + d.pagamentos.map(function (p) { return (p.forma || '?') + (p.valor != null ? ' ' + brl(p.valor) : ''); }).join(' + '));
+      if (Number(d.desconto) > 0) o.push('com desconto de ' + brl(d.desconto));
+    } else if (r.action === 'cancel_venda' && d.tipo === 'carrinho') {
+      o.push('Carrinho ainda aberto (não chegou a pagar)' + (d.qtd_itens != null ? ' com ' + d.qtd_itens + ' item(ns)' : ''));
+    } else if (r.action === 'cancel_item' && d.restam != null) {
+      o.push(d.restam > 0 ? 'ficaram ' + d.restam + ' item(ns) no carrinho (subtotal antes: ' + brl(d.carrinho_subtotal) + ')' : 'era o único item do carrinho');
+    } else if (r.action === 'desconto' && Number(d.qtd_itens) > 0) {
+      o.push('carrinho com ' + d.qtd_itens + ' item(ns)');
+    }
+    return o.join(' · ');
+  }
+  function casar() {
+    var bySt = {}; S.sales.forEach(function (v) { v._t = new Date(v.created_at).getTime(); (bySt[v.store_id] = bySt[v.store_id] || []).push(v); });
+    S.rows.forEach(function (r) {
+      var d = r.details || {}, t = new Date(r.created_at).getTime(), tx = String(d.what || ''), list = itensDe(d.itens), best = null, bd = Infinity, sv = bySt[r.store_id] || [];
+      r._items = null; r._semProd = false;
+      if (list && list.length) { r._items = list; return; }
+      if (r.action === 'venda') { var amt = money(tx); sv.forEach(function (v) { var dt = Math.abs(v._t - t); if (amt != null && Math.abs(Number(v.total) - amt) < 0.005 && dt <= 120000 && dt < bd) { best = v; bd = dt; } }); }
+      else if (r.action === 'desconto' && /numa venda de/.test(tx)) {
+        var sub = money(tx.split('numa venda de')[1]), dsc = money(tx);
+        sv.forEach(function (v) { var dt = v._t - t; if (sub != null && Math.abs(Number(v.subtotal) - sub) < 0.005 && Math.abs(Number(v.discount_amount) - dsc) < 0.015 && dt >= -120000 && dt <= 3600000 && Math.abs(dt) < bd) { best = v; bd = Math.abs(dt); } });
+        if (!best) r._semProd = true;
+      } else if (r.action === 'cancel_venda') {
+        var tot = money(tx);
+        if (/já feita/.test(tx)) { sv.forEach(function (v) { var dt = t - v._t; if (tot != null && Math.abs(Number(v.total) - tot) < 0.005 && dt >= -120000 && dt <= 7 * 864e5 && Math.abs(dt) < bd) { best = v; bd = Math.abs(dt); } }); }
+        if (!best) r._semProd = true;
+      }
+      if (best) r._items = itensDe(best.items);
+    });
+  }
+  function prepare() {
+    var pinCount = {};
+    S.rows.forEach(function (r) { if (r.action === 'pin_errado') { var k = r.store_id + '|' + dayKey(r.created_at); pinCount[k] = (pinCount[k] || 0) + 1; } });
+    var pinMarked = {};
+    S.rows.forEach(function (r) {
+      r._c = cls(r); r._day = dayKey(r.created_at);
+      var k = r.store_id + '|' + r._day;
+      if (r.action === 'pin_errado' && pinCount[k] >= LIM.pinErrado && !pinMarked[k]) { pinMarked[k] = 1; r._c.lvl = pinCount[k] >= 2 * LIM.pinErrado ? 'r' : 'y'; r._c.why = pinCount[k] + ' PINs errados neste dia (mostro só o mais recente)'; }
+    });
+  }
+  function sinceIso() { var n = S.range === 'hoje' ? 1 : S.range === 'ontem' ? 2 : Number(S.range) || 7; var k = dayKey(new Date(Date.now() - (n - 1) * 864e5).toISOString()); return k + 'T00:00:00-03:00'; }
+  function inRange(r) { var t = new Date(r.created_at).getTime(), s = new Date(sinceIso()).getTime(); if (t < s) return false; if (S.range === 'ontem') { var h = new Date(dayKey(new Date().toISOString()) + 'T00:00:00-03:00').getTime(); if (t >= h) return false; } return true; }
+  function base() { return S.rows.filter(function (r) { return inRange(r) && (S.store === 'all' || r.store_id === S.store) && (S.who === 'all' || whoKey(r) === S.who); }); }
+
+  // ---------- carregar ----------
+  async function load() {
+    if (S.loading) return; S.loading = true; S.err = ''; draw();
+    try {
+      if (!sb || !currentUser || !currentStoreOwnerId) throw new Error('Entre como dono da loja para ver a auditoria.');
+      var rs = await sb.from('stores').select('id,slug,name').eq('owner_id', currentStoreOwnerId).order('name');
+      if (rs.error) throw rs.error;
+      S.stores = rs.data || []; var ids = S.stores.map(function (s) { return s.id; });
+      if (!ids.length) throw new Error('Nenhuma loja encontrada.');
+      var since = new Date(Date.now() - 31 * 864e5).toISOString();
+      var a = await fetchAllRows(function () { return sb.from('pdv_audit_log').select('id,store_id,unit_code,staff_name,action,details,created_at').in('store_id', ids).gte('created_at', since).order('created_at', { ascending: false }); });
+      if (a.error) throw a.error;
+      var l = await fetchAllRows(function () { return sb.from('pdv_ledger').select('id,store_id,created_at,kind,ref_type,ref_id,qty,amount,staff_name,unit_code,details').in('store_id', ids).gte('created_at', since).order('created_at', { ascending: false }); });
+      var sv = await fetchAllRows(function () { return sb.from('pdv_sales').select('id,store_id,created_at,total,subtotal,discount_amount,status,items').in('store_id', ids).gte('created_at', since).order('created_at', { ascending: false }); });
+      S.sales = sv.error ? [] : (sv.data || []);
+      S.rows = (a.data || []).slice().sort(function (x, y) { return new Date(y.created_at) - new Date(x.created_at); });
+      S.ledger = l.error ? [] : (l.data || []).slice().sort(function (x, y) { return new Date(y.created_at) - new Date(x.created_at); });
+      prepare(); casar(); S.ready = true;
+    } catch (e) { S.err = (e && e.message) || String(e); }
+    S.loading = false; draw();
+  }
+
+  // ---------- telas ----------
+  function filtersHtml() {
+    var who = {}; S.rows.forEach(function (r) { var k = whoKey(r); if (k && (S.store === 'all' || r.store_id === S.store)) who[k] = whoOf(r); }); if (S.who !== 'all' && !who[S.who]) S.who = 'all';
+    var wopts = '<option value="all">Todas as pessoas</option>' + Object.keys(who).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (S.who === k ? ' selected' : '') + '>' + esc(who[k]) + '</option>'; }).join('');
+    var sopts = '<option value="all">Todas as lojas</option>' + S.stores.map(function (s) { return '<option value="' + esc(s.id) + '"' + (S.store === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('');
+    var ropts = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias']].map(function (r) { return '<option value="' + r[0] + '"' + (S.range === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('');
+    return '<div class="au-row"><select id="au-range" onchange="auSet(\'range\',this.value)">' + ropts + '</select><select id="au-store" onchange="auSet(\'store\',this.value)">' + sopts + '</select><select id="au-who" onchange="auSet(\'who\',this.value)">' + wopts + '</select><button type="button" class="au-btn" onclick="auReload()">↻ Atualizar</button></div>';
+  }
+  function tabsHtml() { return '<div class="au-tabs">' + [['resumo', '📊 Resumo e pontos de atenção'], ['linha', '🕒 Linha do tempo'], ['caderno', '🔒 Caderno protegido']].map(function (t) { return '<button type="button" class="au-tab' + (S.tab === t[0] ? ' on' : '') + '" onclick="auSet(\'tab\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>'; }
+  function evHtml(r, showStore) {
+    var c = r._c, who = whoOf(r) || (r.action === 'pin_errado' ? 'alguém' : '—');
+    return '<div class="au-ev ' + c.lvl + '"><div class="ic">' + c.ic + '</div><div class="tx"><div>' + esc(c.txt) + '</div><small>' + hora(r.created_at) + ' · ' + esc(who) + (showStore ? ' · ' + esc(storeName(r.store_id)) : '') + '</small>' + (metaTxt(r) ? '<div class="prod" style="color:#334155">🧾 ' + esc(metaTxt(r)) + '</div>' : '') + (r._items && r._items.length ? '<div class="prod">🛒 ' + esc(prodTxt(r._items)) + '</div>' : r._semProd ? '<div class="prod no">🛒 produtos não ficaram registrados nesse caso</div>' : '') + (c.why ? '<div class="why">' + (c.lvl === 'r' ? '🔴 ' : '🟡 ') + esc(c.why) + '</div>' : '') + '</div></div>';
+  }
+  function resumoHtml() {
+    var rows = base(), n = function (f) { return rows.filter(f); }, sum = function (l) { return l.reduce(function (t, r) { return t + (r._c.amt || 0); }, 0); };
+    var vend = n(function (r) { return r.action === 'venda'; }), cv = n(function (r) { return r.action === 'cancel_venda'; }), ci = n(function (r) { return r.action === 'cancel_item'; }), de = n(function (r) { return r.action === 'desconto'; }), tr = n(function (r) { return r.action === 'troca'; }), sg = n(function (r) { return r.action === 'sangria' && !/cofre/i.test((r.details || {}).what || ''); }), pin = n(function (r) { return r.action === 'pin_errado'; });
+    var vermelhos = rows.filter(function (r) { return r._c.lvl === 'r'; }), amarelos = rows.filter(function (r) { return r._c.lvl === 'y'; });
+    var card = function (lab, big, small, warn, act) { return '<button type="button" class="au-card au-go' + (warn ? ' warn' : '') + '" onclick="auVer(\'' + act + '\')"><span>' + lab + '</span><b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '<em>ver na linha do tempo ›</em></button>'; };
+    var h = '<div class="au-cards">' + card('Vendas', vend.length, brl(sum(vend)), false, 'venda') + card('Vendas canceladas', cv.length, brl(sum(cv)), cv.length > 0, 'cancel_venda') + card('Itens cancelados', ci.length, brl(sum(ci)), false, 'cancel_item') + card('Descontos', de.length, brl(sum(de)) + ' em desconto', false, 'desconto') + card('Trocas', tr.length, brl(sum(tr)), false, 'troca') + card('Retiradas do caixa', sg.length, brl(sum(sg)), false, 'sangria') + card('PIN errado', pin.length, '', pin.length >= LIM.pinErrado, 'pin_errado') + card('Pontos de atenção', vermelhos.length + amarelos.length, vermelhos.length + ' 🔴 · ' + amarelos.length + ' 🟡', vermelhos.length > 0, 'alertas') + '</div>';
+    // pessoas
+    var by = {}; rows.forEach(function (r) { var k = whoKey(r); if (!k) return; var o = by[k] || (by[k] = { n: whoOf(r), v: 0, cv: 0, ci: 0, d: 0, s: 0, vl: 0, cl: 0 }); if (r.action === 'venda') { o.v++; o.vl += r._c.amt || 0; } else if (r.action === 'cancel_venda') { o.cv++; o.cl += r._c.amt || 0; } else if (r.action === 'cancel_item') { o.ci++; o.cl += r._c.amt || 0; } else if (r.action === 'desconto') o.d++; else if (r.action === 'sangria' && !/cofre/i.test((r.details || {}).what || '')) o.s++; });
+    var ks = Object.keys(by).filter(function (k) { var o = by[k]; return o.v + o.cv + o.ci + o.d + o.s > 0; }).sort(function (a, b) { return by[b].v - by[a].v; });
+    var trs = ks.map(function (k) { var o = by[k], tot = o.v + o.cv + o.ci, taxa = tot ? (o.cv + o.ci) / tot * 100 : 0, bad = (o.cv + o.ci) >= LIM.opMin && taxa >= LIM.opTaxa; return '<tr class="' + (bad ? 'bad' : '') + '"><td><b>' + esc(o.n) + '</b></td><td>' + o.v + '</td><td>' + o.cv + '</td><td>' + o.ci + '</td><td>' + o.d + '</td><td>' + o.s + '</td><td>' + (bad ? '🟡 ' : '') + taxa.toFixed(0).replace('.', ',') + '%</td></tr>'; }).join('');
+    h += '<h4>👤 Por pessoa</h4>' + (trs ? '<div style="overflow-x:auto"><table><thead><tr><th>Pessoa</th><th>Vendas</th><th>Venda cancelada</th><th>Item cancelado</th><th>Descontos</th><th>Retiradas</th><th>Cancelou (% do total)</th></tr></thead><tbody>' + trs + '</tbody></table></div><p class="au-hint">🟡 = cancelou ' + LIM.opTaxa + '% ou mais das operações (com pelo menos ' + LIM.opMin + ' cancelamentos). Não quer dizer que errou: é só para você olhar.</p>' : '<p class="au-hint">Sem movimento nesse período.</p>');
+    var att = vermelhos.concat(amarelos).sort(function (a, b) { var la = a._c.lvl === 'r' ? 0 : 1, lb = b._c.lvl === 'r' ? 0 : 1; return la - lb || new Date(b.created_at) - new Date(a.created_at); });
+    h += '<h4>🚨 Pontos de atenção (' + att.length + ')</h4>' + (att.length ? att.slice(0, 40).map(function (r) { return '<div>' + '<div class="au-hint" style="margin-top:6px">' + dayLabel(r._day) + '</div>' + evHtml(r, S.store === 'all' && S.stores.length > 1) + '</div>'; }).join('') + (att.length > 40 ? '<p class="au-hint">Mostrando os 40 mais recentes. Veja todos na linha do tempo, ligando "só pontos de atenção".</p>' : '') : '<div class="au-banner ok">✅ Nada estranho nesse período.</div>');
+    return h + '<p class="au-hint">As regras de atenção são simples (valor alto, desconto alto, retirada alta, falta na contagem, vários PINs errados) e podem ser ajustadas depois.</p>';
+  }
+  function linhaHtml() {
+    var rows = base().filter(function (r) { return (S.onlyCat === 'all' || r._c.cat === S.onlyCat) && (!S.act || r.action === S.act) && (!S.onlyAlerts || r._c.lvl) && (!S.q || (r._c.txt + ' ' + whoOf(r) + ' ' + (r._items ? prodTxt(r._items) : '')).toLowerCase().indexOf(S.q.toLowerCase()) >= 0); });
+    var chips = '<button type="button" class="au-chip' + (S.onlyCat === 'all' ? ' on' : '') + '" onclick="auCat(\'all\')">📋 Tudo</button>' + CATS.map(function (c) { var n = base().filter(function (r) { return r._c.cat === c[0]; }).length; return '<button type="button" class="au-chip' + (S.onlyCat === c[0] ? ' on' : '') + '" onclick="auCat(\'' + c[0] + '\')">' + c[1] + ' <span style="opacity:.7">(' + n + ')</span></button>'; }).join('') + '<button type="button" class="au-chip red' + (S.onlyAlerts ? ' on' : '') + '" onclick="auSet(\'onlyAlerts\',!' + S.onlyAlerts + ')">🚨 Só pontos de atenção</button>';
+    var NM = { venda: 'Vendas', cancel_venda: 'Vendas canceladas', cancel_item: 'Itens cancelados', desconto: 'Descontos', troca: 'Trocas', sangria: 'Retiradas do caixa', pin_errado: 'PIN errado', alertas: 'Pontos de atenção' }, sel = S.act ? NM[S.act] : (S.onlyAlerts && S.onlyCat === 'all' ? NM.alertas : '');
+    var h = (sel ? '<div class="au-banner ok" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Mostrando só: <b>' + sel + '</b> (' + rows.length + ')</span><button type="button" class="au-btn" onclick="auCat(\'all\');auSet(\'onlyAlerts\',false)">✕ Ver tudo</button></div>' : '') + '<p class="au-hint">Toque num tipo para ver só ele. Toque de novo (ou em "Tudo") para voltar a ver tudo.</p><div class="au-row">' + chips + '</div><div class="au-row"><input type="text" id="au-q" placeholder="Buscar (produto, pessoa, valor…)" value="' + esc(S.q) + '" oninput="auQ(this.value)" style="min-width:220px;flex:1"></div>';
+    if (!rows.length) return h + '<p class="au-hint" style="padding:10px 2px">Nada encontrado com esses filtros.</p>';
+    var lastDay = '', shown = rows.slice(0, S.shown), multi = S.store === 'all' && S.stores.length > 1;
+    shown.forEach(function (r) {
+      if (r._day !== lastDay) {
+        lastDay = r._day; var dr = rows.filter(function (x) { return x._day === lastDay; }), vv = dr.filter(function (x) { return x.action === 'venda'; });
+        h += '<div class="au-day">' + dayLabel(lastDay) + '<span>' + vv.length + ' vendas · ' + brl(vv.reduce(function (t, x) { return t + (x._c.amt || 0); }, 0)) + ' · ' + (function (n) { return n + (n === 1 ? ' cancelamento' : ' cancelamentos'); })(dr.filter(function (x) { return x._c.cat === 'cancel'; }).length) + ' · ' + dr.filter(function (x) { return x._c.lvl === 'r'; }).length + ' 🔴</span></div>';
+      }
+      h += evHtml(r, multi);
+    });
+    if (rows.length > S.shown) h += '<div class="au-row" style="justify-content:center"><button type="button" class="au-btn" onclick="auMais()">Mostrar mais (' + (rows.length - S.shown) + ')</button></div>';
+    return h;
+  }
+  var KIND = { venda: '💰 Venda gravada no banco', venda_status: '🔁 Venda mudou de situação', venda_apagada: '🗑️ Venda apagada', estoque: '📦 Estoque mudou', diario: '📝 Cópia do diário', vale_criado: '🎟️ Vale criado', vale_usado: '🎟️ Vale usado', caixa_apagado: '🗑️ Movimento de caixa apagado' };
+  function cadernoHtml() {
+    var led = S.ledger.filter(function (r) { return inRange(r) && (S.store === 'all' || r.store_id === S.store); });
+    var h = '<div class="au-banner ok">🔒 O caderno é gravado pelo próprio banco de dados, a cada venda, movimento de caixa, vale e mudança de estoque. <b>Ninguém consegue apagar ou editar uma linha dele, nem você.</b></div>';
+    var all = S.ledger; if (all.length) {
+      var ini = all.filter(function (r) { return r.kind === 'venda' && (S.store === 'all' || r.store_id === S.store); }).reduce(function (m, r) { return Math.min(m, new Date(r.created_at).getTime()); }, Infinity); if (!isFinite(ini)) ini = Date.now();
+      var dv = S.rows.filter(function (r) { return r.action === 'venda' && new Date(r.created_at).getTime() >= ini && (S.store === 'all' || r.store_id === S.store); });
+      var cv = S.ledger.filter(function (r) { return r.kind === 'venda' && new Date(r.created_at).getTime() >= ini && (S.store === 'all' || r.store_id === S.store); });
+      var sd = dv.reduce(function (t, r) { return t + (r._c.amt || 0); }, 0), sc = cv.reduce(function (t, r) { return t + (Number(r.amount) || 0); }, 0);
+      var bate = dv.length === cv.length && Math.abs(sd - sc) < 0.05;
+      h += '<div class="au-banner ' + (bate ? 'ok' : 'bad') + '">' + (bate ? '✅ ' : '⚠️ ') + 'Conferência das vendas desde ' + new Date(ini).toLocaleDateString('pt-BR', { timeZone: TZ }) + ' (quando o caderno começou): o <b>diário</b> mostra ' + dv.length + ' venda(s) somando ' + brl(sd) + ' e o <b>caderno</b> tem ' + cv.length + ' venda(s) somando ' + brl(sc) + '. ' + (bate ? 'Bate.' : 'Tem diferença: vale conferir (pode ser venda feita sem internet, ou linha do diário apagada).') + '</div>';
+    } else h += '<p class="au-hint">O caderno ainda está vazio neste período.</p>';
+    var trs = led.slice(0, 120).map(function (r) {
+      var d = r.details || {}, det = r.kind === 'estoque' ? esc(d.produto || '') + ' · ' + esc(d.de) + ' → ' + esc(d.para) : r.kind === 'diario' ? esc(d.what || d.acao || '') : r.kind === 'venda' ? (Array.isArray(d.itens) ? d.itens.length + ' item(ns)' : '') : esc(d.note || '');
+      return '<tr><td>' + dayKey(r.created_at).split('-').reverse().slice(0, 2).join('/') + ' ' + hora(r.created_at) + '</td><td>' + esc(KIND[r.kind] || r.kind) + '</td><td>' + esc(storeName(r.store_id)) + '</td><td>' + esc(r.staff_name || '') + '</td><td>' + (r.amount != null ? brl(r.amount) : r.qty != null ? (Number(r.qty) > 0 ? '+' : '') + Number(r.qty) : '') + '</td><td>' + det + '</td></tr>';
+    }).join('');
+    return h + '<div style="overflow-x:auto"><table><thead><tr><th>Quando</th><th>O quê</th><th>Loja</th><th>Quem</th><th>Valor / qtd</th><th>Detalhe</th></tr></thead><tbody>' + (trs || '<tr><td colspan="6" class="au-hint">Nada neste período.</td></tr>') + '</tbody></table></div>' + (led.length > 120 ? '<p class="au-hint">Mostrando as 120 mais recentes.</p>' : '');
+  }
+  function draw() {
+    var root = $('au-root'); if (!root) return;
+    if (S.loading && !S.ready) { root.innerHTML = '<p class="au-hint" style="padding:14px 4px">⏳ Carregando o diário e o caderno…</p>'; return; }
+    if (S.err) { root.innerHTML = '<div class="au-banner bad">⚠️ ' + esc(S.err) + '</div><button type="button" class="au-btn" onclick="auReload()">Tentar de novo</button>'; return; }
+    if (!S.ready) { root.innerHTML = ''; return; }
+    var keep = document.activeElement && document.activeElement.id === 'au-q' ? document.activeElement.selectionStart : null;
+    root.innerHTML = '<p class="au-hint">🔎 Quem fez o quê, quando e onde. Só quem entrou no Gestor com PIN de nível 5 vê esta tela.</p>' + filtersHtml() + tabsHtml() + (S.tab === 'resumo' ? resumoHtml() : S.tab === 'linha' ? linhaHtml() : cadernoHtml());
+    if (keep != null && $('au-q')) { var q = $('au-q'); q.focus(); try { q.setSelectionRange(keep, keep); } catch (e) { } }
+  }
+  window.auSet = function (k, v) { S[k] = v; S.shown = 150; draw(); };
+  window.auCat = function (c) { S.act = ''; S.onlyCat = (c === 'all' || S.onlyCat === c) ? 'all' : c; S.shown = 150; draw(); };
+  window.auVer = function (a) { S.shown = 150; S.q = ''; S.tab = 'linha'; S.onlyCat = 'all'; if (a === 'alertas') { S.act = ''; S.onlyAlerts = true; } else { S.act = a; S.onlyAlerts = false; } draw(); var el = $('au-root'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  window.auQ = function (v) { S.q = v; S.shown = 150; draw(); };
+  window.auMais = function () { S.shown += 150; draw(); };
+  window.auReload = function () { S.ready = false; load(); };
+  window.auToggle = function () { toggleManagerSection(6); if (managerSectionState[6] && !S.ready && !S.loading) load(); };
+  window.auGo = function () { managerSectionState[6] = true; renderManagerSectionState(6); if (!S.ready && !S.loading) load(); var el = $('mgr-sec-6'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+  // ---------- montar a gaveta 6 ----------
+  function mount() {
+    if ($('mgr-sec-6')) return true;
+    var ref = $('mgr-sec-5') || $('mgr-sec-4'); if (!ref) return false;
+    ref.insertAdjacentHTML('afterend',
+      '<div id="mgr-sec-6" class="hidden mt-4 bg-white rounded-2xl border border-slate-200 border-l-4 border-l-[#dc2626] overflow-hidden">' +
+      '<button type="button" onclick="auToggle()" class="w-full p-3.5 flex items-center gap-2.5 justify-between text-left hover:bg-slate-50 transition"><span class="flex items-center gap-2.5 min-w-0"><span class="shrink-0 w-5 h-5 rounded-md bg-[#dc2626] text-white text-[10px] font-extrabold flex items-center justify-center">6</span><span class="text-xs font-bold text-slate-700 truncate">Auditoria: quem fez o quê</span></span><span id="mgr-sec-arrow-6" class="text-[10px] font-extrabold text-[#dc2626] bg-[#dc2626]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span></button>' +
+      '<div id="mgr-sec-body-6" class="hidden px-4 pb-4 pt-2 border-t border-slate-100"><div id="au-root"></div></div></div>');
+    var bar = document.querySelector('button[onclick="focusManagerSection(4)"]');
+    if (bar && bar.parentElement) bar.parentElement.insertAdjacentHTML('beforeend', '<button type="button" id="au-pill" onclick="auGo()" class="btn-pill-white px-3 py-1.5 text-[11px] hidden">🔎 6. Auditoria</button>');
+    return true;
+  }
+  function vis() { try { return typeof getModuleAllowed === 'function' && getModuleAllowed('pdv') && !!currentUser && !!currentStoreOwnerId; } catch (e) { return false; } }
+  function tick() { if (!mount()) return; var ok = vis(); var s = $('mgr-sec-6'), p = $('au-pill'); if (s) s.classList.toggle('hidden', !ok); if (p) p.classList.toggle('hidden', !ok); }
+  setInterval(tick, 1500); setTimeout(tick, 300);
+})();
+</script>
+
 </body>
 </html>
