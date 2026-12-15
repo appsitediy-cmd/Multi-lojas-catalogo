@@ -952,6 +952,28 @@
   </div>
 
   <!-- ==================== MODAL: 👥 BASE DE CLIENTES (REPETIR PEDIDO) ==================== -->
+  <div id="modal-vit" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-3" onkeydown="if(event.key==='Escape'){event.preventDefault();event.stopPropagation();vitFechar();}">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 style="color: var(--pdv-primary-dark);" class="text-sm sm:text-base font-black">📲 Mandar a vitrine da loja</h3>
+        <button type="button" onclick="vitFechar()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black cursor-pointer">✕ Fechar (Esc)</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <button type="button" id="vit-copy" onclick="vitCopiar(false)" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black cursor-pointer">🔗 Copiar o link da vitrine</button>
+        <div id="vit-link" class="text-center font-bold text-slate-500 break-all"></div>
+        <button type="button" onclick="vitCopiar(true)" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black cursor-pointer">📝 Copiar a mensagem pronta (com o "olá")</button>
+        <div class="flex items-center gap-2 text-slate-400 font-black"><div class="flex-1 h-px bg-slate-200"></div>ou mande direto pelo WhatsApp<div class="flex-1 h-px bg-slate-200"></div></div>
+        <div class="grid grid-cols-1 gap-2">
+          <label class="font-black text-slate-700">WhatsApp do cliente<input id="vit-tel" type="tel" inputmode="numeric" autocomplete="off" oninput="cadMask(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();vitEnviar();}" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-sm" /></label>
+          <label class="font-black text-slate-700">Nome (se souber)<input id="vit-nome" type="text" maxlength="60" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();vitEnviar();}" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-sm" placeholder="Ex.: Maria" /></label>
+        </div>
+        <button type="button" id="vit-send" onclick="vitEnviar()" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-black cursor-pointer">📲 Enviar pelo WhatsApp</button>
+        <div id="vit-aviso" class="hidden rounded-xl bg-amber-100 border border-amber-300 p-2 font-black text-amber-900"></div>
+        <button type="button" id="vit-cad" onclick="vitCadastrar()" class="hidden w-full py-2 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-black cursor-pointer">➕ Cadastrar esse cliente também</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-clients" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
@@ -1915,6 +1937,7 @@
       t: ['🔄', 'Troca / Devolução', () => openTrocaModal()],
       m: ['🛵', 'Painel de entregas', () => openMotoboyModal()],
       c: ['👥', 'Clientes', () => openClientsModal()],
+      v: ['📲', 'Mandar a vitrine', () => vitOpen()],
       s: ['💵', 'Retirada / Suprimento', () => openCaixaMoveModal()],
       d: ['✏️', 'Ajustar valor', () => window.l2OpenAjuste ? l2OpenAjuste() : openDiscountModal()]
     };
@@ -4818,6 +4841,54 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         await loadStoreCustomers(); renderClientsModal();
       } catch (e) { cadAviso('❌ Erro: ' + (e && e.message || e)); }
       finally { cadBusy = false; document.getElementById('cad-salvar').disabled = false; }
+    }
+
+
+    // ===== Tecla V: mandar a vitrine (copiar link ou WhatsApp direto) =====
+    function vitTexto(nome) { const n = String(nome || '').trim(); return n ? cadTexto(n) : cadTexto('').replace('Olá, cliente!', 'Olá!'); }
+    function vitOpen() {
+      const m = document.getElementById('modal-vit'); if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('vit-link').textContent = cadVitrineLink();
+      document.getElementById('vit-tel').value = '(' + cadDDD() + ') ';
+      document.getElementById('vit-nome').value = '';
+      document.getElementById('vit-copy').textContent = '🔗 Copiar o link da vitrine';
+      vitAviso(''); document.getElementById('vit-cad').classList.add('hidden');
+      setTimeout(() => document.getElementById('vit-tel').focus(), 60);
+    }
+    function vitFechar() { closeModal('modal-vit'); }
+    function vitAviso(t) { const a = document.getElementById('vit-aviso'); a.textContent = t || ''; a.classList.toggle('hidden', !t); }
+    async function vitCopiar(msgCompleta) {
+      const txt = msgCompleta ? vitTexto(document.getElementById('vit-nome').value) : cadVitrineLink();
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+        try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {}
+      }
+      const b = document.getElementById('vit-copy');
+      if (ok) { b.textContent = msgCompleta ? '✅ Mensagem copiada! Cole na conversa' : '✅ Link copiado! Cole na conversa'; showToast(msgCompleta ? '✅ Mensagem copiada.' : '✅ Link copiado.'); try { window.l2log && window.l2log('Copiou a vitrine', msgCompleta ? 'mensagem pronta' : 'só o link', null); } catch (e) {} }
+      else vitAviso('⚠️ Não consegui copiar. Selecione o link acima e copie com Ctrl+C.');
+    }
+    async function vitEnviar() {
+      const fone = cadLimpaFone(document.getElementById('vit-tel').value);
+      const nome = document.getElementById('vit-nome').value.trim();
+      if (fone.length < 10) { vitAviso('⚠️ O WhatsApp está incompleto. Precisa de DDD + número.'); return; }
+      vitAviso('');
+      const d = fone;
+      window.open(`https://wa.me/55${d}?text=${encodeURIComponent(vitTexto(nome))}`, '_blank', 'noopener');
+      try { window.l2log && window.l2log('Mandou a vitrine', `${nome || 'sem nome'} ${document.getElementById('vit-tel').value}`, null); } catch (e) {}
+      const bt = document.getElementById('vit-cad'); bt.classList.add('hidden');
+      try {
+        if (sb && currentStore && navigator.onLine) {
+          const { data: ja } = await sb.from('store_customers').select('id,name,phone').eq('store_id', currentStore.id).like('phone', '%' + fone.slice(-9)).limit(1);
+          if (ja && ja.length) vitAviso('✅ Mensagem aberta no WhatsApp. Esse número já é cliente: ' + ja[0].name + '.');
+          else { vitAviso('✅ Mensagem aberta no WhatsApp. Esse número ainda não está cadastrado.'); bt.classList.remove('hidden'); }
+        }
+      } catch (e) {}
+    }
+    function vitCadastrar() {
+      const tel = document.getElementById('vit-tel').value, nome = document.getElementById('vit-nome').value.trim();
+      vitFechar(); openClientsModal();
+      setTimeout(() => { cadOpen(); const t = document.getElementById('cad-tel'); t.value = tel; cadMask(t); document.getElementById('cad-nome').value = nome; setTimeout(() => document.getElementById(nome ? 'cad-end' : 'cad-nome').focus(), 80); }, 150);
     }
 
     function repeatStoreCustomerOrder(custId) {
