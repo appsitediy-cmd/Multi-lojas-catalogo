@@ -1046,7 +1046,7 @@
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
           <label class="font-black text-slate-700 block">📱 WhatsApp do Cliente (puxa cadastro salvo)</label>
-          <input id="deliv-co-phone" type="text" oninput="lookupStoreCustomerByPhone(this.value)" placeholder="Ex.: 11999887766" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          <input id="deliv-co-phone" type="text" inputmode="tel" oninput="foneIn(this);lookupStoreCustomerByPhone(this.value)" placeholder="Ex.: (11) 99988-7766" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
           <div id="deliv-co-match" class="hidden text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ Cliente encontrado na base! Nome e endereço preenchidos.</div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1141,7 +1141,7 @@
           </div>
           <div>
             <label class="font-black text-slate-600 block mb-1">WhatsApp</label>
-            <input id="deliv-ed-phone" type="text" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+            <input id="deliv-ed-phone" type="text" inputmode="tel" oninput="foneIn(this)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
           </div>
         </div>
         <div>
@@ -4798,6 +4798,16 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       o += r.length > 5 ? r.slice(0, r.length - 4) + '-' + r.slice(-4) : r;
       el.value = o;
     }
+    /* fone-padrao-v1: campos de telefone ja vem com o DDD da loja */
+    function foneSet(el, v) {
+      if (!el) return;
+      const d = String(v || '').replace(/\D/g, '');
+      if (!d.length) { el.dataset.fone = '1'; el.value = '(' + cadDDD() + ') '; }
+      else if (d.length >= 10) { el.dataset.fone = '1'; el.value = v; cadMask(el); }
+      else { el.dataset.fone = ''; el.value = v; }
+    }
+    function foneIn(el) { if (el && el.dataset.fone === '1') cadMask(el); }
+    function foneLimpo(v) { return String(v || '').replace(/\D/g, '').length <= 2 ? '' : String(v || '').trim(); }
     function cadLimpaFone(v) { return String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); }
     function cadVitrineLink() { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'index.html?loja=' + encodeURIComponent(storeSlug); }
     function cadTexto(nome) {
@@ -5029,11 +5039,12 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const summaryTxt = cupom.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
       document.getElementById('deliv-co-summary').innerHTML = `🛒 ${escapeHtml(summaryTxt)}<div class="text-sm font-black text-slate-900 mt-1">Total: ${brl(tot)}</div>`;
       ['deliv-co-phone','deliv-co-name','deliv-co-address','deliv-co-change','deliv-co-sched','deliv-co-deadline'].forEach(id => { document.getElementById(id).value = ''; });
+      foneSet(document.getElementById('deliv-co-phone'), '');
       document.getElementById('deliv-co-alert').value = '30';
       document.getElementById('deliv-co-urgent').checked = false;
       document.getElementById('deliv-co-match').classList.add('hidden');
       if (activeSelectedCustomer) {
-        document.getElementById('deliv-co-phone').value = activeSelectedCustomer.phone || '';
+        foneSet(document.getElementById('deliv-co-phone'), activeSelectedCustomer.phone || '');
         document.getElementById('deliv-co-name').value = activeSelectedCustomer.name || '';
         document.getElementById('deliv-co-address').value = activeSelectedCustomer.address || '';
       }
@@ -5049,7 +5060,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const sub = getCupomSubtotal();
       const origin = document.querySelector('input[name="deliv-co-origin"]:checked')?.value || 'whats';
       const clientName = document.getElementById('deliv-co-name').value.trim() || 'Cliente';
-      const phone = document.getElementById('deliv-co-phone').value.trim();
+      const phone = foneLimpo(document.getElementById('deliv-co-phone').value);
       const address = document.getElementById('deliv-co-address').value.trim();
       const method = normalizePayMethod(document.getElementById('deliv-co-method').value);
       const changeFor = delivCheckoutMode === 'cod' ? parseBrNumber(document.getElementById('deliv-co-change').value) : 0;
@@ -5485,7 +5496,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       document.getElementById('deliv-ed-method').value = normalizePayMethod(o.pay_method);
       document.getElementById('deliv-ed-change').value = o.change_for ? String(o.change_for).replace('.', ',') : '';
       document.getElementById('deliv-ed-name').value = (o.customer_name || o.name || '');
-      document.getElementById('deliv-ed-phone').value = o.customer_phone || o.phone || '';
+      foneSet(document.getElementById('deliv-ed-phone'), o.customer_phone || o.phone || '');
       document.getElementById('deliv-ed-address').value = o.customer_address || o.address || '';
       document.getElementById('deliv-ed-sched').value = o.scheduled_time || '';
       document.getElementById('deliv-ed-alert').value = String(o.alert_mins || 30);
@@ -5508,8 +5519,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           change_for: changeFor,
           name: document.getElementById('deliv-ed-name').value.trim() || o.name || o.customer_name || 'Cliente',
           customer_name: document.getElementById('deliv-ed-name').value.trim() || o.customer_name || o.name || 'Cliente',
-          phone: document.getElementById('deliv-ed-phone').value.trim(),
-          customer_phone: document.getElementById('deliv-ed-phone').value.trim(),
+          phone: foneLimpo(document.getElementById('deliv-ed-phone').value),
+          customer_phone: foneLimpo(document.getElementById('deliv-ed-phone').value),
           address: document.getElementById('deliv-ed-address').value.trim(),
           customer_address: document.getElementById('deliv-ed-address').value.trim(),
           payment: method,
@@ -5798,7 +5809,7 @@ document.addEventListener('keydown',e=>{
 },true);
 /* ---------- 🔄 troca na hora do pagamento ---------- */
 const txDig=s=>String(s||'').replace(/\D/g,'');
-const txFmtPh=s=>{let d=txDig(s).slice(0,11);if(d.length>10)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length>6)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;if(d.length>2)return `(${d.slice(0,2)}) ${d.slice(2)}`;return d;};
+const txFmtPh=s=>{let d=txDig(s);if(d.length>11)d=d.slice(2);if(d.startsWith('55')&&d.length>11)d=d.slice(2);d=d.slice(0,11);if(d.length>10)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length>6)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;if(d.length>2)return `(${d.slice(0,2)}) ${d.slice(2)}`;return d;};
 const txDay=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch(e){return '';}};
 const txNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 let TX=null;
@@ -5835,7 +5846,7 @@ function renderTx(){
     else if(e.key==='Escape'&&TX.res.length){e.preventDefault();e.stopPropagation();TX.res=[];q.value='';drawTxR('');}};
   q.onblur=()=>setTimeout(()=>{if(document.activeElement!==q){const r=$('#txr');if(r)r.style.display='none';}},150);
   q.onfocus=()=>{if(TX.res.length)drawTxR('x');};
-  const ph=$('#txph');ph.value=TX.phone;
+  const ph=$('#txph');ph.value=TX.phone||('('+cadDDD()+') ');
   ph.oninput=()=>{ph.value=txFmtPh(ph.value);TX.phone=ph.value;txLookup();};
   ph.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=$('#txnm');if(n)n.focus();}};
   const np=$('#txnp');if(np){np.checked=!!TX.nophone;ph.disabled=!!TX.nophone;np.onchange=()=>{TX.nophone=np.checked;ph.disabled=np.checked;if(np.checked){TX.phone='';ph.value='';TX.cust=null;TX.looked='';TX.addr='';}TX.items.forEach(x=>{x.orig=null;x.buyer=null;x.sale=null;});txOrig();drawTxC();drawTxI();drawTxS();};}

@@ -448,7 +448,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">WhatsApp para Pedidos (com DDD)</label>
-            <input type="text" id="config-whatsapp" placeholder="Ex: 5511999999999" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
+            <input type="text" inputmode="tel" id="config-whatsapp" oninput="foneMask(this)" placeholder="Ex: (11) 91234-5678" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
           </div>
           <div>
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -2159,7 +2159,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Telefone / WhatsApp *</label>
-            <input type="text" id="edit-cust-phone" placeholder="11999999999" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+            <input type="text" inputmode="tel" id="edit-cust-phone" oninput="foneMask(this)" placeholder="(11) 91234-5678" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Data da Compra</label>
@@ -4038,7 +4038,7 @@
           : `${base}?loja=${encodeURIComponent(storeSlug)}`;
       }
 
-      document.getElementById('config-whatsapp').value = storeConfig.whatsapp;
+      foneSet(document.getElementById('config-whatsapp'), storeConfig.whatsapp);
       if (document.getElementById('config-instagram')) document.getElementById('config-instagram').value = (storeConfig.headerStyles && storeConfig.headerStyles.instagram) ? '@' + storeConfig.headerStyles.instagram : '';
       if (document.getElementById('config-instagram-show')) document.getElementById('config-instagram-show').checked = !(storeConfig.headerStyles && storeConfig.headerStyles.instagramShow === false);
       gInstaFooter();
@@ -4085,7 +4085,7 @@
     async function saveStoreConfig() {
       const _ig = document.getElementById('config-instagram');
       if (_ig && _ig.value.trim() && !gInstaUser(_ig.value)) { showToast('⚠️ Instagram inválido. Escreva assim: @sualoja'); _ig.focus(); return; }
-      storeConfig.whatsapp = document.getElementById('config-whatsapp').value.trim() || "5511999999999";
+      storeConfig.whatsapp = (function () { const d = String(document.getElementById('config-whatsapp').value || '').replace(/\D/g, ''); return d.length >= 10 ? (d.length <= 11 ? '55' + d : d) : "5511999999999"; })();
       storeConfig.name = document.getElementById('config-store-name-input').value.trim() || getDefaultStoreName();
       storeConfig.subtitle = document.getElementById('config-store-subtitle-input').value.trim() || "Tudo para o seu melhor amigo 🐾";
       storeConfig.address = document.getElementById('config-store-address-input').value.trim();
@@ -4286,6 +4286,30 @@
       if (typeof updateCartBadge === 'function') updateCartBadge();
       if (typeof syncManagerGlobalTopbar === 'function') syncManagerGlobalTopbar();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* fone-padrao-v1: telefone com DDD já preenchido (DDD da loja; 11 se a loja não tiver) */
+    function foneDDD() {
+      const w = String((typeof storeConfig !== 'undefined' && storeConfig && storeConfig.whatsapp) || '').replace(/\D/g, '');
+      const sem = w.startsWith('55') && w.length >= 12 ? w.slice(2) : w;
+      return sem.length >= 10 ? sem.slice(0, 2) : '11';
+    }
+    function foneMask(el) {
+      if (!el || el.dataset.fone !== '1') return;
+      let d = String(el.value || '').replace(/\D/g, '');
+      if (d.length > 11) d = d.slice(2);
+      if (d.startsWith('55') && d.length > 11) d = d.slice(2);
+      if (d.length < 2) d = foneDDD();
+      d = d.slice(0, 11);
+      const r = d.slice(2);
+      el.value = '(' + d.slice(0, 2) + ') ' + (r.length > 5 ? r.slice(0, r.length - 4) + '-' + r.slice(-4) : r);
+    }
+    function foneSet(el, v) {
+      if (!el) return;
+      const d = String(v || '').replace(/\D/g, '');
+      if (!d.length) { el.dataset.fone = '1'; el.value = '(' + foneDDD() + ') '; }
+      else if (d.length >= 10) { el.dataset.fone = '1'; el.value = v; foneMask(el); }
+      else { el.dataset.fone = ''; el.value = v; }
     }
 
     function normalizeWhatsAppBR(raw) {
@@ -5559,7 +5583,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Telefone / WhatsApp <span class="text-rose-600">*</span></label>
-            <input type="tel" inputmode="tel" id="checkout-phone" value="(11) " oninput="clearCheckoutError('checkout-phone')" placeholder="Ex: (11) 99999-9999" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 transition">
+            <input type="tel" inputmode="tel" id="checkout-phone" value="(${foneDDD()}) " oninput="clearCheckoutError('checkout-phone')" placeholder="Ex: (11) 99999-9999" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-slate-400 transition">
             <p id="err-checkout-phone" class="hidden text-[11px] font-bold text-rose-600 mt-1">⚠️ Informe seu telefone ou WhatsApp para contato.</p>
           </div>
           <div class="${isPickupMode ? 'hidden' : 'space-y-3'}">
@@ -11098,7 +11122,7 @@
       openEditCustomerModal(null);
       document.getElementById('edit-customer-modal-title').textContent = 'Registrar Nova Compra do Cliente';
       document.getElementById('edit-cust-name').value = name || '';
-      document.getElementById('edit-cust-phone').value = phone || '';
+      foneSet(document.getElementById('edit-cust-phone'), phone);
       document.getElementById('edit-cust-address').value = address || '';
       document.getElementById('edit-cust-notes').value = notes || '';
     }
@@ -11108,7 +11132,7 @@
       document.getElementById('edit-customer-modal-title').textContent = c ? 'Editar Dados do Cliente' : 'Adicionar Novo Cliente';
       document.getElementById('edit-cust-id').value = c ? c.id : '';
       document.getElementById('edit-cust-name').value = c ? c.name : '';
-      document.getElementById('edit-cust-phone').value = c ? c.phone : '';
+      foneSet(document.getElementById('edit-cust-phone'), c ? c.phone : '');
       const _nowBr = new Date(); const _todayBr = `${_nowBr.getFullYear()}-${String(_nowBr.getMonth()+1).padStart(2,'0')}-${String(_nowBr.getDate()).padStart(2,'0')}`; const isoDate = c && c.orderDateIso ? String(c.orderDateIso).slice(0, 10) : _todayBr;
       document.getElementById('edit-cust-date').value = isoDate;
       document.getElementById('edit-cust-address').value = c ? c.address : '';
@@ -11127,8 +11151,8 @@
       if (!sb || !currentStoreId) return;
       const idVal = document.getElementById('edit-cust-id').value;
       const phone = document.getElementById('edit-cust-phone').value.trim();
-      if (!phone) {
-        showToast("⚠️ Informe o telefone do cliente!");
+      if (!phone || (document.getElementById('edit-cust-phone').dataset.fone === '1' && phone.replace(/\D/g, '').length < 10)) {
+        showToast("⚠️ Informe o telefone do cliente com DDD!");
         return;
       }
       const dateInput = document.getElementById('edit-cust-date').value;
