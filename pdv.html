@@ -2910,6 +2910,7 @@
     }
 
     function openTrocaModal() {
+      if (storeSlug === 'teste' && window.pvTrocaMenu) { window.pvTrocaMenu(); return; }
       document.getElementById('tr-search').value = '';
       document.getElementById('tr-qty').value = '1';
       document.getElementById('tr-client').value = '';
@@ -5530,16 +5531,20 @@ const txFmtPh=s=>{let d=txDig(s).slice(0,11);if(d.length>10)return `(${d.slice(0
 const txDay=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch(e){return '';}};
 const txNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 let TX=null;
-const txRemaining=()=>Math.max(0,+(getCupomNetTotal()-currentPayments.reduce((s,p)=>s+p.amount,0)).toFixed(2));
+const TXN=()=>{try{return storeSlug==='teste';}catch(e){return false;}};
+const txRemaining=()=>(TX&&TX.solo)?0:Math.max(0,+(getCupomNetTotal()-currentPayments.reduce((s,p)=>s+p.amount,0)).toFixed(2));
 const txValue=()=>TX.manual!=null?TX.manual:+TX.items.reduce((s,i)=>s+i.price*(i.qty||0),0).toFixed(2);
-window.pvOpenTroca=async function(){
+window.pvOpenTroca=async function(mode){
+  const solo=TXN()&&(mode==='vale'||mode==='dinheiro');
+  if(!solo){
   if(document.getElementById('modal-payment').classList.contains('hidden'))return toast('Passe os produtos novos e toque em 💰 Receber. A troca fica na tela de pagamento.','bad');
   if(currentPayments.some(p=>p.troca))return toast('Esta venda já tem uma troca. Para mudar, use 🔄 Refazer Pagamentos.','bad');
   if(txRemaining()<=0.001)return toast('A venda já está paga. Use 🔄 Refazer Pagamentos para pôr a troca.','bad');
-  TX={items:[],res:[],ri:0,phone:'',name:'',addr:'',cust:null,looked:'',sales:[],manual:null,manualBy:null};
+  }
+  TX={items:[],res:[],ri:0,phone:'',name:'',addr:'',cust:null,looked:'',sales:[],manual:null,manualBy:null,solo:solo,only:solo?mode:null,nophone:false};
   try{const r=await sb.from('pdv_sales').select('*').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);TX.sales=r.data||[];}catch(e){}
   try{const r=await sb.from('store_customers').select('*').eq('store_id',currentStore.id).order('updated_at',{ascending:false}).limit(1000);TX.custs=r.data||[];}catch(e){TX.custs=[];}
-  openModal('🔄 Troca · cliente devolveu um produto',renderTx);
+  openModal(solo?(mode==='vale'?'🎟️ Vale-troca · cliente não leva nada':'💵 Dinheiro de volta · cliente não leva nada'):'🔄 Troca · cliente devolveu um produto',renderTx);
 };
 function renderTx(){
   const H=t=>`<div style="font-weight:900;font-size:13px;margin:10px 0 5px">${t}</div>`;
@@ -5549,7 +5554,7 @@ function renderTx(){
     <div id="txr" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.22);padding:5px;max-height:min(330px,52vh);overflow-y:auto"></div>
   </div>
   <div id="txi" style="margin-top:6px"></div>`+H('2. Quem é o cliente')+`
-  <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><input id="txph" class="fld" inputmode="tel" autocomplete="off" placeholder="Telefone com DDD" style="width:180px;font-size:15px;font-weight:800"><div id="txc" style="flex:1;min-width:260px"></div></div>`+H('3. A conta')+`
+  <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><input id="txph" class="fld" inputmode="tel" autocomplete="off" placeholder="Telefone com DDD" style="width:180px;font-size:15px;font-weight:800"><div id="txc" style="flex:1;min-width:260px"></div></div>`+(TXN()?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;color:#9f1239;margin-top:6px;cursor:pointer"><input type="checkbox" id="txnp"> Não quis dar o telefone (outra pessoa veio trocar)</label>`:'')+H('3. A conta')+`
   <div id="txs"></div>`;
   const q=$('#txq');
   q.oninput=()=>{const v=q.value.trim();TX.res=v?rankSearchMatches(v).slice(0,8):[];TX.ri=0;drawTxR(v);};
@@ -5562,6 +5567,7 @@ function renderTx(){
   const ph=$('#txph');ph.value=TX.phone;
   ph.oninput=()=>{ph.value=txFmtPh(ph.value);TX.phone=ph.value;txLookup();};
   ph.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=$('#txnm');if(n)n.focus();}};
+  const np=$('#txnp');if(np){np.checked=!!TX.nophone;ph.disabled=!!TX.nophone;np.onchange=()=>{TX.nophone=np.checked;ph.disabled=np.checked;if(np.checked){TX.phone='';ph.value='';TX.cust=null;TX.looked='';TX.addr='';}TX.items.forEach(x=>{x.orig=null;x.buyer=null;x.sale=null;});txOrig();drawTxC();drawTxI();drawTxS();};}
   drawTxR('');drawTxI();drawTxC();drawTxS();
   setTimeout(()=>q.focus(),40);
 }
@@ -5595,16 +5601,29 @@ function drawTxI(){
     <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:3px">
       <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;font-weight:800;color:#9f1239;cursor:pointer"><input type="checkbox" data-txdm="${i}" ${x.damaged?'checked':''}> Veio com defeito (não volta ao estoque)</label>
       <span style="font-size:11.5px;font-weight:800" data-txo="${i}">${txOrigLabel(x)}</span>
-    </div></div>`).join('');
+    </div>${txCandHtml(x,i)}</div>`).join('');
+  el.querySelectorAll('[data-txsale]').forEach(b=>b.onclick=()=>{const[ix,sid]=b.dataset.txsale.split('|');const x=TX.items[+ix];const v=(TX.sales||[]).find(s=>String(s.id)===sid);if(!x||!v)return;if(x.sale===v.id){x.sale=null;x.orig=null;x.buyer=null;}else{x.sale=v.id;x.orig=txDay(v.created_at);x.buyer=v.client_name&&v.client_name!=='Consumidor'?v.client_name:null;}drawTxI();drawTxS();});
   el.querySelectorAll('[data-txd]').forEach(b=>b.onclick=()=>{TX.items.splice(+b.dataset.txd,1);TX.manual=null;drawTxI();drawTxS();});
   el.querySelectorAll('[data-txq]').forEach(inp=>inp.oninput=()=>{const i=+inp.dataset.txq;TX.items[i].qty=Math.max(0,num(inp.value)||0);TX.manual=null;const st=el.querySelector(`[data-txst="${i}"]`);if(st)st.textContent=brl(TX.items[i].price*TX.items[i].qty);drawTxS();});
   el.querySelectorAll('[data-txdm]').forEach(c=>c.onchange=()=>{TX.items[+c.dataset.txdm].damaged=c.checked;drawTxS();});
 }
+function txCands(x){
+  const lim=Date.now()-60*864e5;
+  return (TX.sales||[]).filter(v=>new Date(v.created_at).getTime()>=lim&&(v.items||[]).some(it=>String(it.product_id)===String(x.pid))).sort((a,b)=>a.created_at<b.created_at?1:-1).slice(0,5);
+}
+function txCandHtml(x,i){
+  if(!TX.nophone)return '';
+  const cs=txCands(x);
+  if(!cs.length)return '<div style="font-size:11.5px;color:var(--mut);margin-top:4px;width:100%">Não achei venda deste produto nos últimos 60 dias.</div>';
+  return `<div style="margin-top:5px;width:100%"><div style="font-size:11.5px;font-weight:800;color:var(--mut);margin-bottom:3px">Foi uma destas vendas? (pergunte ao cliente o dia)</div>`+cs.map(v=>{const d=new Date(v.created_at);const tot=parseFloat(v.total)||0;const on=x.sale===v.id;return `<button type="button" data-txsale="${i}|${esc(String(v.id))}" class="b sm" style="margin:0 4px 4px 0;${on?'border:2px solid #15803d;background:#dcfce7':''}">${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${esc(v.client_name||'Consumidor')} · ${brl(tot)}${on?' ✓':''}</button>`;}).join('')+'</div>';
+}
 function txOrigLabel(x){
+  if(TX.nophone)return x.orig?`<span style="color:#15803d">🧾 Vendido em ${esc(x.orig)}${x.buyer?' para '+esc(x.buyer):''}</span>`:'<span style="color:#b91c1c">🚩 Venda não escolhida</span>';
   if(!TX.cust&&txDig(TX.phone).length<10)return '<span style="color:var(--mut)">Ponha o telefone para achar a compra</span>';
   return x.orig?`<span style="color:#15803d">🧾 Vendido para ele em ${esc(x.orig)}</span>`:'<span style="color:#b91c1c">🚩 Não achei a venda deste produto</span>';
 }
 function txOrig(){
+  if(TX.nophone){TX.items.forEach((x,i)=>{const o=document.querySelector(`[data-txo="${i}"]`);if(o)o.innerHTML=txOrigLabel(x);});return;}
   const c=TX.cust;
   TX.items.forEach(x=>{x.orig=null;if(!c)return;
     const li=(c.last_items||[]).find(l=>String(l.product_id)===String(x.pid));if(li){x.orig=txDay(c.last_order_at);return;}
@@ -5615,6 +5634,7 @@ function txOrig(){
   TX.items.forEach((x,i)=>{const o=document.querySelector(`[data-txo="${i}"]`);if(o)o.innerHTML=txOrigLabel(x);});
 }
 function txLookup(){
+  if(TX.nophone)return;
   const d=txDig(TX.phone);
   if(d.length<10){if(TX.cust||TX.looked){TX.cust=null;TX.looked='';txOrig();drawTxC();drawTxS();}return;}
   if(TX.looked===d)return;TX.looked=d;
@@ -5625,6 +5645,7 @@ function txLookup(){
 }
 function drawTxC(){
   const el=$('#txc');if(!el)return;const d=txDig(TX.phone);
+  if(TX.nophone){el.innerHTML=`<div style="font-size:11.5px;font-weight:800;color:#b91c1c;margin-bottom:4px">🚩 Sem telefone: fica marcado no relatório</div><input id="txnm" class="fld" placeholder="Nome de quem trouxe" autocomplete="off" style="width:100%;font-weight:700">`;const n=$('#txnm');n.value=TX.name;n.oninput=()=>{TX.name=n.value;drawTxS();};return;}
   if(d.length<10){el.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding-top:9px">O caixa puxa nome e endereço do cadastro e procura a compra.</div>';return;}
   if(TX.cust){const c=TX.cust;const last=(c.last_items||[]).map(l=>esc(l.name)).join(', ');
     el.innerHTML=`<div class="note ok" style="padding:6px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="min-width:0"><b>✅ ${esc(c.name)}</b> · ${esc(c.address||'sem endereço')}${last?`<br><span style="font-size:11px">🧾 Última compra (${txDay(c.last_order_at)}): ${last}</span>`:''}</span><button type="button" class="b sm" id="txnot" style="flex:none">Não é ele</button></div>`;
@@ -5636,10 +5657,12 @@ function drawTxC(){
   n.oninput=()=>{TX.name=n.value;drawTxS();};a.oninput=()=>{TX.addr=a.value;drawTxS();};
   n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a.focus();}};
 }
+const txNoSale=()=>TX.items.some(i=>i.qty>0&&!i.orig);
 function txMissing(money){
   const m=[];if(!TX.items.length||!TX.items.some(i=>i.qty>0))m.push('o produto que voltou');
-  if(txDig(TX.phone).length<10)m.push('o telefone');else if(!String(TX.name).trim())m.push('o nome');
-  if(money&&!String(TX.addr).trim())m.push('o endereço (para devolver dinheiro)');
+  if(TX.nophone){if(!String(TX.name).trim())m.push('o nome de quem trouxe');}
+  else{if(txDig(TX.phone).length<10)m.push('o telefone');else if(!String(TX.name).trim())m.push('o nome');
+  if(money&&!String(TX.addr).trim())m.push('o endereço (para devolver dinheiro)');}
   return m;
 }
 function drawTxS(){
@@ -5654,14 +5677,22 @@ function drawTxS(){
     +(extraAmount>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>Acréscimo</span><span>+ ${brl(extraAmount)}</span></div>`:'')
     +(paid>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:#15803d;font-weight:800"><span>Já pago</span><span>- ${brl(paid)}</span></div>`:'');
   const mv=TX.items.length?`<button type="button" id="txmv" style="border:0;background:none;color:#b45309;font-weight:800;font-size:11.5px;cursor:pointer;text-decoration:underline">✏️ mudar valor 🔑</button>`:'';
-  const head=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box('↩️ Devolveu','#b45309',back,'Total que voltou',T,mv)}${box('🛒 Está levando (da venda)','var(--pdv-primary-dark)',take,paid>0?'Falta pagar':'Total',R)}</div><div id="txmvbox"></div>`;
+  const head=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box('↩️ Devolveu','#b45309',back,'Total que voltou',T,mv)}${TX.solo?'':box('🛒 Está levando (da venda)','var(--pdv-primary-dark)',take,paid>0?'Falta pagar':'Total',R)}</div><div id="txmvbox"></div>`;
   let big,acts;
   const pill=(bg,bd,fg,html)=>`<div style="flex:1;min-width:220px;background:${bg};border:1px solid ${bd};color:${fg};border-radius:12px;padding:8px 12px;font-size:14px">${html}</div>`;
   if(!TX.items.length){big=pill('var(--soft)','var(--line)','var(--mut)','Ponha o produto que voltou para ver a conta.');acts='';}
   else if(diff>0.004){big=pill('var(--okl)','#9ee2b4','#14532d',`💳 <b>Cliente paga a diferença: ${brl(diff)}</b><br><span style="font-size:11.5px">Depois receba no Dinheiro, Pix ou cartão.</span>`);acts=`<button type="button" class="b pri" data-txgo="dif">✅ Usar a troca</button>`;}
   else if(diff>=-0.004){big=pill('var(--okl)','#9ee2b4','#14532d','🤝 <b>Fica elas por elas</b>: ninguém paga nada.');acts=`<button type="button" class="b pri" data-txgo="dif">✅ Usar a troca e fechar</button>`;}
-  else{const x=-diff;big=pill('#fffbeb','#fcd34d','#78350f',`💰 <b>Sobra ${brl(x)} para o cliente.</b><br><span style="font-size:11.5px">Como ele quer receber?</span>`);
-    acts=`<button type="button" class="b" data-txgo="vale">🎟️ Vale de ${brl(x)}</button><button type="button" class="b pri" data-txgo="dinheiro">💵 Dinheiro ${brl(x)} 🔑</button>`;}
+  else{const x=-diff;const ns=TXN()&&txNoSale();
+    const b1=`<button type="button" class="b" data-txgo="vale">🎟️ Vale de ${brl(x)}</button>`,b2=ns?'':`<button type="button" class="b pri" data-txgo="dinheiro">💵 Dinheiro ${brl(x)} 🔑</button>`;
+    const nsMsg=ns?`<br><span style="font-size:11.5px;color:#b91c1c;font-weight:800">🚩 Sem a venda original: dinheiro não. Só vale, ou troque por produto de valor igual ou maior.</span>`:'';
+    if(TX.solo){
+      if(TX.only==='vale'){big=pill('#fffbeb','#fcd34d','#78350f',`🎟️ <b>Vale-troca de ${brl(x)}</b>${nsMsg}`);acts=b1;}
+      else if(ns){big=pill('#fee2e2','#f5a5a5','#7f1d1d',`💵 <b>Não dá para devolver ${brl(x)} em dinheiro</b>${nsMsg}`);acts=b1;}
+      else{big=pill('#fffbeb','#fcd34d','#78350f',`💵 <b>Devolver ${brl(x)} em dinheiro</b><br><span style="font-size:11.5px">Pede o PIN. Sai do caixa.</span>`);acts=b2;}
+    }else{
+      big=pill('#fffbeb','#fcd34d','#78350f',`💰 <b>Sobra ${brl(x)} para o cliente.</b><br><span style="font-size:11.5px">Como ele quer receber?</span>${nsMsg}`);
+      acts=b1+b2;}}
   el.innerHTML=head+`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">${big}<div class="row" style="gap:6px">${acts}</div></div>`+(miss.length&&TX.items.length?`<div style="margin-top:5px;font-size:12px;font-weight:800;color:#b91c1c;text-align:right">Falta: ${miss.join(', ')}.</div>`:'');
   el.querySelectorAll('[data-txgo]').forEach(b=>b.onclick=()=>txGo(b.dataset.txgo));
   if($('#txmv'))$('#txmv').onclick=()=>needAj('devolve',0,'mudar o valor da troca',by=>{TX.manualBy=(by||op).name;
@@ -5673,14 +5704,17 @@ function drawTxS(){
 function txGo(mode){
   const money=mode==='dinheiro',miss=txMissing(money);
   if(miss.length){toast('Falta: '+miss.join(', ')+'.','bad');drawTxS();return;}
+  if(TXN()&&money&&txNoSale()){toast('Sem a venda original não devolve dinheiro. Faça o vale ou troque por produto.','bad');return;}
+  if(TX.solo&&(!navigator.onLine||!sb||!currentStore)){toast('⚠️ Sem internet: vale e devolução em dinheiro só com conexão, para o registro não se perder.','bad');return;}
   const T=txValue(),R=txRemaining(),used=+Math.min(T,R).toFixed(2),extra=+Math.max(0,T-R).toFixed(2);
   const finish=by=>{
-    const t={items:TX.items.filter(i=>i.qty>0).map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,damaged:i.damaged,orig:i.orig})),
-      phone:TX.phone,name:String(TX.name).trim(),addr:String(TX.addr).trim(),newCust:!TX.cust,custId:TX.cust?TX.cust.id:null,
+    const t={items:TX.items.filter(i=>i.qty>0).map(i=>({pid:i.pid,name:i.name,qty:i.qty,price:i.price,damaged:i.damaged,orig:i.orig,buyer:i.buyer||null})),
+      phone:TX.phone,name:String(TX.name).trim(),addr:String(TX.addr).trim(),nophone:!!TX.nophone,solo:!!TX.solo,newCust:!TX.cust&&!TX.nophone,custId:TX.cust?TX.cust.id:null,
       total:T,used,extra,extraMode:extra>0?mode:null,manual:TX.manual!=null?TX.manualBy:null,op:op.name,by:by?by.name:null,
       vale:extra>0&&mode==='vale'?pdvNovoCodigoVale():null};
-    currentPayments.push({method:'Troca',amount:used,voucher:'',troca:t});
-    log('troca',{prod:t.items.map(i=>i.name).join(', '),what:`Troca de ${brl(T)} · ${t.name} ${t.phone}`+(extra>0?(mode==='vale'?` · vale ${brl(extra)}`:` · devolveu ${brl(extra)} em dinheiro`):''),by:t.by&&t.by!==op.name?t.by:undefined});
+    if(!TX.solo)currentPayments.push({method:'Troca',amount:used,voucher:'',troca:t});
+    log('troca',{prod:t.items.map(i=>i.name).join(', '),what:`${TX.solo?'Devolução':'Troca'} de ${brl(T)} · ${t.name} ${t.nophone?'(sem telefone)':t.phone}`+(extra>0?(mode==='vale'?` · vale ${brl(extra)}`:` · devolveu ${brl(extra)} em dinheiro`):''),by:t.by&&t.by!==op.name?t.by:undefined});
+    if(TX.solo){closeModal();txSoloDo(t,mode);return;}
     closeModal();renderPaymentState();
     setTimeout(()=>{document.getElementById('pay-receive-input')?.select();},60);
     if(extra>0&&money)toast(`💵 Ao fechar a venda, entregue ${brl(extra)} ao cliente. Sai do caixa.`,'ok');
@@ -5689,6 +5723,28 @@ function txGo(mode){
     else toast('✅ Troca usada. Aperte F1 ou Enter para fechar a venda.','ok');
   };
   if(money)need('devolve',0,`devolver ${brl(extra)} em dinheiro`,finish);else finish(null);
+}
+
+async function txSoloDo(t,mode){
+  const names=t.items.map(i=>i.name).join(', '),dam=t.items.some(i=>i.damaged);
+  const por=t.nophone?' (sem telefone'+(t.items.find(i=>i.buyer)?' · comprou: '+t.items.find(i=>i.buyer).buyer:'')+')':' '+t.phone;
+  if(mode==='vale'){
+    let code=t.vale||pdvNovoCodigoVale(),erro=null;
+    for(let k=0;k<5;k++){const r=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code,client_name:t.name,product_name:names,amount:t.extra,damaged:dam,used:false});erro=r.error;if(!erro)break;if(String(erro.code)!=='23505')break;code=pdvNovoCodigoVale();}
+    if(erro){toast('⚠️ O vale NÃO foi gerado: '+(erro.message||'erro')+'. Nada mudou no estoque. Tente de novo.','bad');return;}
+    t.vale=code;
+  }else{
+    const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name}${por}`,operator_email:currentUser?.email||''});
+    if(error){toast('⚠️ A devolução NÃO foi registrada no caixa: '+(error.message||'erro')+'. Nada mudou no estoque. Tente de novo.','bad');return;}
+  }
+  for(const i of t.items){if(!i.damaged&&i.qty>0){try{await pdvAdjustFamilyStock(i.pid,Math.abs(i.qty));}catch(e){}}}
+  if(t.newCust){try{await upsertStoreCustomer(t.phone,t.name,t.addr,[]);}catch(e){}}
+  try{await loadCatalog();}catch(e){}
+  const back=t.items.filter(i=>!i.damaged).length;
+  if(mode==='vale'){
+    toast(`🎟️ Vale-Troca ${t.vale} de ${brl(t.extra)} gerado.${back?' O produto voltou para o estoque.':''}`,'ok');
+    try{if(confirm(`Vale-Troca ${t.vale} (${brl(t.extra)}) criado!\n\nImprimir o comprovante para entregar ao cliente?`))printVoucherReceipt(t.vale,t.name,names,t.extra);}catch(e){}
+  }else toast(`💵 Entregue ${brl(t.extra)} ao cliente. Saiu do caixa.${back?' O produto voltou para o estoque.':''}`,'ok');
 }
 /* depois que a venda fecha: estoque volta, dinheiro sai, vale nasce, cliente fica cadastrado */
 const _finTx=window.finalizeConfirmedSale;
@@ -5705,7 +5761,7 @@ window.finalizeConfirmedSale=async function(){
   if(!txs.length){if(msgs.length)toast(msgs.join(' · '),'ok');return r;}
   for(const t of txs){
     for(const i of t.items){if(!i.damaged&&i.qty>0){try{await pdvAdjustFamilyStock(i.pid, Math.abs(i.qty));}catch(e){}}}
-    if(t.extra>0&&t.extraMode==='dinheiro'){const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name} ${t.phone}`,operator_email:currentUser?.email||''});if(error)toast('⚠️ Não consegui registrar a saída de dinheiro: '+error.message,'bad');else msgs.push(`💵 Saíram ${brl(t.extra)} do caixa`);}
+    if(t.extra>0&&t.extraMode==='dinheiro'){const{error}=await sb.from('pdv_cash_movements').insert({store_id:currentStore.id,unit_code:storeSlug,move_type:'refund',amount:t.extra,note:`Troca: devolveu dinheiro a ${t.name} ${t.nophone?'(sem telefone)':t.phone}`,operator_email:currentUser?.email||''});if(error)toast('⚠️ Não consegui registrar a saída de dinheiro: '+error.message,'bad');else msgs.push(`💵 Saíram ${brl(t.extra)} do caixa`);}
     if(t.extra>0&&t.extraMode==='vale'){const{error}=await sb.from('pdv_vouchers').insert({store_id:currentStore.id,code:t.vale,client_name:t.name,product_name:t.items.map(i=>i.name).join(', '),amount:t.extra,damaged:t.items.some(i=>i.damaged),used:false});if(error)toast('⚠️ Não consegui criar o vale: '+error.message,'bad');else msgs.push(`🎟️ Vale ${t.vale} de ${brl(t.extra)}`);}
     if(t.newCust){try{await upsertStoreCustomer(t.phone,t.name,t.addr,[]);}catch(e){}}
     const back=t.items.filter(i=>!i.damaged).length;if(back)msgs.push(`📦 ${back===1?'O produto voltou':'Os produtos voltaram'} para o estoque`);
@@ -5714,6 +5770,33 @@ window.finalizeConfirmedSale=async function(){
   if(msgs.length)toast('🔄 Troca: '+msgs.join(' · '),'ok');
   return r;
 };
+
+/* ---------- 🔄 menu do botão Troca (T) ---------- */
+function renderTrocaMenu(){
+  const has=Array.isArray(cupom)&&cupom.length>0;
+  const card=(k,ic,t,sub,col)=>`<button type="button" data-tm="${k}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;border:2px solid ${col};border-radius:16px;padding:12px 14px;background:#fff;margin-top:9px"><span style="font-size:28px">${ic}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px">${t}</b><span style="font-size:12.5px;color:var(--mut)">${sub}</span></span><span style="font-weight:900;color:#94a3b8;font-size:13px">${k}</span></button>`;
+  body().innerHTML=`<div style="font-size:13px;color:var(--mut);margin-top:4px">O que o cliente vai fazer? <span style="font-size:11.5px">(aperte 1, 2 ou 3)</span></div>`
+   +card('1','🔄','Trocar por outro produto','Ele leva outro produto no lugar. Se o novo custar mais, paga a diferença.','#f59e0b')
+   +card('2','🎟️','Ficar com vale-troca','Não leva nada agora. Fica com um crédito para usar depois.','#e2e8f0')
+   +card('3','💵','Receber o dinheiro de volta 🔑','Pede o PIN. Só se achar a venda original.','#e2e8f0')
+   +`<div id="tmnote"></div>`;
+  body().querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>trocaMenuGo(b.dataset.tm));
+}
+function trocaMenuGo(k){
+  if(k==='1'){
+    const has=Array.isArray(cupom)&&cupom.length>0;
+    const payOpen=!document.getElementById('modal-payment').classList.contains('hidden');
+    if(!has&&!payOpen){$('#tmnote').innerHTML=`<div class="note" style="margin-top:10px;background:#fffbeb;border-color:#fcd34d;color:#78350f"><b>Passo a passo:</b><br>1. Feche esta janela e passe no caixa o produto novo que ele vai levar.<br>2. Toque em <b>💰 Receber</b>.<br>3. Toque no botão amarelo <b>🔄 Troca</b> (ou aperte <b>F6</b>) e ponha o produto que voltou.</div>`;return;}
+    closeModal();
+    if(!payOpen)openPaymentScreen();
+    setTimeout(()=>window.pvOpenTroca(),60);
+  }else{closeModal();setTimeout(()=>window.pvOpenTroca(k==='2'?'vale':'dinheiro'),30);}
+}
+window.pvTrocaMenu=function(){openModal('🔄 Troca ou devolução',renderTrocaMenu);};
+document.addEventListener('keydown',e=>{
+  if($('#tx-ov').hidden||txRender!==renderTrocaMenu)return;
+  if(e.key==='1'||e.key==='2'||e.key==='3'){e.preventDefault();e.stopImmediatePropagation();trocaMenuGo(e.key);}
+},true);
 /* relatório de trocas com bandeiras */
 let TXR={f:'all',rows:[]};
 async function openTxReport(){
@@ -5726,11 +5809,12 @@ async function openTxReport(){
 }
 function txFlags(x){
   const t=x.t,f=[],W=864e5;
+  if(t.nophone)f.push('Sem telefone: trouxe '+(t.name||'?'));
   if(t.newCust)f.push('Cliente nunca tinha comprado');
   if(t.items.some(i=>!i.orig))f.push('Sem a venda original');
   if(t.extraMode==='dinheiro')f.push(`Devolveu ${brl(t.extra)} em dinheiro`);
   if(t.manual)f.push('Valor mudado à mão');
-  const d=txDig(t.phone),same=TXR.rows.filter(y=>txDig(y.t.phone)===d&&Math.abs(y.when-x.when)<30*W).length;if(same>1)f.push(`Este telefone trocou ${same}x em 30 dias`);
+  const d=txDig(t.phone),same=d.length<10?0:TXR.rows.filter(y=>txDig(y.t.phone)===d&&Math.abs(y.when-x.when)<30*W).length;if(same>1)f.push(`Este telefone trocou ${same}x em 30 dias`);
   return f;
 }
 function renderTxRep(){
@@ -5741,7 +5825,7 @@ function renderTxRep(){
   <div class="row" style="gap:6px;margin:10px 0"><button type="button" class="b sm ${TXR.f==='all'?'pri':''}" data-txf="all">Todas</button><button type="button" class="b sm ${TXR.f==='flag'?'pri':''}" data-txf="flag">Só com 🚩</button></div>
   <div style="display:flex;flex-direction:column;gap:8px">${list.map(x=>{const t=x.t;return `<div style="border:${x.fl.length?'2px solid #fca5a5':'1px solid var(--line)'};border-radius:14px;padding:10px 12px;background:#fff">
     <div class="row" style="justify-content:space-between"><b>${x.when.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${x.when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · atendente <span style="color:var(--pdv-primary-dark)">${esc(t.op||'—')}</span>${t.ex?' <span class="tag">exemplo</span>':''}</b><b>${brl(t.total)}</b></div>
-    <div style="font-size:12.5px;margin-top:4px">👤 <b>${esc(t.name)}</b> · ${esc(t.phone)} <a href="tel:${txDig(t.phone)}" style="font-weight:800;color:var(--pdv-primary-dark)">📞 Ligar</a><br><span style="color:var(--mut)">${esc(t.addr||'sem endereço')}</span></div>
+    <div style="font-size:12.5px;margin-top:4px">👤 <b>${esc(t.name)}</b> · ${t.nophone?'<span style="color:#b91c1c;font-weight:800">sem telefone</span>':esc(t.phone)+' <a href="tel:'+txDig(t.phone)+'" style="font-weight:800;color:var(--pdv-primary-dark)">📞 Ligar</a>'}<br><span style="color:var(--mut)">${esc(t.addr||'sem endereço')}</span></div>
     <div style="font-size:12.5px;margin-top:4px">↩️ Voltou: ${t.items.map(i=>`<b>${esc(i.name)}</b> ×${fq(i.qty)}${i.damaged?' <span class="tag">com defeito</span>':''}${i.orig?` <span style="color:#15803d">🧾 ${esc(i.orig)}</span>`:''}`).join(' · ')}</div>
     <div style="font-size:12.5px">🛒 Levou: ${x.newItems.map(i=>esc(i.name)).join(', ')||'—'}${x.pays.length?` · pagou diferença ${x.pays.map(p=>esc(p.method)+' '+brl(p.amount)).join(' + ')}`:''}${t.extra>0?(t.extraMode==='vale'?` · 🎟️ vale ${esc(t.vale||'')} de ${brl(t.extra)}`:` · 💵 recebeu ${brl(t.extra)} em dinheiro`):''}${t.by?` · 🔑 liberado por ${esc(t.by)}`:''}</div>
     ${x.fl.length?`<div class="row" style="gap:5px;margin-top:6px">${x.fl.map(f=>`<span style="background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800">🚩 ${esc(f)}</span>`).join('')}</div>`:'<div style="font-size:11.5px;color:#15803d;font-weight:800;margin-top:6px">✅ Sem bandeira</div>'}
