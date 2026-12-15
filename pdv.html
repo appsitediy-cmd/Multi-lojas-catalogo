@@ -4881,16 +4881,25 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       else if (e.key === 'Enter') { e.preventDefault(); e.target.select(); }
     }
     function precoIsGranel(p) { return /^(KG|L|M)$/.test(String(p.unit || '').toUpperCase()); }
+    function precoEst(p) {
+      const un = String(p.unit || 'UN').toUpperCase(), fm = famOf(p);
+      if (fm && fm.kid.stock != null) { const t = +fm.kid.stock || 0; return { txt: t > 0 ? famTxt(fm.pai, fm.kid) : 'Sem estoque', k: t > 0 ? 'ok' : 'zero' }; }
+      if (p.stock == null || p.stock === '') return { txt: 'Estoque não informado', k: 'nd' };
+      const t = +p.stock || 0;
+      return t > 0 ? { txt: `${fmtQ(t)} ${famW(un, t)}`, k: 'ok' } : { txt: 'Sem estoque', k: t < 0 ? 'neg' : 'zero' };
+    }
     function precoCard(p) {
       const card = document.getElementById('preco-card');
       if (!p) { card.classList.add('hidden'); card.innerHTML = ''; return; }
       const un = String(p.unit || 'UN').toUpperCase(), gr = precoIsGranel(p);
       const promo = p.promoPrice && p.promoPrice < p.price ? p.promoPrice : null, val = promo || p.price;
-      const est = p.stock == null || p.stock === '' ? '' : (+p.stock > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">Tem ${String(+(+p.stock).toFixed(3)).replace('.', ',')} ${escapeHtml(un.toLowerCase())}</span>` : '<span class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 text-[11px] font-black">Sem estoque</span>');
+      const E = precoEst(p), estCls = E.k === 'ok' ? 'bg-emerald-100 text-emerald-800' : E.k === 'nd' ? 'bg-slate-200 text-slate-700' : 'bg-red-100 text-red-700';
+      const est = '';
       card.classList.remove('hidden');
       card.innerHTML = `
         <div class="text-[11px] font-black text-slate-500">${p.plu ? `Código ${escapeHtml(p.plu)}` : ''}${p.plu && p.ean ? ' · ' : ''}${p.ean ? `EAN ${escapeHtml(p.ean)}` : ''}</div>
         <div class="text-lg sm:text-xl font-black text-slate-800 leading-tight">${escapeHtml(p.name)}</div>
+        <div id="preco-estoque" class="mt-1.5 inline-block px-3 py-1 rounded-xl text-sm sm:text-base font-black ${estCls}">📦 Estoque: ${escapeHtml(E.txt)}</div>
         <div class="flex items-end justify-between gap-3 flex-wrap mt-1">
           <div>
             ${promo ? `<div class="text-xs font-black text-slate-500">de <s>${brl(p.price)}</s> por</div>` : ''}
@@ -4921,7 +4930,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       lista.innerHTML = precoList.map((p, i) => {
         const pr = p.promoPrice && p.promoPrice < p.price ? p.promoPrice : p.price;
         return `<div onclick="precoSel=${i};precoRender(true);document.getElementById('preco-q').focus()" style="${i === precoSel ? 'border-color: var(--pdv-primary); background-color: var(--pdv-soft);' : ''}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-          <div class="min-w-0 text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
+          <div class="min-w-0"><div class="text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
+          <div class="text-[11px] font-bold truncate ${precoEst(p).k === 'ok' ? 'text-emerald-700' : precoEst(p).k === 'nd' ? 'text-slate-500' : 'text-red-600'}">📦 ${escapeHtml(precoEst(p).txt)}</div></div>
           <div class="shrink-0 text-sm font-black" style="color: var(--pdv-primary-dark);">${pr > 0 ? brl(pr) + (precoIsGranel(p) ? '/' + escapeHtml(String(p.unit).toLowerCase()) : '') : '<span class="text-red-600">sem preço</span>'}</div>
         </div>`;
       }).join('');
