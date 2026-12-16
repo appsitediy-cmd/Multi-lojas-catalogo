@@ -363,7 +363,7 @@
 
     <!-- ESTADO VAZIO -->
     <div id="empty-state" class="hidden flex flex-col items-center justify-center py-12 px-4 text-center">
-      <div style="background-color: var(--brand-primary-soft);" class="w-16 h-16 text-brand-primary rounded-full flex items-center justify-center text-2xl mb-3 shadow-inner">🐾</div>
+      <div style="background-color: var(--brand-primary-soft);" class="w-16 h-16 text-brand-primary rounded-full flex items-center justify-center text-2xl mb-3 shadow-inner">🔍</div>
       <h3 class="text-base font-bold text-slate-700">Nenhum produto encontrado</h3>
       <p class="text-xs text-slate-500 mt-1">Tente buscar por outro termo ou limpar os filtros.</p>
       <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -473,7 +473,7 @@
               <label class="block text-[11px] font-bold text-slate-700">Subtítulo da Loja</label>
               <span id="count-config-subtitle" class="text-[10px] font-bold text-slate-400">0/55</span>
             </div>
-            <input type="text" id="config-store-subtitle-input" maxlength="55" oninput="updateCharCount('config-store-subtitle-input', 'count-config-subtitle', 55)" placeholder="Tudo para o seu melhor amigo 🐾" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
+            <input type="text" id="config-store-subtitle-input" maxlength="55" oninput="updateCharCount('config-store-subtitle-input', 'count-config-subtitle', 55)" placeholder="Tudo para o seu melhor amigo" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-400">
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Endereço da Loja</label>
@@ -1443,9 +1443,9 @@
   <footer id="store-footer" class="bg-white border-t border-slate-200 py-3 px-4 shadow-lg sticky bottom-0 z-20">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center text-center gap-x-3 gap-y-1.5">
       <div onclick="handleSecretManagerTap()" class="text-[11px] text-slate-500 font-medium leading-tight break-words select-none cursor-default">
-        <span id="footer-store-label" class="font-bold text-slate-800"></span> • Catálogo Oficial 🐾
+        <span id="footer-store-label" class="font-bold text-slate-800"></span><span id="footer-sep"> • </span><span>Catálogo Oficial</span>
       </div>
-      <a id="footer-insta" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1.5px solid #d62976;color:#be185d;background:#fff;font:800 11px system-ui,sans-serif;text-decoration:none;white-space:nowrap">📸 Siga no Instagram e fique por dentro</a>
+      <a id="footer-insta" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;gap:6px;max-width:100%;padding:4px 11px;border-radius:999px;border:1.5px solid #d62976;color:#be185d;background:#fff;font:800 11px system-ui,sans-serif;text-decoration:none;white-space:nowrap" aria-label="Instagram"></a>
     </div>
   </footer>
 
@@ -2339,11 +2339,9 @@
 
     const DEFAULT_PRODUCT_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
-        <rect width="200" height="200" rx="24" fill="#E8F8FA"/>
-        <circle cx="70" cy="72" r="14" fill="#2EB4C7" opacity="0.45"/>
-        <circle cx="100" cy="58" r="14" fill="#E84D9A" opacity="0.45"/>
-        <circle cx="130" cy="72" r="14" fill="#8CC63F" opacity="0.5"/>
-        <path d="M100 94c-24 0-40 16-40 34 0 12 10 20 22 20 8 0 12-4 18-4s10 4 18 4c12 0 22-8 22-20 0-18-16-34-40-34z" fill="#2EB4C7" opacity="0.7"/>
+        <rect width="200" height="200" rx="24" fill="#EEF2F6"/>
+        <path d="M62 84h76l8 62a6 6 0 0 1-6 7H60a6 6 0 0 1-6-7z" fill="#94A3B8" opacity="0.55"/>
+        <path d="M80 98V80a20 20 0 0 1 40 0v18" stroke="#64748B" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
       </svg>`
     );
 
@@ -2363,7 +2361,7 @@
     let storeConfig = {
       whatsapp: "5511999999999",
       name: getDefaultStoreName(),
-      subtitle: "Tudo para o seu melhor amigo 🐾",
+      subtitle: "Tudo para o seu melhor amigo",
       address: "",
       openingHours: "",
       deliveryInfo: "",
@@ -2377,7 +2375,7 @@
         deliveryBg: "#F7D046",
         deliveryText: "#0F172A",
         showAddressTop: true,
-        showAddressFooter: true,
+        showAddressFooter: false,
         showHoursTop: true,
         showHoursFooter: false,
         showDeliveryTop: true,
@@ -3261,7 +3259,7 @@
       storeConfig = {
         whatsapp: store.whatsapp || "5511999999999",
         name: store.name || getDefaultStoreName(),
-        subtitle: store.subtitle || "Tudo para o seu melhor amigo 🐾",
+        subtitle: store.subtitle || "Tudo para o seu melhor amigo",
         address: store.address || "",
         openingHours: store.opening_hours || "",
         deliveryInfo: store.delivery_info || "",
@@ -3278,7 +3276,7 @@
             deliveryBg: store.delivery_bg_color || "#F7D046",
             deliveryText: "#0F172A",
             showAddressTop: true,
-            showAddressFooter: true,
+            showAddressFooter: false,
             showHoursTop: true,
             showHoursFooter: false,
             showDeliveryTop: true,
@@ -3862,7 +3860,7 @@
         deliveryText: document.getElementById('hs-delivery-text')?.value || '#0F172A',
         deliveryBg: document.getElementById('hs-delivery-bg')?.value || '#F7D046',
         showAddressTop: document.getElementById('hs-show-addr-top') ? document.getElementById('hs-show-addr-top').checked : true,
-        showAddressFooter: document.getElementById('hs-show-addr-footer') ? document.getElementById('hs-show-addr-footer').checked : true,
+        showAddressFooter: document.getElementById('hs-show-addr-footer') ? document.getElementById('hs-show-addr-footer').checked : false,
         showHoursTop: document.getElementById('hs-show-hours-top') ? document.getElementById('hs-show-hours-top').checked : true,
         showHoursFooter: document.getElementById('hs-show-hours-footer') ? document.getElementById('hs-show-hours-footer').checked : false,
         showDeliveryTop: document.getElementById('hs-show-delivery-top') ? document.getElementById('hs-show-delivery-top').checked : true,
@@ -3881,10 +3879,12 @@
     }
 
     function buildFooterStoreText(s, addrText, hoursText, delivText) {
-      const parts = [storeConfig.name];
-      if (addrText && s.showAddressFooter !== false) parts.push(`📍 ${addrText}`);
+      /* rodape-sem-nome-v1: o nome ja esta no topo */
+      const parts = [];
+      if (addrText && s.showAddressFooter === true) parts.push(`📍 ${addrText}`);
       if (hoursText && s.showHoursFooter === true) parts.push(`🕒 ${hoursText}`);
       if (delivText && s.showDeliveryFooter === true) parts.push(`🛵 ${delivText}`);
+      const _sep = document.getElementById('footer-sep'); if (_sep) _sep.style.display = parts.length ? '' : 'none';
       return parts.join(' • ');
     }
 
@@ -3931,7 +3931,7 @@
         addressBg: '', addressText: '#ECFEFF',
         hoursBg: '#1A8E99', hoursText: '#FFFFFF',
         deliveryBg: '#FCD40F', deliveryText: '#0F172A',
-        showAddressTop: true, showAddressFooter: true,
+        showAddressTop: true, showAddressFooter: false,
         showHoursTop: true, showHoursFooter: false,
         showDeliveryTop: true, showDeliveryFooter: false
       };
@@ -3960,7 +3960,7 @@
       const chkDTop = document.getElementById('hs-show-delivery-top');
       const chkDFoot = document.getElementById('hs-show-delivery-footer');
       if (chkTop) chkTop.checked = s.showAddressTop !== false;
-      if (chkFoot) chkFoot.checked = s.showAddressFooter !== false;
+      if (chkFoot) chkFoot.checked = s.showAddressFooter === true;
       if (chkHTop) chkHTop.checked = s.showHoursTop !== false;
       if (chkHFoot) chkHFoot.checked = s.showHoursFooter === true;
       if (chkDTop) chkDTop.checked = s.showDeliveryTop !== false;
@@ -4032,7 +4032,7 @@
       const waBtn = document.getElementById('header-whatsapp-btn');
       if (waBtn) {
         const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
-        const msg = encodeURIComponent(`Olá! Vim pelo catálogo online da ${storeConfig.name} 🐾`);
+        const msg = encodeURIComponent(`Olá! Vim pelo catálogo online da ${storeConfig.name}`);
         waBtn.href = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
       }
 
@@ -4086,7 +4086,9 @@
       if (!u || (storeConfig.headerStyles && storeConfig.headerStyles.instagramShow === false)) { a.style.display = 'none'; return; }
       a.href = 'https://www.instagram.com/' + u + '/';
       a.title = 'Abrir @' + u + ' no Instagram';
-      a.textContent = '📸 Siga @' + u + ' no Instagram e fique por dentro';
+      /* insta-enxuto-v1: [logo] @loja Siga */
+      a.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><defs><linearGradient id="ig-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".62" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="url(#ig-grad)" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="url(#ig-grad)" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.2" fill="url(#ig-grad)"/></svg><span class="ig-h" style="overflow:hidden;text-overflow:ellipsis;max-width:min(52vw,240px)"></span><span style="flex:none;color:#d62976">Siga</span>';
+      a.querySelector('.ig-h').textContent = '@' + u;
       a.style.display = 'inline-flex';
     }
 
@@ -4095,7 +4097,7 @@
       if (_ig && _ig.value.trim() && !gInstaUser(_ig.value)) { showToast('⚠️ Instagram inválido. Escreva assim: @sualoja'); _ig.focus(); return; }
       storeConfig.whatsapp = (function () { const d = String(document.getElementById('config-whatsapp').value || '').replace(/\D/g, ''); return d.length >= 10 ? (d.length <= 11 ? '55' + d : d) : "5511999999999"; })();
       storeConfig.name = document.getElementById('config-store-name-input').value.trim() || getDefaultStoreName();
-      storeConfig.subtitle = document.getElementById('config-store-subtitle-input').value.trim() || "Tudo para o seu melhor amigo 🐾";
+      storeConfig.subtitle = document.getElementById('config-store-subtitle-input').value.trim() || "Tudo para o seu melhor amigo";
       storeConfig.address = document.getElementById('config-store-address-input').value.trim();
       storeConfig.openingHours = document.getElementById('config-opening-hours')?.value.trim() || "";
       storeConfig.deliveryInfo = document.getElementById('config-delivery-info')?.value.trim() || "";
@@ -4313,7 +4315,7 @@
     function avisarEsgotadoWhatsApp(id) {
       const p = products.find(x => String(x.id) === String(id)); if (!p) return;
       const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
-      const msg = encodeURIComponent(`Olá! Vi no catálogo da ${storeConfig.name} que "${p.name}" está esgotado. Podem me avisar quando chegar? 🐾`);
+      const msg = encodeURIComponent(`Olá! Vi no catálogo da ${storeConfig.name} que "${p.name}" está esgotado. Podem me avisar quando chegar?`);
       const url = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
       const win = window.open(url, '_blank', 'noopener,noreferrer');
       if (!win) window.location.href = url;
@@ -4375,7 +4377,7 @@
 
     function openHeaderWhatsApp(e) {
       const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
-      const msg = encodeURIComponent(`Olá! Vim pelo catálogo online da ${storeConfig.name} 🐾`);
+      const msg = encodeURIComponent(`Olá! Vim pelo catálogo online da ${storeConfig.name}`);
       const url = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
       const btn = document.getElementById('header-whatsapp-btn');
       if (btn) btn.href = url;
@@ -5073,7 +5075,7 @@
     function askEmptySearchOnWhatsApp() {
       const query = (document.getElementById('search-input')?.value || '').trim();
       const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
-      const msg = encodeURIComponent(`Olá! Procurei por "${query}" no catálogo da ${storeConfig.name} e não encontrei. Vocês têm na loja? 🐾`);
+      const msg = encodeURIComponent(`Olá! Procurei por "${query}" no catálogo da ${storeConfig.name} e não encontrei. Vocês têm na loja?`);
       const url = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
       const win = window.open(url, '_blank', 'noopener,noreferrer');
       if (!win) window.location.href = url;
@@ -5827,7 +5829,7 @@
         return;
       }
 
-      let text = `🛒 *NOVO PEDIDO - ${storeConfig.name}* 🐾\n\n`;
+      let text = `🛒 *NOVO PEDIDO - ${storeConfig.name}*\n\n`;
       text += isPickupMode ? `🏪 *Modalidade:* RETIRAR NA LOJA\n` : `🛵 *Modalidade:* ENTREGA\n`;
       if (name) text += `👤 *Cliente:* ${name}\n`;
       text += `📞 *Telefone:* ${phone}\n`;
@@ -11273,7 +11275,7 @@
       const days = getDaysSinceOrder(c.date);
       const daysHint = (days !== null && days >= 15) ? ` Já faz ${days} dias desde a sua última compra conosco` : '';
       const itemHint = c.items ? ` (${c.items})` : '';
-      document.getElementById('reheat-message').value = `Olá ${c.name}! Tudo bem? Aqui é da ${storeConfig.name} 🐾${daysHint}${itemHint} e passamos para saber como está seu pet e avisar que temos novidades e promoções hoje! Posso te ajudar em algo?`;
+      document.getElementById('reheat-message').value = `Olá ${c.name}! Tudo bem? Aqui é da ${storeConfig.name}${daysHint}${itemHint} e passamos para saber como está seu pet e avisar que temos novidades e promoções hoje! Posso te ajudar em algo?`;
       document.getElementById('reheat-modal').classList.remove('hidden');
     }
 
