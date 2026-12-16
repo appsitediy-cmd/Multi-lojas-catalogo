@@ -174,6 +174,20 @@
 #manager-multi-filter-panel label:has(input:checked){background:var(--brand-primary-soft,#fdf2f8)!important;border-color:var(--brand-primary,#E84D9A)!important;color:var(--brand-primary-dark,#9d174d)}
 #manager-multi-filter-panel label .mgr-cnt{font-weight:800}
 </style>
+<style id="org-botoes-v1">
+body .mgr-where,body .mgr-bulksel,body .mgr-more{-webkit-appearance:none;appearance:none;height:36px;border:1px solid #cbd5e1;border-radius:12px;background-color:#fff;color:#334155;font-weight:800;cursor:pointer;min-width:0}
+body .mgr-where,body .mgr-bulksel{font-size:12px;padding:0 24px 0 9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:10px 6px;text-overflow:ellipsis}
+body .mgr-where{flex:1 1 130px}
+body .mgr-where-pdv{background-color:#f1f5f9;border-color:#94a3b8}
+body .mgr-where-paused{background-color:#e2e8f0;color:#64748b;border-color:#cbd5e1}
+body .mgr-more{flex:0 0 36px;width:36px;padding:0;font-size:18px;line-height:1;text-align:center;text-align-last:center;color:#475569}
+body .mgr-actrow>button{min-height:36px;min-width:36px;padding-left:8px;padding-right:8px}
+body .mgr-bulksel{flex:0 0 auto;width:148px}
+body .mgr-bulkrow>button{min-height:36px}
+body .mgr-del-bulk{background:#fff!important;color:#b91c1c!important;border:1px solid #fca5a5!important}
+body .mgr-del-bulk:hover{background:#fef2f2!important}
+body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important;border-left-width:6px!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+</style>
 </head>
 <body id="app-body" style="background-color: var(--brand-page-bg);" class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
   <!-- BARRA FIXA UNIFICADA DO GESTOR (INVISÍVEL PARA CLIENTES — SÓ APARECE SE LOGADO COMO GESTOR) -->
@@ -1319,37 +1333,31 @@
             <span id="manager-selected-badge" class="text-[10px] font-extrabold text-slate-400">0 selecionado(s)</span>
           </div>
           <div id="manager-bulk-actions" class="hidden pt-2 border-t border-slate-100 space-y-2">
-            <!-- Ação em Lote: Marca / Fornecedor / Categoria -->
-            <div class="bg-cyan-50/80 border border-cyan-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
-              <span class="text-[10px] font-black text-cyan-900">⚡ Alterar em lote:</span>
-              <select id="bulk-field-type" onchange="renderBulkFieldValue()" class="bg-white border border-cyan-300 rounded-xl px-2 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">
+            <div class="mgr-bulkrow flex flex-wrap items-center gap-1.5">
+              <button type="button" id="mgr-bulk-alt-btn" onclick="mgrToggleBulkField()" class="btn-pill-white px-3 py-1.5 text-[11px]" title="Mudar marca, fornecedor ou categoria de todos os marcados">✏️ Alterar ▾</button>
+              <select class="mgr-bulksel" aria-label="Promoção dos marcados" onchange="mgrBulkPromo(this)">
+                <option value="">🔥 Promoção</option>
+                <option value="on">🔥 Colocar em promoção…</option>
+                <option value="off">✕ Tirar da promoção</option>
+              </select>
+              <select class="mgr-bulksel" aria-label="Onde os marcados aparecem" onchange="mgrBulkWhere(this)">
+                <option value="">👁️ Onde aparece</option>
+                <option value="both">🛍️ Vitrine + PDV (cliente vê e o caixa vende)</option>
+                <option value="pdv">🖥️ Só PDV (some da vitrine, continua no caixa)</option>
+                <option value="paused">⏸️ Pausar (tira da vitrine e do caixa)</option>
+              </select>
+              <span class="flex-1"></span>
+              <button type="button" onclick="bulkDeleteManagerSelected()" class="btn-pill-white px-3 py-1.5 text-[11px] mgr-del-bulk" title="Excluir os produtos marcados"><span>🗑️ Excluir (<span id="manager-bulk-count">0</span>)</span></button>
+            </div>
+            <div id="mgr-bulk-field-panel" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-black text-slate-600">Alterar nos marcados:</span>
+              <select id="bulk-field-type" onchange="renderBulkFieldValue()" class="bg-white border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-extrabold text-slate-800 cursor-pointer">
                 <option value="brand">🏷️ Mudar Marca</option>
                 <option value="supplier">🏭 Mudar Fornecedor</option>
                 <option value="category">📂 Mudar Categoria</option>
               </select>
               <span id="bulk-field-value-wrap" class="inline-flex items-center"></span>
               <button type="button" onclick="applyBulkFieldUpdate()" class="btn-pill-white px-3 py-1 text-[11px]">✅ Aplicar</button>
-            </div>
-            <!-- Ações de Promoção e Status -->
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="openBulkPromoModal()" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                🔥 Promo (<span id="manager-bulk-count-promo">0</span>)
-              </button>
-              <button type="button" onclick="bulkDisableManagerPromo()" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                ✕ Tirar Promo (<span id="manager-bulk-count">0</span>)
-              </button>
-              <button type="button" onclick="bulkSetManagerChannelMode('both')" title="Aparece na vitrine para o cliente e continua no caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                🛍️ Mostrar na vitrine
-              </button>
-              <button type="button" onclick="bulkSetManagerChannelMode('pdv')" title="Some da vitrine, mas continua sendo vendido no caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                🚫 Tirar da vitrine (continua no caixa)
-              </button>
-              <button type="button" onclick="bulkToggleManagerActive(false)" title="Tira da vitrine E do caixa" class="btn-pill-white px-3 py-1.5 text-[11px]">
-                ⏸️ Pausar (tira da vitrine e do caixa)
-              </button>
-              <button type="button" onclick="bulkDeleteManagerSelected()" class="btn-pill-white px-3 py-1.5 text-[11px] !bg-red-50 !text-red-700 !border !border-red-200">
-                🗑️ Excluir Selecionados
-              </button>
             </div>
           </div>
         </div>
@@ -8219,6 +8227,30 @@
       });
     }
 
+    /* org-botoes-v1: menus da linha do produto e da barra de lote (usam as funcoes que ja existiam) */
+    function mgrPickWhere(sel, id) {
+      const v = sel.value;
+      Promise.resolve(setProductChannelMode(id, v)).catch(() => {}).finally(() => { try { renderManagerProducts(); } catch (e) {} });
+    }
+    function mgrRowMore(sel, id) {
+      const v = sel.value; sel.value = '';
+      if (v === 'photo') { const el = document.getElementById('mgr-qphoto-' + id); if (el) { el.classList.toggle('hidden'); if (!el.classList.contains('hidden')) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+      else if (v === 'del') deleteProduct(id);
+    }
+    function mgrBulkPromo(sel) {
+      const v = sel.value; sel.value = '';
+      if (v === 'on') openBulkPromoModal(); else if (v === 'off') bulkDisableManagerPromo();
+    }
+    function mgrBulkWhere(sel) {
+      const v = sel.value; sel.value = '';
+      if (v === 'both' || v === 'pdv') bulkSetManagerChannelMode(v); else if (v === 'paused') bulkToggleManagerActive(false);
+    }
+    function mgrToggleBulkField() {
+      const p = document.getElementById('mgr-bulk-field-panel'); if (!p) return;
+      p.classList.toggle('hidden');
+      if (!p.classList.contains('hidden')) { try { renderBulkFieldValue(); } catch (e) {} }
+    }
+
     function renderManagerProducts() {
       const list = document.getElementById('manager-product-list');
       const countLabel = document.getElementById('manager-product-count');
@@ -8276,8 +8308,8 @@
           ${(() => {
             const hasValidImg = !!(p.image && /^https?:\/\//i.test(p.image.trim()));
             return `
-            <div id="mgr-qphoto-${p.id}" class="${hasValidImg ? 'hidden ' : ''}bg-[#E8F8FA] border border-[#B5E8EF] rounded-xl p-2 space-y-1.5">
-              <p class="text-[10px] font-extrabold text-[#176E7B]">⚡ Foto rápida (sem abrir Editar):</p>
+            <div id="mgr-qphoto-${p.id}" class="hidden mgr-qphoto bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5">
+              <p class="text-[10px] font-extrabold text-slate-600">📷 Foto rápida (sem abrir Editar):</p>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <label class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm cursor-pointer"><span>📸</span><span>Galeria</span><input type="file" accept="image/*" class="hidden" onchange="quickUploadProductPhoto(event, ${p.id})"></label>
                 <button type="button" onclick="searchGoogleForProduct(${p.id}, false)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm"><span>🔎</span><span>Nome</span></button>
@@ -8286,19 +8318,20 @@
               </div>
             </div>`;
           })()}
-          <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
+          <div class="mgr-actrow flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
             ${(() => { const cur = !isActive ? 'paused' : (p.showInCatalog === false ? 'pdv' : 'both');
-              const pz = cur === 'paused';
-              const seg = (m, t, tip, on, lit) => `<button type="button" onclick="setProductChannelMode(${p.id}, '${m}')" title="${tip}" style="${lit ? on : (pz ? 'background:#f1f5f9;color:#94a3b8' : 'background:#fff;color:#475569')}" class="flex-1 min-w-0 px-2 py-2 font-extrabold whitespace-nowrap ${lit ? '' : 'hover:bg-slate-50'}">${t}</button>`;
-              return `<div class="w-full flex rounded-xl border border-slate-300 overflow-hidden text-xs divide-x divide-slate-300" style="flex-basis:100%" role="group" title="Onde o produto aparece">`
-                + seg('both', '🛍️ Vitrine + PDV', 'Aparece na vitrine e no caixa', 'background:#059669;color:#fff', cur === 'both')
-                + seg('pdv', '🖥️ Só PDV', 'Só no caixa (some da vitrine)', 'background:#f59e0b;color:#422006', cur === 'pdv')
-                + (pz ? seg('active', '⏸️ Pausado · ▶️ Ativar', 'Está pausado. Clique para ativar de novo (volta para onde estava)', 'background:#2563eb;color:#fff', true)
-                      : seg('paused', '⏸️ Pausar', 'Pausar (some da vitrine até ativar de novo)', '', false))
-                + `</div>`; })()}
+              const opt = (v, t, sel) => `<option value="${v}"${sel ? ' selected' : ''}>${t}</option>`;
+              const list = cur === 'paused'
+                ? opt('paused', '⏸️ Pausado', true) + opt('active', '▶️ Ativar (volta para onde estava)') + opt('both', '🛍️ Vitrine + PDV') + opt('pdv', '🖥️ Só PDV (some da vitrine)')
+                : opt('both', '🛍️ Vitrine + PDV', cur === 'both') + opt('pdv', cur === 'pdv' ? '🖥️ Só PDV' : '🖥️ Só PDV (some da vitrine)', cur === 'pdv') + opt('paused', '⏸️ Pausar (tira da vitrine e do caixa)');
+              return `<select class="mgr-where mgr-where-${cur}" aria-label="Onde o produto aparece" title="Onde o produto aparece" onchange="mgrPickWhere(this, ${p.id})">${list}</select>`; })()}
             <button onclick="toggleProductPromo(${p.id})" class="btn-pill-white px-2.5 py-1.5 text-xs shrink-0 ${isPromoOrSched ? 'border-red-400 bg-red-50' : ''}" title="Ligar/Desligar Promoção">🔥</button>
-            <button onclick="openEditProduct(${p.id})" class="btn-pill-white px-2.5 py-1.5 text-[11px] shrink-0" title="Editar Completo">✏️ Editar</button>
-            <button onclick="deleteProduct(${p.id})" class="btn-pill-white btn-pill-danger px-2.5 py-1.5 text-xs shrink-0 py-1.5 px-1 rounded-xl text-xs font-bold transition" title="Excluir">🗑️</button>
+            <button onclick="openEditProduct(${p.id})" class="btn-pill-white px-2.5 py-1.5 text-[11px] shrink-0" title="Editar Completo" aria-label="Editar">✏️<span class="hidden sm:inline">&nbsp;Editar</span></button>
+            <select class="mgr-more" aria-label="Mais ações" title="Mais ações" onchange="mgrRowMore(this, ${p.id})">
+              <option value="">⋯</option>
+              ${(p.image && /^https?:\/\//i.test(p.image.trim())) ? '' : '<option value="photo">📷 Adicionar foto…</option>'}
+              <option value="del">🗑️ Excluir produto</option>
+            </select>
           </div>
         </div>
       `; }).join('') + (__mFalta > 0 ? `<div class="flex justify-center py-3"><button type="button" onclick="window.__mgrLimit=(window.__mgrLimit||150)+300;renderManagerProducts()" class="btn-pill-white px-5 py-2.5 text-xs font-black">Mostrar mais ${Math.min(300, __mFalta)} (faltam ${__mFalta}) · ou use a busca</button></div>` : '');
@@ -15556,6 +15589,13 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
   function updateVisibility() {
     var el = $('mgr-sec-5'); if (!el) return;
     el.classList.toggle('hidden', !visivel());
+    /* atalho 5 no topo do Gestor (aparece junto com a gaveta 5) */
+    var pill = document.getElementById('repo5-pill');
+    if (!pill) {
+      var b4 = document.querySelector('button[onclick="focusManagerSection(4)"]');
+      if (b4) { b4.insertAdjacentHTML('afterend', '<button type="button" id="repo5-pill" onclick="focusManagerSection(5)" class="btn-pill-white px-3 py-1.5 text-[11px] hidden">🛒 5. Reposição</button>'); pill = document.getElementById('repo5-pill'); }
+    }
+    if (pill) pill.classList.toggle('hidden', !visivel());
   }
 
   // ---------- carregar dados ----------
