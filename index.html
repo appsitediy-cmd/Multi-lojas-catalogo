@@ -196,6 +196,15 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
 #manager-view select:focus,#manager-view input:focus,#manager-view .mgr-pick>button:hover{border-color:#475569!important}
 #manager-view [onclick^="focusManagerSection"]{border:1.5px solid #94a3b8!important}
 </style>
+<style id="gestor-bordas-v2">
+#s1-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 10px}
+#s1-dirty-top{display:none;font-size:11px;font-weight:900;color:#b45309;background:#fef3c7;border-radius:999px;padding:3px 10px}
+#s1-dirty-top.on{display:inline-block}
+#manager-view [id^="mgr-sec-arrow-"]{border:1.5px solid currentColor}
+#manager-view .sup-btn:not(.pri),#manager-view .pc-taxbtn,#manager-view .dup-btn,#manager-view #rp-root .rp-tab:not(.active),#manager-view #rp-root .rp-btn-ghost,#manager-view #au-root .au-card,#manager-view #au-root .au-tab:not(.on),#manager-view #rp-root button[data-d]:not(.on),#manager-view #rp-root button[data-m]:not(.on),html body #manager-view #mgr-sec-body-3 button.bg-slate-800{border:1.5px solid #94a3b8!important}
+#manager-view .cv2-link,#manager-view #rp-root .rp-btn-auto{border:1.5px solid #d97706!important}
+#manager-view .btn-pill-white.border-red-400{border-color:#f43f5e!important}
+</style>
 </head>
 <body id="app-body" style="background-color: var(--brand-page-bg);" class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
   <!-- BARRA FIXA UNIFICADA DO GESTOR (INVISÍVEL PARA CLIENTES — SÓ APARECE SE LOGADO COMO GESTOR) -->
@@ -403,6 +412,9 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         <div>
           <h2 class="text-lg font-black text-slate-800 flex flex-wrap items-center gap-1.5"><span>Painel Gestor</span><span id="manager-store-slug-badge" class="hidden"></span><span id="manager-plan-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-extrabold">🛍️ Plano Essencial</span><span class="text-[10px] font-extrabold text-slate-400">v71</span></h2>
           <p id="manager-user-email" class="text-xs text-slate-500">Gerencie sua loja na nuvem em tempo real</p>
+          <div><button type="button" onclick="openSaasSupportWhatsApp()" class="btn-pill-white px-3.5 py-2 text-xs mt-2" title="Falar com o Suporte no WhatsApp">
+            <span class="text-emerald-600 inline-flex items-center"><svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.003C8.32 2.003 2.04 8.283 2.04 16c0 2.47.65 4.88 1.88 7.01L2 30l7.19-1.88A13.94 13.94 0 0 0 16.04 30C23.76 30 30 23.72 30 16S23.76 2.003 16.04 2.003zm0 25.63c-2.17 0-4.3-.58-6.16-1.69l-.44-.26-4.27 1.12 1.14-4.16-.29-.46a11.58 11.58 0 0 1-1.78-6.18c0-6.4 5.21-11.61 11.62-11.61 6.4 0 11.61 5.21 11.61 11.61 0 6.41-5.21 11.63-11.43 11.63zm6.37-8.71c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9 1.13-1.1 1.36-.2.23-.41.26-.76.09-.35-.17-1.47-.54-2.8-1.73-1.04-.93-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.41.52-.61.17-.2.23-.35.35-.58.12-.23.06-.44-.03-.61-.09-.17-.78-1.88-1.07-2.58-.28-.68-.57-.58-.78-.59h-.67c-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.9 0 1.71 1.25 3.36 1.42 3.59.17.23 2.46 3.76 5.96 5.27.83.36 1.48.57 1.99.73.84.27 1.6.23 2.2.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41z"/></svg></span> Suporte
+          </button></div>
         </div>
         <div class="flex items-center gap-2 flex-wrap justify-end">
           <button id="btn-open-superadmin-modal" onclick="openSuperAdminModal()" class="hidden bg-slate-900 hover:bg-slate-800 text-[#FCD40F] font-black px-3 py-2 rounded-xl text-xs flex items-center gap-1 shadow-sm transition" title="Controle de Módulos SaaS por Loja">
@@ -419,9 +431,6 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           </button>
           <button id="btn-open-analytics-modal" onclick="handleAnalyticsModuleClick()" class="btn-pill-white px-3.5 py-2 text-xs">
             📊 Acessos
-          </button>
-          <button type="button" onclick="openSaasSupportWhatsApp()" class="btn-pill-white px-3.5 py-2 text-xs" title="Falar com o Suporte no WhatsApp">
-            <span class="text-emerald-600 inline-flex items-center"><svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.003C8.32 2.003 2.04 8.283 2.04 16c0 2.47.65 4.88 1.88 7.01L2 30l7.19-1.88A13.94 13.94 0 0 0 16.04 30C23.76 30 30 23.72 30 16S23.76 2.003 16.04 2.003zm0 25.63c-2.17 0-4.3-.58-6.16-1.69l-.44-.26-4.27 1.12 1.14-4.16-.29-.46a11.58 11.58 0 0 1-1.78-6.18c0-6.4 5.21-11.61 11.62-11.61 6.4 0 11.61 5.21 11.61 11.61 0 6.41-5.21 11.63-11.43 11.63zm6.37-8.71c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9 1.13-1.1 1.36-.2.23-.41.26-.76.09-.35-.17-1.47-.54-2.8-1.73-1.04-.93-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.41.52-.61.17-.2.23-.35.35-.58.12-.23.06-.44-.03-.61-.09-.17-.78-1.88-1.07-2.58-.28-.68-.57-.58-.78-.59h-.67c-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.9 0 1.71 1.25 3.36 1.42 3.59.17.23 2.46 3.76 5.96 5.27.83.36 1.48.57 1.99.73.84.27 1.6.23 2.2.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41z"/></svg></span> Suporte
           </button>
           <button id="btn-open-tarefas" type="button" onclick="window.tarOpen&&tarOpen()" class="btn-pill-white px-3.5 py-2 text-xs" style="display:none" title="Tarefas da equipe">
             📋 Tarefas
@@ -451,10 +460,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           <button type="button" onclick="focusManagerSection(3)" class="btn-pill-white px-3 py-1.5 text-[11px]">➕ 3. Novo Produto</button>
           <button type="button" onclick="focusManagerSection(4)" class="btn-pill-white px-3 py-1.5 text-[11px]">📦 4. Produtos</button>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="setAllManagerSections(false)" class="btn-pill-white px-3 py-1 text-[11px]">🔼 Recolher tudo</button>
-          <button type="button" onclick="setAllManagerSections(true)" class="btn-pill-white px-3 py-1 text-[11px]">🔽 Abrir tudo</button>
-        </div>
+
       </div>
 
       <!-- SEÇÃO 1: CONFIGURAÇÕES DA LOJA -->
@@ -3671,7 +3677,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       }
       updateSaasPresetDots();
       syncVisualItemHex();
-      const savedSober = localStorage.getItem('gestor_sober_theme') || 'clean';
+      const savedSober = 'slate';
       const gSel = document.getElementById('gestor-sober-theme-select');
       if (gSel) gSel.value = savedSober;
       applyGestorSoberTheme(savedSober, true);
@@ -3817,7 +3823,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     function applyGestorSoberTheme(mode, silent) {
       const mv = document.getElementById('manager-view');
       const bgMap = { clean: '#F8FAFC', warm: '#F5F5F4', slate: '#E2E8F0' };
-      const chosen = bgMap[mode] ? mode : 'clean';
+      const chosen = bgMap[mode] ? mode : 'slate';
       try { localStorage.setItem('gestor_sober_theme', chosen); } catch (e) {}
       if (mv) mv.style.backgroundColor = bgMap[chosen];
       if (!silent) showToast('⚙️ Tema sóbrio do Painel Gestor atualizado!');
@@ -13499,7 +13505,7 @@ body.gv2 #manager-view button[onclick="openBulkModal()"]:hover{background:#F1F5F
   const T={add:["Cadastrar Produto na Nuvem","Salvar produto"],bulk:["📥 Colar Lista em Massa (Vários Produtos)","📥 Cadastrar vários"]};
   function textos(on){ const a=document.querySelector('#manager-view button[onclick="addProduct()"]'), b=document.querySelector('#manager-view button[onclick="openBulkModal()"]');
     if(a)a.textContent=on?T.add[1]:T.add[0]; document.querySelectorAll('#manager-view button[onclick="openBulkModal()"]').forEach(function(x){ x.innerHTML=on?'<span>📥</span> Cadastrar vários':'<span>📥</span> Colar Lista em Massa (Vários Produtos)'; }); }
-  function temaSobrio(on){ const sel=document.getElementById('gestor-sober-theme-select'); const box=sel&&sel.closest('.bg-slate-50'); if(box)box.style.display=on?'none':''; if(on){ const mv=document.getElementById('manager-view'); if(mv)mv.style.backgroundColor='#F8FAFC'; } }
+  function temaSobrio(on){ const sel=document.getElementById('gestor-sober-theme-select'); const box=sel&&sel.closest('.bg-slate-50'); if(box)box.style.display=on?'none':''; if(on){ const mv=document.getElementById('manager-view'); if(mv)mv.style.backgroundColor='#E2E8F0'; } }
   window.__setGestorVisual=function(on){ document.body.classList.toggle('gv2',!!on); textos(!!on); temaSobrio(!!on);
   };
   function ligar(){ window.__setGestorVisual(true); }
@@ -15027,7 +15033,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     const rr = el('<div style="text-align:right"></div>'); rr.appendChild(reset); adv.lastElementChild.appendChild(rr);
     b3.appendChild(adv);
     /* tema do painel: vai para o topo do gestor */
-    const topo = document.querySelector('button[onclick="setAllManagerSections(false)"]');
+    const topo = null; /* seletor Painel: removido a pedido; fundo fixo Cinza Executivo */
     if (topo) {
       const sel = $('gestor-sober-theme-select');
       const w = el('<label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600" title="Cor de fundo do painel do gestor (não muda a vitrine)">🖌️ Painel:</label>');
@@ -15056,6 +15062,11 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     const salvar = rodape.querySelector('button[onclick="saveStoreConfig()"]');
     if (salvar) { salvar.textContent = '💾 Salvar minha loja'; salvar.insertAdjacentHTML('beforebegin', '<span id="s1-dirty">● Você mudou algo e ainda não salvou</span>'); }
     body.appendChild(rodape);
+    if (!document.getElementById('s1-topo')) {
+      const topo = document.createElement('div'); topo.id = 's1-topo';
+      topo.innerHTML = '<span class="s1-dirty-x" id="s1-dirty-top">● Você mudou algo e ainda não salvou</span><button type="button" onclick="saveStoreConfig()" class="btn-salvar px-5 py-2 text-xs rounded-full">💾 Salvar minha loja</button>';
+      body.insertBefore(topo, body.firstChild);
+    }
     marcar();
   }
   /* ---- WhatsApp: avisa enquanto estiver vazio ou errado ---- */
@@ -15081,7 +15092,7 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
   }
   function marcar(){ base = sig(); att(); try { waCheck(); } catch (_) {} }
   function mudou(){ return base !== null && sig() !== base; }
-  function att(){ const d = $('s1-dirty'); if (d) d.classList.toggle('on', mudou()); }
+  function att(){ const m = mudou(); ['s1-dirty','s1-dirty-top'].forEach(id => { const d = $(id); if (d) d.classList.toggle('on', m); }); }
   document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#mgr-sec-body-1')) setTimeout(att, 0); });
   document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#mgr-sec-body-1')) setTimeout(att, 0); });
   const oVars = window.applyExtendedThemeVars;
