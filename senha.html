@@ -39,10 +39,10 @@ input:focus{outline:none;border-color:#0f172a}
     <form id="form" class="hide" style="display:grid;gap:12px" autocomplete="on">
       <input type="email" id="usuario" autocomplete="username" class="hide" readonly>
       <label>Nova senha
-        <span class="cx"><input id="s1" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s1">👁️ Ver</button></span>
+        <span class="cx"><input id="s1" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s1">Ver</button></span>
       </label>
       <label>Repita a senha
-        <span class="cx"><input id="s2" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s2">👁️ Ver</button></span>
+        <span class="cx"><input id="s2" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="ver" data-alvo="s2">Ver</button></span>
       </label>
       <div id="dica" class="dica">Use pelo menos 6 letras ou números. Anote num lugar seguro.</div>
       <button id="salvar" class="bt" type="submit" disabled>✅ Salvar minha senha</button>
@@ -95,7 +95,7 @@ input:focus{outline:none;border-color:#0f172a}
     $('salvar').disabled = !ok;
   }
   $('s1').addEventListener('input', conferir); $('s2').addEventListener('input', conferir);
-  document.querySelectorAll('.ver').forEach(bt => bt.addEventListener('click', () => { const i = $(bt.dataset.alvo); const v = i.type === 'password'; i.type = v ? 'text' : 'password'; bt.textContent = v ? '🙈 Esconder' : '👁️ Ver'; }));
+  document.querySelectorAll('.ver').forEach(bt => bt.addEventListener('click', () => { const i = $(bt.dataset.alvo); const v = i.type === 'password'; i.type = v ? 'text' : 'password'; bt.textContent = v ? '⊘ Esconder' : 'Ver'; }));
   let ocupado = false;
   $('form').addEventListener('submit', async e => {
     e.preventDefault(); if (ocupado || $('salvar').disabled) return;

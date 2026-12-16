@@ -188,6 +188,14 @@ body .mgr-del-bulk{background:#fff!important;color:#b91c1c!important;border:1px 
 body .mgr-del-bulk:hover{background:#fef2f2!important}
 body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important;border-left-width:6px!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(15,23,42,.05)}
 </style>
+<style id="gestor-bordas-v1">
+#manager-view .btn-pill-white{border:1.5px solid #94a3b8!important;box-shadow:none!important}
+#manager-view .btn-pill-white:hover{border-color:#475569!important;box-shadow:none!important;transform:none!important}
+#manager-view .btn-pill-danger{border-color:#dc2626!important}
+#manager-view select:not([multiple]),#manager-view input[type=text],#manager-view input[type=search],#manager-view input[type=number],#manager-view input[type=tel],#manager-view input[type=email],#manager-view input[type=date],#manager-view input:not([type]),#manager-view .mgr-pick>button{border:1.5px solid #94a3b8!important}
+#manager-view select:focus,#manager-view input:focus,#manager-view .mgr-pick>button:hover{border-color:#475569!important}
+#manager-view [onclick^="focusManagerSection"]{border:1.5px solid #94a3b8!important}
+</style>
 </head>
 <body id="app-body" style="background-color: var(--brand-page-bg);" class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
   <!-- BARRA FIXA UNIFICADA DO GESTOR (INVISÍVEL PARA CLIENTES — SÓ APARECE SE LOGADO COMO GESTOR) -->
@@ -400,9 +408,6 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           <button id="btn-open-superadmin-modal" onclick="openSuperAdminModal()" class="hidden bg-slate-900 hover:bg-slate-800 text-[#FCD40F] font-black px-3 py-2 rounded-xl text-xs flex items-center gap-1 shadow-sm transition" title="Controle de Módulos SaaS por Loja">
             👑 Módulos
           </button>
-          <button id="btn-open-pdv-module" onclick="openPdvModule()" class="hidden btn-pill-white px-3.5 py-2 text-xs" title="Abrir Frente de Caixa (PDV)">
-            🖥️ PDV
-          </button>
           <button id="btn-open-repo-module" onclick="openPdvSubmodule('repo')" class="hidden btn-pill-white px-3.5 py-2 text-xs" title="Reposição Inteligente e Transferências (só Gestor)">
             📦 Reposição
           </button>
@@ -423,10 +428,6 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           </button>
           <button onclick="openCustomersModal()" class="btn-pill-white px-3.5 py-2 text-xs">
             👥 Clientes (<span id="manager-customers-count">0</span>)
-          </button>
-          <button onclick="logoutManager()" class="btn-pill-white btn-pill-danger px-3.5 py-2 text-xs">🚪 Sair da Conta</button>
-          <button onclick="switchToClient()" class="btn-pill-white px-3.5 py-2 text-xs">
-            ⬅️ Vitrine
           </button>
         </div>
       </div>
@@ -648,7 +649,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
 
             <!-- MINI PRÉVIA AO VIVO COMPLETA DA VITRINE -->
             <div class="space-y-1.5">
-              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">👁️ Prévia ao vivo da Vitrine (sem sair do Gestor)</span>
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Prévia ao vivo da Vitrine (sem sair do Gestor)</span>
               <div id="mgr-live-mini-page" class="rounded-2xl border-2 border-slate-300 overflow-hidden shadow-inner" style="background:#F4F9FA;">
                 <div id="mgr-live-mini-hdr" class="p-2.5 text-white" style="background:#24B7C5; border-bottom: 3px solid #FCD40F;">
                   <div class="flex items-center justify-between gap-2">
@@ -1107,7 +1108,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                 
                 <option value="frac">🔗 Fracionamento / Granel (Pai ↔ Filho)</option>
                 <option value="fiscal">🧾 Dados Fiscais (CFOP, CSOSN) &amp; Validade</option>
-                <option value="vis">👁️ Visibilidade (App Cliente / Só PDV / Serviço)</option>
+                <option value="vis">Visibilidade (App Cliente / Só PDV / Serviço)</option>
               </select>
             </div>
             <div id="new-adv-pills" class="flex flex-wrap gap-1"></div>
@@ -1341,7 +1342,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                 <option value="off">✕ Tirar da promoção</option>
               </select>
               <select class="mgr-bulksel" aria-label="Onde os marcados aparecem" onchange="mgrBulkWhere(this)">
-                <option value="">👁️ Onde aparece</option>
+                <option value="">Onde aparece</option>
                 <option value="both">🛍️ Vitrine + PDV (cliente vê e o caixa vende)</option>
                 <option value="pdv">🖥️ Só PDV (some da vitrine, continua no caixa)</option>
                 <option value="paused">⏸️ Pausar (tira da vitrine e do caixa)</option>
@@ -1704,7 +1705,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                 
                 <option value="frac">🔗 Fracionamento / Granel (Pai ↔ Filho)</option>
                 <option value="fiscal">🧾 Dados Fiscais (CFOP, CSOSN) &amp; Validade</option>
-                <option value="vis">👁️ Visibilidade (App Cliente / Só PDV / Serviço)</option>
+                <option value="vis">Visibilidade (App Cliente / Só PDV / Serviço)</option>
               </select>
             </div>
             <div id="edit-adv-pills" class="flex flex-wrap gap-1"></div>
@@ -2328,7 +2329,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           </label>
         </div>
         <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">👀 Prévia dos primeiros itens</p>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Prévia dos primeiros itens</p>
           <div id="bulk-promo-preview-list" class="space-y-1 text-[11px] text-slate-700"></div>
         </div>
         <div class="flex gap-2 pt-1">
@@ -3882,7 +3883,8 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         pageBg: visualPaletteState.pageBg,
         hiddenBrands: getHiddenClientBrands(),
         instagram: gInstaUser(document.getElementById('config-instagram')?.value || ''),
-        instagramShow: document.getElementById('config-instagram-show') ? document.getElementById('config-instagram-show').checked : true
+        instagramShow: document.getElementById('config-instagram-show') ? document.getElementById('config-instagram-show').checked : true,
+        hideSoldOut: !!(storeConfig.headerStyles && storeConfig.headerStyles.hideSoldOut === true)
       };
     }
 
@@ -4130,7 +4132,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                 logo_zoom: storeConfig.logoZoom || 100,
                 primary_color: storeConfig.primaryColor,
                 accent_color: storeConfig.accentColor,
-                header_styles: (() => { const c = Object.assign({}, storeConfig.headerStyles || {}); delete c.hiddenBrands; return c; })()
+                header_styles: (() => { const c = Object.assign({}, storeConfig.headerStyles || {}); delete c.hiddenBrands; delete c.hideSoldOut; return c; })()
               })
               .eq('owner_id', currentStoreOwnerId)
               .neq('id', currentStoreId)
@@ -4267,6 +4269,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
 
       document.getElementById('manager-user-email').textContent = `Logado como: ${currentUser.email}`;
       if (document.getElementById('config-auto-pause-zero')) document.getElementById('config-auto-pause-zero').checked = !!storeConfig.autoPauseZeroStock;
+      if (document.getElementById('config-hide-soldout')) document.getElementById('config-hide-soldout').checked = !!(storeConfig.headerStyles && storeConfig.headerStyles.hideSoldOut === true);
       updateModuleButtonsVisibility();
       await loadCustomerOrdersFromCloud();
       renderStoreConfig();
@@ -4320,6 +4323,9 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       } catch (e) {}
       return p.soldOut === true;
     }
+    /* esgotados-fim-v1: gestor pode esconder os esgotados da vitrine (volta sozinho quando o estoque volta) */
+    function vitEscondeEsgotados() { try { return !!(storeConfig && storeConfig.headerStyles && storeConfig.headerStyles.hideSoldOut === true); } catch (e) { return false; } }
+    function vitMostra(p) { return p.active !== false && p.showInCatalog !== false && !(vitEscondeEsgotados() && vitEsgotado(p)); }
     function avisarEsgotadoWhatsApp(id) {
       const p = products.find(x => String(x.id) === String(id)); if (!p) return;
       const num = normalizeWhatsAppBR(storeConfig.whatsapp || "5511999999999");
@@ -4401,7 +4407,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     function renderCategoryPills() {
       const container = document.getElementById('category-pills');
       if (!container) return;
-      const visibleProds = (products || []).filter(p => p.active !== false && p.showInCatalog !== false);
+      const visibleProds = (products || []).filter(p => vitMostra(p));
       const hiddenCatSet = new Set((typeof getHiddenClientCategories === 'function' ? getHiddenClientCategories() : []).map(normLabelKey));
       const visibleCats = categories.filter(cat => {
         if (cat === 'Todos') return true;
@@ -4443,7 +4449,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         return;
       }
 
-      const catProds = (products || []).filter(p => p.active !== false && p.showInCatalog !== false && sameLabel(p.category, currentCategory));
+      const catProds = (products || []).filter(p => vitMostra(p) && sameLabel(p.category, currentCategory));
       const declaredSubs = Array.isArray(subcategories[currentCategory]) ? subcategories[currentCategory] : [];
       const hiddenSubSet = new Set((typeof getHiddenClientSubcategories === 'function' ? getHiddenClientSubcategories() : []).map(normLabelKey));
       const isSubHidden = (s) => hiddenSubSet.has(normLabelKey(currentCategory + '|||' + s));
@@ -4805,7 +4811,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       if (!brandSelect) return;
       const hiddenSet = new Set(getHiddenClientBrands());
       const matching = products.filter(p => {
-        if (p.active === false || p.showInCatalog === false) return false;
+        if (!vitMostra(p)) return false;
         const matchCat = currentCategory === "Todos" || sameLabel(p.category, currentCategory) || (currentSubcategory === "Todos" && sameLabel(p.subcategory, currentCategory));
         const matchSub = currentSubcategory === "Todos" || sameLabel(p.subcategory, currentSubcategory);
         const matchPromo = (!onlyPromo || isProductPromoActive(p)) && (!onlyFlashSaleFilter || !!getFlashItemForProduct(p));
@@ -5097,7 +5103,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
 
       let usedGlobalFallback = false;
       let filtered = products.filter(p => {
-        if (p.active === false || p.showInCatalog === false) return false;
+        if (!vitMostra(p)) return false;
         const matchQuery = smartMatchProduct(p, query);
         const matchCat = currentCategory === "Todos"
           || sameLabel(p.category, currentCategory)
@@ -5109,7 +5115,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       });
 
       if (query && filtered.length === 0 && (currentCategory !== "Todos" || currentSubcategory !== "Todos" || currentBrand !== "Todos" || onlyPromo)) {
-        filtered = products.filter(p => p.active !== false && p.showInCatalog !== false && smartMatchProduct(p, query));
+        filtered = products.filter(p => vitMostra(p) && smartMatchProduct(p, query));
         if (filtered.length > 0) usedGlobalFallback = true;
       }
 
@@ -5168,6 +5174,13 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         }
       });
 
+      /* esgotados-fim-v1: cartoes esgotados vao para o fim, mantendo a ordem de antes dentro de cada grupo */
+      if (displayCards.length > 1) {
+        const __disp = [], __esg = [];
+        displayCards.forEach(c => (c.items.every(x => vitEsgotado(x)) ? __esg : __disp).push(c));
+        if (__esg.length && __disp.length) { displayCards.length = 0; displayCards.push(...__disp, ...__esg); }
+      }
+
       countBadge.textContent = `${displayCards.length} ${displayCards.length === 1 ? 'item' : 'itens'}`;
       const emptyWaBtn = document.getElementById('empty-whatsapp-btn');
       if (emptyWaBtn) emptyWaBtn.classList.toggle('hidden', !query);
@@ -5205,6 +5218,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
             const pickupSibling = card.items.find(x => hasValidPickupPrice(x));
             if (pickupSibling) p = pickupSibling;
             else if (promoSibling) p = promoSibling;
+            if (vitEsgotado(p)) { const alt = card.items.find(x => !vitEsgotado(x)); if (alt) p = alt; }
           }
         }
         const qty = cart[p.id] || 0;
@@ -6194,7 +6208,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       renderBrandPills();
       const ok = await saveStoreMetaToCloud();
       if (ok) {
-        showToast(showToClient ? `👁️ Marca "${brandName}" visível na vitrine!` : `🙈 Marca "${brandName}" oculta para clientes (só Gestor).`);
+        showToast(showToClient ? `✓ Marca "${brandName}" visível na vitrine!` : `⊘ Marca "${brandName}" oculta para clientes (só Gestor).`);
       }
     }
 
@@ -13216,8 +13230,8 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     return `<section class="bk-panel"><div class="bk-ajh"><div class="bk-label" style="margin:0">🔧 Ajustar colunas</div><span class="bk-ajb"><button type="button" class="bk-btn sm" data-bk="undoMap" ${(B.hist||[]).length?"":"disabled"}>↩ Desfazer</button><button type="button" class="bk-btn sm pri" data-bk="adv">✓ Confirmar colunas</button></span></div>
       <p class="bk-hint">Esta é a sua planilha. <strong>Em cima de cada coluna, escolha o que ela é.</strong> Cada coluna tem um número e uma cor. <strong>O mesmo número e a mesma cor aparecem no produto lá embaixo.</strong> Colunas que você não precisa ficam em "Ignorar".</p>
       <label class="bk-inc" style="color:var(--bk-fg)"><input type="checkbox" id="bk-hdr" ${B.det.header?"checked":""}> A primeira linha tem os nomes das colunas (não é um produto)</label>
-      ${vazias?`<p class="bk-hint">🙈 ${vazias} coluna${vazias>1?"s":""} vazia${vazias>1?"s":""} escondida${vazias>1?"s":""}.</p>`:""}<div class="bk-tbw"><table class="bk-tb"><thead><tr>${th.join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="bk-live"><div class="bk-live-t">👀 Assim o produto está ficando <small>(muda na hora que você escolhe)</small></div>${pvCard(data,pos)}</div>
+      ${vazias?`<p class="bk-hint"><span class="sg-off">⊘</span> ${vazias} coluna${vazias>1?"s":""} vazia${vazias>1?"s":""} escondida${vazias>1?"s":""}.</p>`:""}<div class="bk-tbw"><table class="bk-tb"><thead><tr>${th.join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="bk-live"><div class="bk-live-t">Assim o produto está ficando <small>(muda na hora que você escolhe)</small></div>${pvCard(data,pos)}</div>
       <div class="bk-got">${B.map.indexOf("name")<0?`<div class="no">⚠️ Falta dizer qual coluna é o <b>Nome do produto</b>.</div>`:(need.filter(k=>k!=="name").length?`<div>Não veio na planilha: ${need.filter(k=>k!=="name").map(k=>esc(roleName(k))).join(", ")}. Tudo bem: dá para completar na próxima tela.</div>`:"")}</div>
       </section>`; }
   function vEnviar(){
@@ -14486,7 +14500,6 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
       const z = document.createElement('div'); z.className = 'mgr-zoom'; z.title = 'Tamanho da letra do gestor (fica salvo neste aparelho)';
       z.innerHTML = `<button type="button" data-z="-1" aria-label="Diminuir">A−</button><span id="mgr-zoom-pct">100%</span><button type="button" data-z="1" aria-label="Aumentar">A+</button>`;
       z.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) setZoom(+b.dataset.z); });
-      hdrBtns.prepend(z);
     }
 
     // marca / fornecedor com várias escolhas + ordenar
@@ -14529,7 +14542,7 @@ body.gv2 #edit-product-modal select.bg-slate-900{background:#fff!important;color
 
   // ---------- zoom ----------
   const ZOOMS = [0.9, 1, 1.15, 1.3, 1.5];
-  function curZoom() { const z = parseFloat(LS('mgrZoom')); return ZOOMS.includes(z) ? z : 1; }
+  function curZoom() { if (LS('mgrZoom') && LS('mgrZoom') !== '1') LS('mgrZoom', '1'); return 1; }
   function applyZoom() { const z = curZoom(); document.documentElement.style.setProperty('--mgr-zoom', z); document.documentElement.style.setProperty('--mgr-zoom-modal', Math.min(z, 1.15)); const t = document.getElementById('mgr-zoom-pct'); if (t) t.textContent = Math.round(z * 100) + '%'; }
   function setZoom(d) { const i = ZOOMS.indexOf(curZoom()); const n = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + d))]; LS('mgrZoom', String(n)); applyZoom(); }
 
@@ -14949,6 +14962,9 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
 #s1-ask h4{margin:0 0 6px;font-size:16px;font-weight:900;color:#0f172a}#s1-ask p{margin:0 0 14px;font-size:13px;color:#475569}
 #s1-ask button{display:block;width:100%;margin-top:8px;border-radius:12px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#334155}
 #s1-ask button.s{background:#1e293b;border-color:#1e293b;color:#fff}#s1-ask button.d{color:#be123c;border-color:#fda4af}
+.s1-pause.neutro{background:#f8fafc;border-color:#e2e8f0}
+.sg-on{color:#15803d;font-weight:800}
+.sg-off{color:#b91c1c;font-weight:800}
 .s1-pause{display:flex;align-items:flex-start;gap:8px;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:14px;padding:9px 11px;margin-bottom:10px}
 </style>
 <script id="s1v2-js">
@@ -15022,10 +15038,13 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     const s4 = $('mgr-sec-body-4');
     if (s4) {
       const cb = $('config-auto-pause-zero');
-      const box = el('<div class="s1-pause"></div>');
-      const lbl = cb.closest('label'); lbl.querySelector('span').innerHTML = '📦 <b>Tirar da vitrine automaticamente quando o estoque zerar</b> e voltar quando der entrada <span style="font-weight:500;color:#047857">(vale para todos os produtos da loja · salva na hora)</span>';
-      box.appendChild(lbl); s4.insertBefore(box, s4.firstChild);
-      cb.addEventListener('change', gPauseSave);
+      const box = el('<div class="s1-pause neutro"></div>');
+      const velho = cb.closest('label'); velho.style.display = 'none'; box.appendChild(velho); /* opcao antiga: fica guardada, escondida */
+      const novo = el('<label class="flex items-start gap-2 cursor-pointer select-none"><input type="checkbox" id="config-hide-soldout" class="mt-0.5 w-4 h-4 accent-slate-700 rounded shrink-0"><span class="text-[11px] font-bold text-slate-800 leading-snug">Esconder produtos esgotados da vitrine <span class="font-normal text-slate-600">(voltam sozinhos quando o estoque voltar · vale para esta loja · salva na hora)</span><span id="hide-soldout-status" class="block mt-1 text-[11px]"></span></span></label>');
+      box.appendChild(novo); s4.insertBefore(box, s4.firstChild);
+      const hc = $('config-hide-soldout'); hc.checked = !!(storeConfig.headerStyles && storeConfig.headerStyles.hideSoldOut === true);
+      hc.addEventListener('change', gHideSoldSave);
+      gHideSoldStatus();
     }
     pausa.remove();
     /* monta na ordem */
@@ -15104,6 +15123,22 @@ let tries=0;const iv=setInterval(()=>{tries++;if(typeof currentStoreOwnerId!=='u
     ocupado = true;
     try { return await oSave.apply(this, arguments); } finally { ocupado = false; }
   };
+  /* ---- esconder esgotados da vitrine: salva na hora ---- */
+  function gHideSoldStatus(){
+    const cb = $('config-hide-soldout'), st = $('hide-soldout-status'); if (!cb || !st) return;
+    st.innerHTML = cb.checked ? '<span class="sg-off">⊘</span> <span class="text-slate-700">Esgotados escondidos da vitrine</span>' : '<span class="sg-on">✓</span> <span class="text-slate-700">Esgotados aparecem no fim da vitrine</span>';
+  }
+  async function gHideSoldSave(){
+    const cb = $('config-hide-soldout'); if (!cb) return;
+    if (!storeConfig.headerStyles || typeof storeConfig.headerStyles !== 'object') storeConfig.headerStyles = {};
+    const antes = storeConfig.headerStyles.hideSoldOut === true;
+    storeConfig.headerStyles.hideSoldOut = !!cb.checked;
+    const ok = await saveStoreMetaToCloud();
+    if (!ok) { storeConfig.headerStyles.hideSoldOut = antes; cb.checked = antes; gHideSoldStatus(); showToast('⚠️ Não deu para salvar. Tente de novo.'); return; }
+    gHideSoldStatus();
+    try { renderCategoryPills(); renderBrandPills(); filterProducts(); } catch (e) {}
+    showToast(cb.checked ? '✅ Ligado: produtos esgotados não aparecem na vitrine (voltam sozinhos com o estoque)' : '⏹️ Desligado: os esgotados aparecem no fim da vitrine, com o selo Esgotado');
+  }
   /* ---- pausar com estoque zero: salva na hora ---- */
   async function gPauseSave(){
     const cb = $('config-auto-pause-zero'); const antes = !!storeConfig.autoPauseZeroStock;
@@ -15287,7 +15322,7 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
     const carrinho = pessoas(ehCarrinho), abriu = pessoas(r => r.event_type === 'cart_open'), preencheu = pessoas(r => r.event_type === 'checkout_start'), enviou = pessoas(r => r.event_type === 'whatsapp_order');
     const buscaram = pessoas(ehBusca);
     const contaNovo = R.some(r => r.event_type === 'cart_open' || r.event_type === 'checkout_start');
-    const passos = [['👥 Entraram na vitrine', entraram.size], ['🛒 Puseram no carrinho', carrinho.size], ['👀 Abriram o carrinho', abriu.size, !contaNovo], ['✍️ Começaram a preencher', preencheu.size, !contaNovo], ['✅ Enviaram o pedido', enviou.size]].filter(x => !x[2]);
+    const passos = [['👥 Entraram na vitrine', entraram.size], ['🛒 Puseram no carrinho', carrinho.size], ['Abriram o carrinho', abriu.size, !contaNovo], ['✍️ Começaram a preencher', preencheu.size, !contaNovo], ['✅ Enviaram o pedido', enviou.size]].filter(x => !x[2]);
     const topo = Math.max(1, passos[0][1]);
     let pior = -1, piorPct = -1;
     for (let i = 2; i < passos.length; i++) { const a = passos[i - 1][1], b = passos[i][1]; if (a > 0) { const perda = (a - b) / a; if (perda > piorPct && a - b > 0) { piorPct = perda; pior = i; } } }

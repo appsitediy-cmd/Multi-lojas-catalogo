@@ -6381,7 +6381,7 @@ function rFunc(){
   st.map(s=>`<div class="card ${s.active?'':'off'}"><span class="lv">${s.level}</span><span class="nm">${esc(s.name)}${s.active?'':' <small style="color:#be123c">(desligado)</small>'}</span>
     <select class="fld" data-lv="${s.id}" aria-label="Nível de ${esc(s.name)}">${[1,2,3,4,5].map(l=>`<option value="${l}" ${l===s.level?'selected':''}>Nível ${l}</option>`).join('')}</select>
     <span data-pv="${s.id}" style="font-weight:900;letter-spacing:2px;min-width:44px">••••</span>
-    <button type="button" class="b sm" data-show="${s.id}">👁️ Ver PIN</button>
+    <button type="button" class="b sm" data-show="${s.id}">Ver PIN</button>
     <button type="button" class="b sm" data-np="${s.id}">🔢 PIN novo</button>
     <button type="button" class="b sm ${s.active?'bad':''}" data-on="${s.id}">${s.active?'⏸️ Desligar':'▶️ Religar'}</button></div>`).join('')+
   `<div class="card" style="background:#f0fdfa;border-color:#99f6e4"><b style="width:100%">➕ Novo funcionário</b>
@@ -6669,12 +6669,12 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     if(!L){el.innerHTML='<div style="padding:10px;text-align:center;color:#64748b;font-weight:800">Escolha um fornecedor ou uma marca (ou digite parte do nome).</div>';$('flFoot').innerHTML='';return;}
     if(!L.length){el.innerHTML='<div style="padding:10px;text-align:center;color:#9a3412;font-weight:800">Nenhum produto com esse filtro.</div>';$('flFoot').innerHTML='';return;}
     el.innerHTML=`<div style="max-height:52vh;overflow:auto;border:1px solid #ccfbf1;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="position:sticky;top:0;background:#f0fdfa;color:#0f766e"><th style="text-align:left;padding:6px">Produto</th><th style="padding:6px" title="Aparece depois que você digitar">No sistema 🙈</th><th style="padding:6px">Contei</th><th style="padding:6px">Diferença</th></tr></thead><tbody>
+      <thead><tr style="position:sticky;top:0;background:#f0fdfa;color:#0f766e"><th style="text-align:left;padding:6px">Produto</th><th style="padding:6px" title="Aparece depois que você digitar">No sistema ⊘</th><th style="padding:6px">Contei</th><th style="padding:6px">Diferença</th></tr></thead><tbody>
       ${L.map((it,i)=>{const p=it.p,fm=it.fm;
         const box=(a,lab,mode)=>`<label style="display:inline-flex;flex-direction:column;align-items:center;gap:1px;vertical-align:bottom"><small style="font-size:10px;font-weight:900;color:#0f766e">${esc(lab)}</small><input data-fl="${i}" data-a="${a}" inputmode="${mode}" placeholder="—" style="${cin}"></label>`;
         const cont=fm?`${box('fe',labFe(fm),'numeric')} <b style="color:#64748b;vertical-align:bottom;line-height:30px">+</b> ${box('av',labAv(fm),'decimal')}`
                       :box('u',labU(p),'decimal');
-        return `<tr style="border-top:1px solid #ccfbf1${it.extra?';background:#fefce8':''}"><td style="padding:5px 6px;font-weight:800">${it.extra?'<span title="Pôs à mão">➕ </span>':''}${esc(p.name)}${fm?`<br><small style="color:#64748b">+ ${esc(fm.kid.name)}</small>`:''}</td><td id="fls${i}" data-v="${esc(estTxt(p,'—'))}" style="padding:5px;text-align:center;color:#94a3b8;font-weight:700" title="Aparece depois que você digitar (contagem cega)">🙈</td><td style="padding:5px;white-space:nowrap;text-align:center">${cont}</td><td id="fld${i}" style="padding:5px;text-align:center;font-weight:900"></td></tr>`;}).join('')}
+        return `<tr style="border-top:1px solid #ccfbf1${it.extra?';background:#fefce8':''}"><td style="padding:5px 6px;font-weight:800">${it.extra?'<span title="Pôs à mão">➕ </span>':''}${esc(p.name)}${fm?`<br><small style="color:#64748b">+ ${esc(fm.kid.name)}</small>`:''}</td><td id="fls${i}" data-v="${esc(estTxt(p,'—'))}" style="padding:5px;text-align:center;color:#94a3b8;font-weight:700" title="Aparece depois que você digitar (contagem cega)">⊘</td><td style="padding:5px;white-space:nowrap;text-align:center">${cont}</td><td id="fld${i}" style="padding:5px;text-align:center;font-weight:900"></td></tr>`;}).join('')}
       </tbody></table></div>`;
     el._L=L;
     L.forEach((it,i)=>{const k=it.fm?'f'+it.fm.kid.id:'p'+it.p.id,v=flKeep[k];if(v)Object.keys(v).forEach(a=>{const x=el.querySelector(`input[data-fl="${i}"][data-a="${a}"]`);if(x)x.value=v[a];});});
@@ -6684,7 +6684,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   function flVal(i){const L=$('flRows')._L,it=L[i],get=a=>{const x=$('flRows').querySelector(`input[data-fl="${i}"][data-a="${a}"]`);return x?x.value.trim():'';};
     if(it.fm){const fe=get('fe'),av=get('av');if(fe===''&&av==='')return null;const F=num2(fe||'0'),A=num2(av||'0');if(!isFinite(F)||!isFinite(A)||F<0||A<0)return NaN;return +(F*it.fm.kid.factor+A).toFixed(3);}
     const u=get('u');if(u==='')return null;const U=num2(u);return isFinite(U)&&U>=0?U:NaN;}
-  function flCalc(i){const L=$('flRows')._L,it=L[i],T=flVal(i),c=$('fld'+i);{const sc=$('fls'+i);if(sc){if(T===null){sc.textContent='🙈';sc.style.color='#94a3b8';}else{sc.textContent=sc.dataset.v;sc.style.color='#334155';}}}
+  function flCalc(i){const L=$('flRows')._L,it=L[i],T=flVal(i),c=$('fld'+i);{const sc=$('fls'+i);if(sc){if(T===null){sc.textContent='⊘';sc.style.color='#94a3b8';}else{sc.textContent=sc.dataset.v;sc.style.color='#334155';}}}
     if(T===null){c.textContent='';}else if(!isFinite(T)){c.innerHTML='<span style="color:#b91c1c">?</span>';}
     else{const xa=$('flRows').querySelector(`input[data-fl="${i}"][data-a="${it.fm?'av':'u'}"]`),xu=it.fm?it.fm.kid.unit:it.p.unit,sv=xa?num2(xa.value):NaN,sus=xa&&isFinite(sv)?qtySuspeita(xa.value,sv,xu,it.fm?it.fm.kid.factor:null):null;
       if(sus&&xa.dataset.ok!==xa.value){c.innerHTML=`<span style="color:#b45309;font-size:11px">⚠️ faltou vírgula?</span>${sus.sug!=null?`<br><button type="button" data-fix="${i}" style="border:0;background:#059669;color:#fff;border-radius:6px;padding:2px 6px;font-weight:900;cursor:pointer;font-size:11px">usar ${sus.sug.toFixed(3).replace('.',',')}</button>`:''} <button type="button" data-okk="${i}" style="border:0;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 6px;font-weight:900;cursor:pointer;font-size:11px">está certo</button>`;
