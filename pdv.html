@@ -220,12 +220,13 @@
           <h2 style="color: var(--pdv-primary-dark);" class="text-xs font-black flex items-center gap-1.5">🛵 Pedidos &amp; Entregas</h2>
           <div class="flex items-center gap-1">
             <span id="orders-urgent-badge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black animate-pulse">🚨 0</span>
+            <span id="orders-post-badge" title="Entregues e ainda não lançados no caixa" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">⚠️ 0</span>
             <span id="orders-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">0</span>
             <button onclick="loadAppOrders()" title="Atualizar pedidos" class="text-xs text-slate-500 hover:text-slate-900 cursor-pointer">🔄</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-1.5 mb-2.5">
-          <button onclick="openMotoboyModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">🛵 <kbd class="font-black">M</kbd> Painel</button>
+          <button onclick="openMotoboyModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">🛵 <kbd class="font-black">M</kbd> Painel<span id="mb-post-dot" class="hidden ml-1 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black">0</span></button>
           <button onclick="openClientsModal()" class="btn-pill-white py-1.5 px-2.5 text-[11px]">👥 <kbd class="font-black">C</kbd> Clientes</button>
         </div>
 
@@ -876,7 +877,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openMotoboySummaryModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer">💼 Acerto Motoboy</button>
+          <button type="button" onclick="openMotoboySummaryModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer">💼 A receber do motoboy</button>
           <button type="button" onclick="printMotoboyRoute(false)" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-black cursor-pointer">🖨️ Imprimir Rota</button>
           <button type="button" onclick="loadAppOrders()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-black cursor-pointer">🔄 Atualizar</button>
           <button type="button" onclick="closeModal('modal-motoboy')" class="font-black text-slate-300 hover:text-white text-lg px-2 cursor-pointer">✕</button>
@@ -896,41 +897,38 @@
           <button type="button" onclick="setMbStatusFilter('urgent')" class="px-3 py-1.5 rounded-xl bg-white text-red-700 text-xs font-black cursor-pointer">Ver Urgentes</button>
         </div>
 
-        <!-- 4 Cards do Farol (SEM VALORES R$ — PRIVACIDADE NO BALCÃO + LETRA DOBRADA) -->
+        <!-- 4 etapas do pedido (cada cartao tambem filtra a lista) -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <button type="button" onclick="setMbStatusFilter('urgent')" class="text-left bg-red-600 hover:bg-red-700 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xs sm:text-sm font-black uppercase">🔴 Urgentes</span><span class="text-lg">🚨</span></div>
-            <div id="mb-kpi-urgent" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
-            <div class="text-sm sm:text-base font-black leading-tight">Entrega urgente</div>
+          <button type="button" data-mbk="queue" onclick="setMbStatusFilter('queue')" class="mb-kpi text-left bg-slate-700 hover:bg-slate-800 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
+            <div class="text-xs sm:text-sm font-black uppercase">1 · 📦 Na fila</div>
+            <div id="mb-kpi-queue" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
+            <div class="text-sm font-black leading-tight">Ainda não saíram</div>
           </button>
-          <button type="button" onclick="setMbStatusFilter('cod')" class="text-left bg-orange-500 hover:bg-orange-600 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xs sm:text-sm font-black uppercase">🟠 Cobrar na Entrega</span><span class="text-lg">💰</span></div>
-            <div id="mb-kpi-cod" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
-            <div id="mb-kpi-cod-lbl" class="text-sm sm:text-base font-black leading-tight">Pendências de acerto</div>
+          <button type="button" data-mbk="road" onclick="setMbStatusFilter('road')" class="mb-kpi text-left bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-2xl p-3.5 shadow-md transition cursor-pointer">
+            <div class="text-xs sm:text-sm font-black uppercase">2 · 🛵 Na rua</div>
+            <div id="mb-kpi-road" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
+            <div class="text-sm font-black leading-tight">Com o motoboy</div>
           </button>
-          <button type="button" onclick="setMbStatusFilter('paid')" class="text-left bg-blue-600 hover:bg-blue-700 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xs sm:text-sm font-black uppercase">🔵 Já Pagos</span><span class="text-lg">✅</span></div>
-            <div id="mb-kpi-paid" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
-            <div class="text-sm sm:text-base font-black leading-tight">Só entregar (não cobrar)</div>
+          <button type="button" id="mb-kpi-card-post" data-mbk="post" onclick="setMbStatusFilter('post')" class="mb-kpi text-left bg-slate-300 text-slate-700 rounded-2xl p-3.5 shadow-md transition cursor-pointer">
+            <div class="text-xs sm:text-sm font-black uppercase">3 · ⚠️ Falta lançar</div>
+            <div id="mb-kpi-post" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
+            <div class="text-sm font-black leading-tight">Entregues, sem pagamento no caixa</div>
           </button>
-          <button type="button" onclick="setMbStatusFilter('done')" class="text-left bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
-            <div class="flex items-center justify-between"><span class="text-xs sm:text-sm font-black uppercase">🟢 Entregues Hoje</span><span class="text-lg">🏁</span></div>
+          <button type="button" data-mbk="done" onclick="setMbStatusFilter('done')" class="mb-kpi text-left bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-3.5 shadow-md transition cursor-pointer">
+            <div class="text-xs sm:text-sm font-black uppercase">4 · ✅ Concluídas</div>
             <div id="mb-kpi-done" class="text-3xl sm:text-4xl font-black my-0.5">0</div>
-            <div class="text-sm sm:text-base font-black leading-tight">Concluído</div>
+            <div class="text-sm font-black leading-tight">Pedidos de hoje · toque para ver 30 dias</div>
           </button>
         </div>
+        <div class="text-[11px] font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2">Como funciona: o pedido sai da fila (<b>🛵 Saiu para entrega</b>), chega no cliente e o motoboy volta. Se for pagar na entrega, toque em <b>📦 Entregue e lançar no caixa</b> (marca a entrega e já abre o pagamento no caixa). Se já estava pago, só <b>📦 Entregue</b>. O dinheiro e o estoque só mexem no caixa.</div>
 
         <!-- Filtros + Despacho em Lote -->
         <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-mbst="active" onclick="setMbStatusFilter('active')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">📋 Fila Ativa</button>
-              <button type="button" data-mbst="urgent" onclick="setMbStatusFilter('urgent')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🔴 Entrega urgente</button>
-              <button type="button" data-mbst="scheduled" onclick="setMbStatusFilter('scheduled')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">⏰ Horário Marcado</button>
-              <button type="button" data-mbst="cod" onclick="setMbStatusFilter('cod')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🟠 A Cobrar</button>
-              <button type="button" data-mbst="paid" onclick="setMbStatusFilter('paid')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🔵 Já Pagos</button>
-              <button type="button" data-mbst="out" onclick="setMbStatusFilter('out')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🛵 Na Rua</button>
-              <button type="button" data-mbst="done" onclick="setMbStatusFilter('done')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🟢 Concluídos</button>
+              <button type="button" data-mbst="active" onclick="setMbStatusFilter('active')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">📋 Tudo em aberto</button>
+              <button type="button" data-mbst="urgent" onclick="setMbStatusFilter('urgent')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🚨 Urgentes <span id="mb-urg-n"></span></button>
+              <button type="button" data-mbst="scheduled" onclick="setMbStatusFilter('scheduled')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">⏰ Horário marcado</button>
               <button type="button" data-mbst="cancelled" onclick="setMbStatusFilter('cancelled')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">❌ Cancelados</button>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -1111,7 +1109,8 @@
         <button type="button" onclick="closeModal('modal-delivery-edit')" class="font-black text-lg cursor-pointer">✕</button>
       </div>
       <div class="p-5 space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-2">
+        <div id="deliv-ed-payinfo" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-black text-slate-700 text-xs"></div>
+        <div class="hidden">
           <label class="flex items-center gap-2 p-2.5 rounded-xl border-2 border-orange-400 bg-orange-50 font-black text-orange-900 cursor-pointer">
             <input type="radio" name="deliv-ed-paystatus" value="cod" onchange="toggleDelivEditChange()" /> 🟠 Cobrar na Entrega
           </label>
@@ -1206,12 +1205,29 @@
   <div id="modal-motoboy-summary" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-3">
     <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 bg-indigo-700 text-white flex items-center justify-between">
-        <h3 class="text-sm font-black">💼 Conferência Privada — Malote do Motoboy</h3>
+        <h3 class="text-sm font-black">💼 A receber do motoboy</h3>
         <button type="button" onclick="closeModal('modal-motoboy-summary')" class="font-black text-lg cursor-pointer">✕</button>
       </div>
       <div id="mb-summary-body" class="p-5 space-y-3 text-xs"></div>
       <div class="px-5 py-3 border-t border-slate-100 flex justify-end">
         <button type="button" onclick="closeModal('modal-motoboy-summary')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-pull-busy" class="hidden fixed inset-0 z-[60] bg-slate-900/75 items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-500 text-slate-950 flex items-center justify-between">
+        <h3 class="text-sm font-black">⏳ O caixa está ocupado</h3>
+        <button type="button" onclick="closeModal('modal-pull-busy')" class="font-black text-lg cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p id="pull-busy-text" class="font-bold text-slate-700 text-sm"></p>
+        <div class="grid grid-cols-1 gap-2">
+          <button type="button" onclick="pullBusyFinishFirst()" class="px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black cursor-pointer">Terminar a venda atual primeiro</button>
+          <button type="button" onclick="pullBusyLater()" class="px-4 py-3 rounded-2xl bg-white border-2 border-slate-400 hover:bg-slate-50 text-slate-800 text-sm font-black cursor-pointer">Deixar este pedido para depois</button>
+        </div>
+        <p class="font-bold text-slate-500">Se escolher "para depois", o pedido continua na lista (se já foi entregue, fica em ⚠️ Falta lançar) até alguém puxar para o caixa.</p>
       </div>
     </div>
   </div>
@@ -1260,6 +1276,8 @@
     let selectedSaleIdx = null;
     let cupom = [];
     let activeAppOrderId = null;
+    let activeAppOrderPre = null;
+    let pullBusyId = null;
     let discountAmount = 0;
     let extraAmount = 0;
     let discMode = 'rs';
@@ -1772,13 +1790,22 @@
     async function loadAppOrders() {
       if (!currentStore || !navigator.onLine) return;
       const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
-      const { data } = await sb.from('customer_orders')
-        .select('*')
-        .eq('store_id', currentStore.id)
-        .gte('order_date', startToday.toISOString())
-        .order('order_date', { ascending: false })
-        .limit(100);
-      appOrders = Array.isArray(data) ? data : [];
+      const since = new Date(startToday.getTime() - 30 * 86400000).toISOString();
+      const t0 = startToday.toISOString();
+      const base = () => sb.from('customer_orders').select('*').eq('store_id', currentStore.id);
+      const wantHist = !document.getElementById('modal-motoboy')?.classList.contains('hidden') && (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled');
+      const histQ = (build) => wantHist ? build() : Promise.resolve({ data: [] });
+      const [rToday, rOpen, rPost, rHistDone, rHistCanc] = await Promise.all([
+        base().gte('order_date', t0).order('order_date', { ascending: false }).limit(100),
+        base().gte('order_date', since).lt('order_date', t0).in('delivery_status', ['waiting', 'out']).order('order_date', { ascending: false }).limit(100),
+        base().gte('order_date', since).lt('order_date', t0).eq('delivery_status', 'done').eq('pay_status', 'cod').order('order_date', { ascending: false }).limit(100),
+        histQ(() => base().gte('order_date', since).lt('order_date', t0).eq('delivery_status', 'done').eq('pay_status', 'paid').order('order_date', { ascending: false }).limit(300)),
+        histQ(() => base().gte('order_date', since).lt('order_date', t0).eq('delivery_status', 'cancelled').order('order_date', { ascending: false }).limit(300))
+      ]);
+      const seen = new Set(); const all = [];
+      [rToday, rOpen, rPost, rHistDone, rHistCanc].forEach(r => (Array.isArray(r && r.data) ? r.data : []).forEach(o => { if (!seen.has(o.id)) { seen.add(o.id); all.push(o); } }));
+      all.sort((a, b) => new Date(b.order_date || b.created_at) - new Date(a.order_date || a.created_at));
+      appOrders = all;
       renderAppOrders();
       if (!document.getElementById('modal-motoboy')?.classList.contains('hidden')) renderMotoboyPanel();
       loadStoreCustomers();
@@ -2538,7 +2565,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pollPdvPermissionsLive(); });
 
     function cancelCupom() {
-      cupom = []; discountAmount = 0; extraAmount = 0; currentPayments = []; activeAppOrderId = null;
+      cupom = []; discountAmount = 0; extraAmount = 0; currentPayments = []; activeAppOrderId = null; activeAppOrderPre = null;
       document.getElementById('top-client-name').textContent = 'Consumidor';
       renderCupom();
       showToast('🗑️ Venda cancelada — Caixa Livre.');
@@ -2548,7 +2575,12 @@
     // PEDIDOS DO APP
     function renderAppOrders() {
       const el = document.getElementById('left-orders-list');
-      const activeList = appOrders.filter(o => (o.delivery_status || 'waiting') !== 'done' && (o.delivery_status || 'waiting') !== 'cancelled');
+      const activeList = appOrders.filter(delivIsOpen);
+      const postN = appOrders.filter(delivNeedsPost).length;
+      const pb = document.getElementById('orders-post-badge');
+      if (pb) { pb.textContent = `⚠️ ${postN}`; pb.classList.toggle('hidden', postN === 0); }
+      const pd = document.getElementById('mb-post-dot');
+      if (pd) { pd.textContent = String(postN); pd.classList.toggle('hidden', postN === 0); }
       const urgentCount = activeList.filter(o => isDeliveryEffectivelyUrgent(o)).length;
       document.getElementById('orders-badge').textContent = String(activeList.length);
       const ub = document.getElementById('orders-urgent-badge');
@@ -2568,10 +2600,11 @@
         const idx = appOrders.indexOf(o);
         const urg = isDeliveryEffectivelyUrgent(o);
         const cod = (o.pay_status || 'cod') === 'cod';
+        const postL = delivNeedsPost(o);
         const schedQuiet = isDeliveryScheduledQuiet(o);
-        const borderCls = urg ? 'border-l-4 border-red-600 bg-red-50/50' : (schedQuiet ? 'border-l-4 border-purple-500 bg-purple-50/40' : (cod ? 'border-l-4 border-orange-500 bg-orange-50/40' : 'border-l-4 border-blue-600 bg-blue-50/40'));
+        const borderCls = postL ? 'border-l-4 border-red-600 bg-red-50/60' : urg ? 'border-l-4 border-red-600 bg-red-50/50' : (schedQuiet ? 'border-l-4 border-purple-500 bg-purple-50/40' : (cod ? 'border-l-4 border-orange-500 bg-orange-50/40' : 'border-l-4 border-blue-600 bg-blue-50/40'));
         const origLbl = o.origin === 'whats' ? '💬' : (o.origin === 'balcao' ? '🏪' : '📱');
-        const tag = urg ? '🚨 URGENTE' : (schedQuiet ? `⏰ ${escapeHtml(o.scheduled_time)}` : (cod ? '🟠 A Cobrar' : '🔵 Já Pago'));
+        const tag = postL ? '⚠️ Falta lançar' : urg ? '🚨 URGENTE' : (schedQuiet ? `⏰ ${escapeHtml(o.scheduled_time)}` : (cod ? '🟠 A Cobrar' : '🔵 Já Pago'));
         return `
         <div class="border border-slate-200 ${borderCls} rounded-2xl p-2.5 space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-black text-slate-900">
@@ -2580,11 +2613,11 @@
           </div>
           <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
             <span>${new Date(o.order_date || o.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-            <span>${o.delivery_status === 'out' ? '🛵 Na rua' : '📦 Na fila'}</span>
+            <span>${o.delivery_status === 'out' ? '🛵 Na rua' : (o.delivery_status === 'done' ? '📦 Entregue' : '📦 Na fila')}${delivDayLabel(o) ? ' · de ' + delivDayLabel(o) : ''}</span>
           </div>
-          <div class="grid grid-cols-2 gap-1">
+          <div class="grid ${cod ? 'grid-cols-2' : 'grid-cols-1'} gap-1">
             <button onclick="openMotoboyModal()" style="background-color: var(--pdv-primary);" class="py-1 rounded-lg text-white text-[10px] font-black cursor-pointer">🛵 Painel</button>
-            <button onclick="pullAppOrder(${idx})" class="py-1 rounded-lg bg-white border border-slate-300 text-slate-800 text-[10px] font-black cursor-pointer">📥 Caixa</button>
+            ${cod ? `<button onclick="pullDeliveryToCaixa(${o.id})" class="py-1 rounded-lg bg-white border border-slate-400 text-slate-800 text-[10px] font-black cursor-pointer">📥 Puxar p/ caixa</button>` : ''}
           </div>
         </div>`;
       }).join('');
@@ -2617,7 +2650,15 @@
     function pullAppOrder(idx) {
       const ord = appOrders[idx];
       if (!ord) return;
+      if (cupom.length && activeAppOrderId === ord.id) { showToast('Este pedido já está no caixa. Escolha a forma de pagamento.'); return; }
+      if (cupom.length) { openPullBusy(ord); return; }
       activeAppOrderId = ord.id || null;
+      activeAppOrderPre = null;
+      if (ord.stock_deducted) {
+        const pre = {};
+        parseOrderItems(ord.items).forEach(it => { if (it.product_id && Number(it.qty) > 0) pre[it.product_id] = +((pre[it.product_id] || 0) + Math.abs(Number(it.qty))).toFixed(3); });
+        activeAppOrderPre = pre;
+      }
       document.getElementById('top-client-name').textContent = (ord.customer_name || ord.name || 'Cliente App');
       let itemsArr, ehTexto = false;
       if (typeof ord.items === 'string') {
@@ -2642,7 +2683,7 @@
       const nomeCli = ord.customer_name || 'Cliente';
       const totalPedido = Number(ord.total) || 0;
       const totalCaixa = getCupomNetTotal();
-      let aviso = `📥 Pedido de ${nomeCli} carregado no caixa!`;
+      let aviso = `📥 Pedido de ${nomeCli} carregado no caixa! Forma combinada: ${normalizePayMethod(ord.pay_method)}. Confira e receba.`;
       if (semCadastro.length) {
         aviso = `⚠️ ${semCadastro.length === 1 ? 'Este item não foi achado' : semCadastro.length + ' itens não foram achados'} no cadastro e está com R$ 0,00: ${semCadastro.join(', ')}. Corrija o preço no cupom.`;
       } else if (totalPedido > 0 && Math.abs(totalPedido - totalCaixa) > 0.009) {
@@ -2775,10 +2816,11 @@
         }
       });
 
+      const preMap = activeAppOrderPre;
       const trocoFinal = pendingSaleTroco;
       const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       closeModal('modal-payment');
-      cupom = []; discountAmount = 0; extraAmount = 0; currentPayments = []; pendingSaleTroco = 0; activeAppOrderId = null;
+      cupom = []; discountAmount = 0; extraAmount = 0; currentPayments = []; pendingSaleTroco = 0; activeAppOrderId = null; activeAppOrderPre = null;
       document.getElementById('top-client-name').textContent = 'Consumidor';
       if (document.getElementById('top-cpf-input')) document.getElementById('top-cpf-input').value = '';
       renderCupom();
@@ -2788,7 +2830,7 @@
           .eq('store_id', currentStore.id).eq('code', pendingVoucherCode);
       }
       pendingVoucherCode = '';
-      const saved = await persistSale(salePayload);
+      const saved = await persistSale(salePayload, preMap);
       if (salePayload.app_order_id && navigator.onLine && sb && currentStore) {
         const firstPay = normalizePayMethod(salePayload.payments?.[0]?.method || 'Dinheiro');
         await sb.from('customer_orders').update({
@@ -3115,7 +3157,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       showToast(`✅ ${cashMoveType === 'sangria' ? 'Retirada' : 'Suprimento'} de ${brl(amount)} registrado!`);
     }
 
-    async function persistSale(salePayload) {
+    async function persistSale(salePayload, preDeducted) {
       if (!navigator.onLine) {
         const q = getOfflineQueue(); q.push(salePayload); saveOfflineQueue(q);
         return null;
@@ -3130,9 +3172,20 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           data = retry.data; error = retry.error;
         }
         if (error) throw error;
-        for (const it of salePayload.items) {
-          if (it.product_id && Number(it.qty) > 0) {
-            await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
+        if (preDeducted && Object.keys(preDeducted).length) {
+          // pedido feito antes no caixa: o estoque ja foi baixado; so acerta a diferenca
+          const need = {};
+          salePayload.items.forEach(it => { if (it.product_id && Number(it.qty) > 0) need[it.product_id] = (need[it.product_id] || 0) + Math.abs(Number(it.qty)); });
+          Object.keys(preDeducted).forEach(k => { if (!(k in need)) need[k] = 0; });
+          for (const k of Object.keys(need)) {
+            const delta = +(need[k] - (preDeducted[k] || 0)).toFixed(3);
+            if (Math.abs(delta) > 0.0005) await pdvAdjustFamilyStock(isNaN(Number(k)) ? k : Number(k), -delta);
+          }
+        } else {
+          for (const it of salePayload.items) {
+            if (it.product_id && Number(it.qty) > 0) {
+              await pdvAdjustFamilyStock(it.product_id, -Math.abs(Number(it.qty)));
+            }
           }
         }
         return data;
@@ -3625,13 +3678,19 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           byMethod[mKey] = (byMethod[mKey] || 0) + Number(p.amount || 0);
         });
       });
-      const pendingCodDeliveries = appOrders.filter(o => (o.delivery_status || 'waiting') !== 'done' && (o.delivery_status || 'waiting') !== 'cancelled' && (o.pay_status || 'cod') === 'cod');
+      const postDeliveries = appOrders.filter(delivNeedsPost);
+      const postTotal = postDeliveries.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const pendingCodDeliveries = appOrders.filter(o => delivPay(o) === 'cod' && delivIsOpen(o) && !delivNeedsPost(o));
       const pendingCodTotal = pendingCodDeliveries.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
-      const pendingCodAlertHtml = pendingCodDeliveries.length ? `
-        <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-3 space-y-1.5 text-red-900">
-          <div class="text-xs font-black">⚠️ Atenção: ${pendingCodDeliveries.length} entrega(s) a cobrar sem acerto do motoboy (${brl(pendingCodTotal)})</div>
-          <button type="button" onclick="closeModal('modal-f12'); openMotoboyModal(); setMbStatusFilter('cod');" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black cursor-pointer">🛵 Abrir Pendências do Motoboy</button>
-        </div>` : '';
+      const pendingCodAlertHtml = (postDeliveries.length ? `
+        <div class="bg-red-50 border-2 border-red-400 rounded-2xl p-3 space-y-1.5 text-red-900">
+          <div class="text-xs font-black">⚠️ ${postDeliveries.length} entrega(s) já feita(s) e SEM pagamento lançado no caixa (${brl(postTotal)}). Lance antes de fechar o dia.</div>
+          <button type="button" onclick="closeModal('modal-f12'); openMotoboyModal(); setMbStatusFilter('post');" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black cursor-pointer">📥 Abrir e lançar no caixa</button>
+        </div>` : '') + (pendingCodDeliveries.length ? `
+        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-1.5 text-amber-900">
+          <div class="text-xs font-black">🛵 ${pendingCodDeliveries.length} pedido(s) a cobrar ainda na loja ou na rua (${brl(pendingCodTotal)})</div>
+          <button type="button" onclick="closeModal('modal-f12'); openMotoboyModal(); setMbStatusFilter('cod');" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-black cursor-pointer">🛵 Abrir pedidos a cobrar</button>
+        </div>` : '');
       const expectedCash = +(byMethod.Dinheiro + totalSuprimento - totalSangria - totalRefund).toFixed(2); window.__expCash = expectedCash;
       document.getElementById('f12-body').innerHTML = `
         ${pendingCodAlertHtml}
@@ -4659,6 +4718,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         const rank = (o) => {
           const st = o.delivery_status || 'waiting';
           if (st === 'cancelled') return 5;
+          if (st === 'done' && (o.pay_status || 'cod') === 'cod') return 1.5;
           if (st === 'done') return 4;
           if (isDeliveryScheduledAlert(o)) return 0;
           if (o.is_urgent) return 1;
@@ -5146,7 +5206,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       loadAppOrders().then(renderMotoboyPanel);
     }
 
-    function setMbStatusFilter(st) { mbStatusFilter = st; renderMotoboyPanel(); }
+    function setMbStatusFilter(st) { mbStatusFilter = st; renderMotoboyPanel(); if (st === 'done' || st === 'cancelled') loadAppOrders(); }
     function setMbOriginFilter(og) { mbOriginFilter = og; renderMotoboyPanel(); }
 
     function toggleMbBatch(id) {
@@ -5169,6 +5229,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           const { error } = await sb.from('customer_orders').update({ delivery_status: 'out' }).eq('id', o.id);
           if (error) { showToast('❌ Erro ao despachar #' + o.id + ': ' + error.message); return; }
         }
+        targets.forEach(o => delivLogId(o.id, 'Saiu para entrega (em lote)'));
         mbSelectedBatch.clear();
         document.getElementById('mb-batch-btn').classList.add('hidden');
         await loadAppOrders();
@@ -5177,19 +5238,125 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       } finally { deliveryActionBusy = false; }
     }
 
-    function renderMotoboyPanel() {
-      const active = appOrders.filter(o => (o.delivery_status || 'waiting') !== 'done' && (o.delivery_status || 'waiting') !== 'cancelled');
-      const urgents = active.filter(o => isDeliveryEffectivelyUrgent(o));
-      const cods = active.filter(o => (o.pay_status || 'cod') === 'cod');
-      const paids = active.filter(o => (o.pay_status || 'cod') === 'paid');
-      const dones = appOrders.filter(o => o.delivery_status === 'done');
-      const schedAlerts = active.filter(o => isDeliveryScheduledAlert(o));
+    function delivLogId(id, texto, action) {
+      try {
+        const o = appOrders.find(x => x.id === id); if (!window.l2log) return;
+        const nome = o ? (o.customer_name || o.name || 'Cliente') : '';
+        window.l2log(action || 'entrega', `${texto}: pedido #${id}${nome ? ' de ' + nome : ''}${o ? ' (' + brl(o.total) + ')' : ''}`, null, { order_id: id });
+      } catch (e) {}
+    }
+    function delivPay(o) { return (o.pay_status || 'cod') === 'paid' ? 'paid' : 'cod'; }
+    function delivIsOpen(o) { const st = o.delivery_status || 'waiting'; if (st === 'cancelled') return false; return !(st === 'done' && delivPay(o) === 'paid'); }
+    function delivNeedsPost(o) { return (o.delivery_status || 'waiting') === 'done' && delivPay(o) === 'cod'; }
+    function delivDayLabel(o) {
+      const d = new Date(o.order_date || o.created_at); if (isNaN(d)) return '';
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const diff = Math.round((t0 - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      return diff <= 0 ? '' : (diff === 1 ? 'ontem' : `${diff} dias atrás`);
+    }
 
-      document.getElementById('mb-kpi-urgent').textContent = String(urgents.length);
-      document.getElementById('mb-kpi-cod').textContent = String(cods.length);
-      document.getElementById('mb-kpi-cod-lbl').textContent = cods.length === 1 ? '1 pendência de acerto' : `${cods.length} pendências de acerto`;
-      document.getElementById('mb-kpi-paid').textContent = String(paids.length);
-      document.getElementById('mb-kpi-done').textContent = String(dones.length);
+    function delivCardHtml(o) {
+      const st = o.delivery_status || 'waiting';
+      const ps = delivPay(o);
+      const isCanc = st === 'cancelled', isDone = st === 'done', isOut = st === 'out', isWait = st === 'waiting';
+      const post = isDone && ps === 'cod';
+      const concluded = isDone && ps === 'paid';
+      const schedAlert = isDeliveryScheduledAlert(o), schedQuiet = isDeliveryScheduledQuiet(o);
+      const method = normalizePayMethod(o.pay_method);
+      const changeFor = parseFloat(o.change_for) || 0;
+      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ') || 'Itens do pedido';
+      const dt = new Date(o.order_date || o.created_at);
+      const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const dayLbl = delivDayLabel(o);
+      const waitMins = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 60000));
+      const waitCls = waitMins >= 40 ? 'bg-red-100 text-red-800' : (waitMins >= 20 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800');
+      let agePill = '';
+      if (!isDone && !isCanc && !schedQuiet) agePill = dayLbl ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900">📅 pedido de ${dayLbl}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${waitCls}">⏱️ ${waitMins} min</span>`;
+
+      let borderCls = 'border-slate-300 bg-white', barCls = 'bg-slate-700 text-white', barTxt = '📦 NA FILA · ainda não saiu';
+      if (isCanc) { borderCls = 'border-slate-300 bg-slate-100 opacity-75'; barCls = 'bg-slate-600 text-white'; barTxt = '❌ CANCELADO · ESTOQUE DEVOLVIDO'; }
+      else if (concluded) { borderCls = 'border-emerald-500 bg-emerald-50/40'; barCls = 'bg-emerald-600 text-white'; barTxt = '✅ CONCLUÍDO · entregue e pago'; }
+      else if (post) { borderCls = 'border-red-500 bg-red-50/40'; barCls = 'bg-red-600 text-white'; barTxt = '⚠️ ENTREGUE · FALTA LANÇAR O PAGAMENTO NO CAIXA'; }
+      else if (isOut) { borderCls = 'border-amber-400 bg-amber-50/30'; barCls = 'bg-amber-400 text-slate-950'; barTxt = '🛵 NA RUA · com o motoboy'; }
+      if (!isCanc && !isDone) {
+        if (schedAlert) borderCls = 'border-red-600 bg-red-50/50 alarm-shake';
+        else if (o.is_urgent) borderCls = 'border-red-600 bg-red-50/30 urgent-glow';
+      }
+      const chips = [];
+      if (!isCanc && !isDone && schedAlert) chips.push(`<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">⏰🔔 HORÁRIO ${escapeHtml(o.scheduled_time)} CHEGANDO</span>`);
+      else if (!isCanc && !isDone && o.is_urgent) chips.push(`<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">🚨 URGENTE${o.urgent_deadline ? ' · ' + escapeHtml(o.urgent_deadline.toUpperCase()) : ''}</span>`);
+      else if (schedQuiet) chips.push(`<span class="px-2 py-0.5 rounded-full bg-purple-700 text-white text-[10px] font-black">⏰ AGENDADO ${escapeHtml(o.scheduled_time)}</span>`);
+
+      let paySel = '';
+      if (!isCanc) paySel = ps === 'paid'
+        ? `<div class="rounded-xl px-3 py-2 bg-blue-600 text-white text-xs font-black">✅ JÁ PAGO (${method}) · NÃO COBRAR</div>`
+        : `<div class="rounded-xl px-3 py-2 bg-orange-500 text-white text-xs font-black">💰 A COBRAR ${brl(o.total)} · ${method}${changeFor ? ' · troco p/ ' + brl(changeFor) : ''}${post ? ' · já foi entregue' : ''}</div>`;
+
+      const btn = (cls, fn, txt) => `<button type="button" onclick="${fn}" class="${cls} cursor-pointer">${txt}</button>`;
+      let primary = '';
+      if (isWait) primary = btn('px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-sm font-black shadow', `markDeliveryOut(${o.id})`, '🛵 Saiu para entrega');
+      else if (isOut && ps === 'cod') primary = btn('px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow', `markDeliveryDoneAndPull(${o.id})`, '📦 Entregue e lançar no caixa');
+      else if (isOut) primary = btn('px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow', `markDeliveryDone(${o.id})`, '📦 Entregue');
+      else if (post) primary = btn('px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-black shadow', `pullDeliveryToCaixa(${o.id})`, '📥 Puxar para o caixa');
+      const avisar = (isWait || isOut) ? btn('px-3.5 py-2.5 rounded-xl bg-white border-2 border-emerald-500 hover:bg-emerald-50 text-emerald-800 text-xs font-black', `openDeliveryWhats(${o.id})`, '💬 Avisar cliente') : '';
+      const puxar = (ps === 'cod' && !isCanc && !post && !isOut) ? btn('px-3.5 py-2.5 rounded-xl bg-white border-2 border-slate-400 hover:bg-slate-50 text-slate-800 text-xs font-black', `pullDeliveryToCaixa(${o.id})`, '📥 Puxar para o caixa') : '';
+      const link = (fn, txt, cls) => `<button type="button" onclick="${fn}" class="text-[11px] font-black hover:underline cursor-pointer ${cls || 'text-slate-600'}">${txt}</button>`;
+      const links = [];
+      if (isOut && ps === 'cod') links.push(link(`markDeliveryDone(${o.id})`, '📦 Só marcar entregue (o motoboy ainda não voltou)', 'text-emerald-800'));
+      if (!isCanc) links.push(link(`openDeliveryEditModal(${o.id})`, '✏️ Editar'));
+      if (!isCanc && !isDone) links.push(link(`toggleDeliveryUrgent(${o.id})`, o.is_urgent ? '🚨 Tirar urgência' : '🚨 Marcar urgente'));
+      if (!isCanc) links.push(link(`printSingleDeliverySlip(${o.id})`, '🖨️ Imprimir ficha'));
+      if (isOut || isDone) links.push(link(`delivStepBack(${o.id})`, '↩️ Voltar um passo'));
+      if (!isCanc) links.push(link(`cancelDeliveryOrder(${o.id})`, '❌ Cancelar pedido', 'text-rose-600'));
+
+      const ogMap = {
+        app: '<span class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900 font-black">📱 APP</span>',
+        whats: '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-black">💬 WHATS</span>',
+        balcao: '<span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-900 font-black">🏪 BALCÃO</span>'
+      };
+      const batchChk = isWait ? `<input type="checkbox" ${mbSelectedBatch.has(o.id) ? 'checked' : ''} onchange="toggleMbBatch(${o.id})" class="w-4 h-4 accent-amber-500 cursor-pointer" />` : '';
+      return `
+        <div class="rounded-2xl border-2 ${borderCls} shadow-sm overflow-hidden">
+          <div class="px-4 py-2 ${barCls} flex flex-wrap items-center justify-between gap-2 text-xs font-black">
+            <div class="flex items-center gap-2">${batchChk}<span>${barTxt}</span></div>
+            <span class="opacity-90">#${o.id} · ${dayLbl ? dayLbl + ' (' + dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ') ' : ''}${timeStr}</span>
+          </div>
+          <div class="p-3.5 space-y-2.5 text-xs">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${ogMap[o.origin || 'app'] || ogMap.app}
+                ${chips.join('')}
+                ${agePill}
+                <span class="font-black text-slate-900 text-sm">${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
+                ${(o.customer_phone || o.phone) ? `<span class="text-slate-500 font-bold">📱 ${escapeHtml(o.customer_phone || o.phone)}</span>` : ''}
+              </div>
+              ${(o.customer_address || o.address) ? `<div class="font-extrabold text-slate-700">📍 ${escapeHtml(o.customer_address || o.address)}</div>` : ''}
+              <div class="font-bold text-slate-600">🛒 ${escapeHtml(itemsTxt)} — <span class="font-black text-slate-900">${brl(o.total)}</span></div>
+            </div>
+            ${paySel}
+            ${(primary || avisar || puxar) ? `<div class="flex flex-wrap items-center gap-2">${primary}${avisar}${puxar}</div>` : ''}
+            ${links.length ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-slate-200/70">${links.join('')}</div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function renderMotoboyPanel() {
+      const open = appOrders.filter(delivIsOpen);
+      const nQueue = open.filter(o => (o.delivery_status || 'waiting') === 'waiting').length;
+      const nRoad = open.filter(o => o.delivery_status === 'out').length;
+      const postList = appOrders.filter(delivNeedsPost);
+      const nDone = appOrders.filter(o => o.delivery_status === 'done' && delivPay(o) === 'paid' && !delivDayLabel(o)).length;
+      const urgents = open.filter(o => isDeliveryEffectivelyUrgent(o));
+      const schedAlerts = open.filter(o => isDeliveryScheduledAlert(o));
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('mb-kpi-queue', nQueue); setTxt('mb-kpi-road', nRoad); setTxt('mb-kpi-post', postList.length); setTxt('mb-kpi-done', nDone);
+      setTxt('mb-urg-n', urgents.length ? '(' + urgents.length + ')' : '');
+      const postCard = document.getElementById('mb-kpi-card-post');
+      if (postCard) postCard.className = 'mb-kpi text-left rounded-2xl p-3.5 shadow-md transition cursor-pointer ' + (postList.length ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-slate-300 hover:bg-slate-400 text-slate-700');
+      document.querySelectorAll('.mb-kpi').forEach(b => {
+        const on = b.dataset.mbk === mbStatusFilter;
+        b.classList.toggle('ring-4', on); b.classList.toggle('ring-offset-2', on); b.classList.toggle('ring-slate-900', on);
+      });
 
       const bnr = document.getElementById('mb-sched-banner');
       if (schedAlerts.length) {
@@ -5210,16 +5377,20 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       let list = appOrders.filter(o => {
         const st = o.delivery_status || 'waiting';
         const og = o.origin || 'app';
-        const ps = o.pay_status || 'cod';
+        const ps = delivPay(o);
         if (mbOriginFilter !== 'all' && og !== mbOriginFilter) return false;
-        if (mbStatusFilter === 'active' && (st === 'done' || st === 'cancelled')) return false;
-        if (mbStatusFilter === 'urgent' && !isDeliveryEffectivelyUrgent(o)) return false;
-        if (mbStatusFilter === 'scheduled' && !(o.scheduled_time && st !== 'done' && st !== 'cancelled')) return false;
-        if (mbStatusFilter === 'cod' && !(ps === 'cod' && st !== 'done' && st !== 'cancelled')) return false;
-        if (mbStatusFilter === 'paid' && !(ps === 'paid' && st !== 'done' && st !== 'cancelled')) return false;
-        if (mbStatusFilter === 'out' && st !== 'out') return false;
-        if (mbStatusFilter === 'done' && st !== 'done') return false;
-        if (mbStatusFilter === 'cancelled' && st !== 'cancelled') return false;
+        const f = mbStatusFilter;
+        if (f === 'active' && !delivIsOpen(o)) return false;
+        if (f === 'queue' && !(st === 'waiting')) return false;
+        if (f === 'road' && !(st === 'out')) return false;
+        if (f === 'out' && st !== 'out') return false;
+        if (f === 'post' && !delivNeedsPost(o)) return false;
+        if (f === 'done' && !(st === 'done' && ps === 'paid')) return false;
+        if (f === 'urgent' && !(delivIsOpen(o) && isDeliveryEffectivelyUrgent(o))) return false;
+        if (f === 'scheduled' && !(o.scheduled_time && delivIsOpen(o))) return false;
+        if (f === 'cod' && !(ps === 'cod' && delivIsOpen(o))) return false;
+        if (f === 'paid' && !(ps === 'paid' && delivIsOpen(o))) return false;
+        if (f === 'cancelled' && st !== 'cancelled') return false;
         if (q) {
           const itemsStr = (parseOrderItems(o.items)).map(it => it.name).join(' ');
           if (!smartText(`${o.customer_name} ${o.customer_phone} ${o.customer_address} ${itemsStr} #${o.id}`, q)) return false;
@@ -5230,100 +5401,32 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
       const box = document.getElementById('mb-orders-list');
       if (!list.length) {
-        box.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-black text-slate-400">Nenhum pedido neste filtro.</div>';
+        box.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-black text-slate-400">Nenhum pedido neste filtro' + ((mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? ' nos últimos 30 dias' : '') + '.</div>';
         return;
       }
-
-      const ogMap = {
-        app: '<span class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900 font-black">📱 APP</span>',
-        whats: '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-black">💬 WHATS</span>',
-        balcao: '<span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-900 font-black">🏪 BALCÃO</span>'
-      };
-
-      box.innerHTML = list.map(o => {
-        const st = o.delivery_status || 'waiting';
-        const isDone = st === 'done';
-        const isCanc = st === 'cancelled';
-        const isCod = (o.pay_status || 'cod') === 'cod' && !isDone && !isCanc;
-        const schedAlert = isDeliveryScheduledAlert(o);
-        const schedQuiet = isDeliveryScheduledQuiet(o);
-        const isUrg = isDeliveryEffectivelyUrgent(o);
-        const method = normalizePayMethod(o.pay_method);
-        const changeFor = parseFloat(o.change_for) || 0;
-        const itemsArr = parseOrderItems(o.items);
-        const itemsTxt = itemsArr.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ') || 'Itens do pedido';
-        const timeStr = new Date(o.order_date || o.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        const waitMins = Math.max(0, Math.floor((Date.now() - new Date(o.order_date || o.created_at).getTime()) / 60000));
-        const waitCls = waitMins >= 40 ? 'bg-red-100 text-red-800' : (waitMins >= 20 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800');
-        const waitPill = (!isDone && !isCanc && !schedQuiet) ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${waitCls}">⏱️ ${waitMins} min</span>` : '';
-
-        let borderCls = 'border-blue-500 bg-white', barCls = 'bg-blue-600 text-white';
-        let barTxt = `🔵 JÁ PAGO (${method}) — SÓ ENTREGAR · NÃO COBRAR`;
-        if (isCanc) { borderCls = 'border-slate-300 bg-slate-100 opacity-75'; barCls = 'bg-slate-600 text-white'; barTxt = '❌ CANCELADO — ESTOQUE DEVOLVIDO'; }
-        else if (isDone) { borderCls = 'border-emerald-500 bg-emerald-50/40'; barCls = 'bg-emerald-600 text-white'; barTxt = `🟢 CONCLUÍDO (${method})`; }
-        else if (schedAlert) { borderCls = 'border-red-600 bg-red-50/50 alarm-shake'; barCls = 'bg-red-600 text-white'; barTxt = `⏰🔔 HORÁRIO MARCADO VIRANDO URGENTE (${escapeHtml(o.scheduled_time)})`; }
-        else if (o.is_urgent) { borderCls = 'border-red-600 bg-red-50/30 urgent-glow'; barCls = 'bg-red-600 text-white'; barTxt = `🔴 🚨 ENTREGA URGENTE ${o.urgent_deadline ? '· ' + escapeHtml(o.urgent_deadline.toUpperCase()) : ''}`; }
-        else if (schedQuiet) { borderCls = 'border-purple-400 bg-purple-50/30'; barCls = 'bg-purple-700 text-white'; barTxt = `⏰ AGENDADO PARA ${escapeHtml(o.scheduled_time)} (Avisa ${o.alert_mins || 30} min antes)`; }
-        else if (isCod) { borderCls = 'border-orange-500 bg-orange-50/30'; barCls = 'bg-orange-500 text-white'; barTxt = `🟠 COBRAR NA ENTREGA: ${brl(o.total)} · ${method}${changeFor ? ' (Troco p/ ' + brl(changeFor) + ')' : ''}`; }
-
-        const extraPayPill = (isUrg || schedQuiet) && !isDone && !isCanc
-          ? (isCod ? `<span class="px-2.5 py-1 rounded-xl bg-orange-500 text-white text-[11px] font-black">💰 COBRAR ${brl(o.total)} (${method}${changeFor ? ' · Troco p/ ' + brl(changeFor) : ''})</span>`
-                   : `<span class="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-[11px] font-black">✅ JÁ PAGO (${method}) — NÃO COBRAR</span>`)
-          : '';
-
-        const batchChk = st === 'waiting' ? `<input type="checkbox" ${mbSelectedBatch.has(o.id) ? 'checked' : ''} onchange="toggleMbBatch(${o.id})" class="w-4 h-4 accent-amber-500 cursor-pointer" />` : '';
-        const roadBadge = st === 'out' ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">🛵 NA RUA</span>' : (st === 'waiting' ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black">📦 NA FILA</span>' : '');
-
-        return `
-          <div class="rounded-2xl border-2 ${borderCls} shadow-sm overflow-hidden">
-            <div class="px-4 py-2 ${barCls} flex flex-wrap items-center justify-between gap-2 text-xs font-black">
-              <div class="flex items-center gap-2">${batchChk}<span>${barTxt}</span></div>
-              <span class="opacity-90">#${o.id} · ${timeStr}</span>
-            </div>
-            <div class="p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div class="space-y-1 flex-1 text-xs">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${ogMap[o.origin || 'app'] || ogMap.app}
-                  ${roadBadge}
-                  ${waitPill}
-                  <span class="font-black text-slate-900 text-sm">${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
-                  ${(o.customer_phone || o.phone) ? `<span class="text-slate-500 font-bold">📱 ${escapeHtml(o.customer_phone || o.phone)}</span>` : ''}
-                </div>
-                ${(o.customer_address || o.address) ? `<div class="font-extrabold text-slate-700">📍 ${escapeHtml(o.customer_address || o.address)}</div>` : ''}
-                <div class="font-bold text-slate-600">🛒 ${escapeHtml(itemsTxt)} — <span class="font-black text-slate-900">${brl(o.total)}</span></div>
-                ${extraPayPill ? `<div class="pt-1">${extraPayPill}</div>` : ''}
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                ${!isCanc && !isDone ? `
-                  <button type="button" onclick="openDeliveryEditModal(${o.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-black cursor-pointer">✏️ Editar</button>
-                  <button type="button" onclick="toggleDeliveryUrgent(${o.id})" class="px-2.5 py-1.5 rounded-xl text-xs font-black cursor-pointer ${o.is_urgent ? 'bg-red-100 text-red-800 border border-red-300' : 'bg-red-600 hover:bg-red-700 text-white'}">${o.is_urgent ? 'Tirar Urg.' : '🚨 Urgente'}</button>
-                  ${st === 'waiting'
-                    ? `<button type="button" onclick="markDeliveryOut(${o.id})" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black shadow cursor-pointer">🛵 Saiu + Whats</button>`
-                    : `<button type="button" onclick="returnDeliveryToQueue(${o.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-black cursor-pointer">↩️ Voltar p/ Fila</button>
-                       <button type="button" onclick="openDeliveryWhats(${o.id})" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black cursor-pointer">💬 Whats</button>`}
-                  ${isCod
-                    ? `<button type="button" onclick="openDeliverySettleModal(${o.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow cursor-pointer">💵 Confirmar Acerto</button>`
-                    : `<button type="button" onclick="markPaidDeliveryDone(${o.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow cursor-pointer">✅ Entregue</button>`}
-                  <button type="button" onclick="cancelDeliveryOrder(${o.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black cursor-pointer">❌ Cancelar</button>
-                ` : ''}
-                ${isDone ? `
-                  <button type="button" onclick="openDeliveryEditModal(${o.id})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-black cursor-pointer">✏️ Editar</button>
-                  <button type="button" onclick="returnDeliveryToQueue(${o.id})" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black cursor-pointer">↩️ Voltar p/ Fila</button>
-                  <button type="button" onclick="cancelDeliveryOrder(${o.id})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black cursor-pointer">❌ Cancelar</button>
-                ` : ''}
-                ${!isCanc ? `<button type="button" onclick="printSingleDeliverySlip(${o.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black cursor-pointer">🖨️</button>` : ''}
-              </div>
-            </div>
-          </div>`;
-      }).join('');
+      const histNote = (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? '<div class="text-[11px] font-black text-slate-500 px-1">Histórico dos últimos 30 dias (' + list.length + ' pedido' + (list.length === 1 ? '' : 's') + ')</div>' : '';
+      box.innerHTML = histNote + list.map(delivCardHtml).join('');
     }
 
     function openDeliveryWhats(id) {
       const o = appOrders.find(x => x.id === id); if (!o) return;
       const digits = String(o.customer_phone || o.phone || '').replace(/\D/g, '');
-      if (digits.length < 10) { showToast('⚠️ Cliente sem número de WhatsApp cadastrado.'); return; }
+      if (digits.length < 10) { showToast('⚠️ Cliente sem número de WhatsApp. Toque em ✏️ Editar e preencha.'); return; }
       const first = (o.customer_name || 'cliente').split(' ')[0];
-      const msg = `Olá, ${first}! 😊 Sua entrega acabou de sair da loja e está a caminho. Muito obrigado pela preferência e tenha um ótimo dia!`;
+      const loja = currentStore?.name ? ` da ${currentStore.name}` : '';
+      const st = o.delivery_status || 'waiting';
+      const cod = delivPay(o) === 'cod';
+      const ch = parseFloat(o.change_for) || 0;
+      let msg;
+      if (st === 'out') {
+        msg = `Olá, ${first}! 😊 Aqui é a equipe${loja}. Sua entrega acabou de sair e está a caminho.` +
+          (cod ? ` Valor a pagar na entrega: ${brl(o.total)} (${normalizePayMethod(o.pay_method)}${ch > 0 ? ', troco para ' + brl(ch) : ''}).` : ' O pagamento já está confirmado.') +
+          ' Obrigado pela preferência!';
+      } else if (st === 'done') {
+        msg = `Olá, ${first}! 😊 Obrigado pela preferência${loja ? ' em' + loja.replace(' da ', ' ') : ''}! Qualquer coisa é só chamar.`;
+      } else {
+        msg = `Olá, ${first}! 😊 Aqui é a equipe${loja}. Recebemos o seu pedido e ele já está sendo separado. Avisamos assim que sair para entrega.`;
+      }
       window.open(`https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
@@ -5334,10 +5437,76 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         const { error } = await sb.from('customer_orders').update({ delivery_status: 'out' }).eq('id', id);
         if (error) { showToast('❌ Erro ao atualizar entrega: ' + error.message); return; }
         mbSelectedBatch.delete(id);
+        delivLogId(id, 'Saiu para entrega');
         await loadAppOrders();
-        openDeliveryWhats(id);
-        showToast('🛵 Pedido marcado NA RUA e WhatsApp aberto!');
+        showToast('🛵 Saiu para entrega! Se quiser, toque em 💬 Avisar cliente.');
       } finally { deliveryActionBusy = false; }
+    }
+
+    async function markDeliveryDoneAndPull(id) {
+      const o = appOrders.find(x => x.id === id); if (!o || deliveryActionBusy) return;
+      if (delivPay(o) === 'paid') { markDeliveryDone(id); return; }
+      if (!navigator.onLine) { showToast('🟠 Sem internet. Tente de novo quando a conexão voltar.'); return; }
+      const ok = await markDeliveryDone(id, true);
+      if (ok) pullDeliveryToCaixa(id);
+    }
+
+    async function markDeliveryDone(id, quiet) {
+      const o = appOrders.find(x => x.id === id); if (!o || deliveryActionBusy) return false;
+      deliveryActionBusy = true;
+      try {
+        const { error } = await sb.from('customer_orders').update({ delivery_status: 'done', is_urgent: false }).eq('id', id);
+        if (error) { showToast('❌ Erro ao marcar como entregue: ' + error.message); return false; }
+        delivLogId(id, 'Marcou como entregue' + (delivPay(o) === 'cod' ? ' (falta lançar o pagamento no caixa)' : ''));
+        await loadAppOrders();
+        if (!quiet) showToast(delivPay(o) === 'paid' ? '✅ Entrega concluída!' : '📦 Entregue! Falta lançar o pagamento: toque em 📥 Puxar para o caixa.');
+        return true;
+      } finally { deliveryActionBusy = false; }
+    }
+
+    async function delivStepBack(id) {
+      const o = appOrders.find(x => x.id === id); if (!o || deliveryActionBusy) return;
+      const st = o.delivery_status || 'waiting';
+      const prev = st === 'done' ? 'out' : (st === 'out' ? 'waiting' : null);
+      if (!prev) return;
+      deliveryActionBusy = true;
+      try {
+        const { error } = await sb.from('customer_orders').update({ delivery_status: prev }).eq('id', id);
+        if (error) { showToast('❌ Erro ao voltar um passo: ' + error.message); return; }
+        delivLogId(id, 'Voltou um passo (' + (prev === 'out' ? 'para Na rua' : 'para Na fila') + ')');
+        await loadAppOrders();
+        showToast(prev === 'out' ? '↩️ Voltou para "Na rua".' : '↩️ Voltou para "Na fila".');
+      } finally { deliveryActionBusy = false; }
+    }
+
+    function pullDeliveryToCaixa(id) {
+      const idx = appOrders.findIndex(x => x.id === id); if (idx < 0) return;
+      const o = appOrders[idx];
+      if ((o.delivery_status || 'waiting') === 'cancelled') return;
+      if (delivPay(o) === 'paid') { showToast('✅ Este pedido já foi pago e lançado no caixa.'); return; }
+      if (!navigator.onLine) { showToast('🟠 Sem internet. Puxe o pedido quando a conexão voltar.'); return; }
+      if (activeAppOrderId === o.id && cupom.length) { closeModal('modal-motoboy'); showToast('Este pedido já está no caixa. Escolha a forma de pagamento.'); return; }
+      if (cupom.length) { openPullBusy(o); return; }
+      closeModal('modal-motoboy');
+      delivLogId(id, 'Puxou para o caixa (para lançar o pagamento)');
+      pullAppOrder(idx);
+    }
+
+    function openPullBusy(o) {
+      pullBusyId = o.id;
+      document.getElementById('pull-busy-text').innerHTML = `O caixa está com uma venda aberta (<b>${cupom.length} item(ns)</b> · ${brl(getCupomNetTotal())}).<br>O pedido de <b>${escapeHtml(o.customer_name || o.name || 'Cliente')}</b> não pode ser misturado nela.`;
+      openModal('modal-pull-busy');
+    }
+    function pullBusyNome() { const o = appOrders.find(x => x.id === pullBusyId); return o ? (o.customer_name || o.name || 'Cliente') : 'o cliente'; }
+    function pullBusyFinishFirst() {
+      const n = pullBusyNome();
+      closeModal('modal-pull-busy'); closeModal('modal-motoboy');
+      showToast(`Termine a venda atual. Depois abra 🛵 Painel e toque em 📥 Puxar para o caixa no pedido de ${n}.`);
+    }
+    function pullBusyLater() {
+      const n = pullBusyNome();
+      closeModal('modal-pull-busy');
+      showToast(`Ok! O pedido de ${n} continua na lista, esperando para ser lançado.`);
     }
 
     async function toggleDeliveryUrgent(id) {
@@ -5353,6 +5522,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           res = await sb.from('customer_orders').update({ is_urgent: false, urgent_deadline: '' }).eq('id', id);
         }
         if (res?.error) { showToast('❌ Erro ao alterar urgência: ' + res.error.message); return; }
+        delivLogId(id, o.is_urgent ? 'Tirou a urgência' : 'Marcou como urgente');
         await loadAppOrders();
       } finally { deliveryActionBusy = false; }
     }
@@ -5391,6 +5561,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function cancelDeliveryOrder(id) {
       const o = appOrders.find(x => x.id === id); if (!o || deliveryActionBusy) return;
       const hasLinkedSale = Boolean(o.linked_sale_id);
+      const hadStock = Boolean(o.stock_deducted);
       if (!confirm(`Cancelar o pedido #${o.id} de ${(o.customer_name || o.name || 'Cliente')}?\n\nOs produtos voltarão para o estoque automaticamente${hasLinkedSale ? ' e o valor será estornado do caixa' : ''}.`)) return;
       deliveryActionBusy = true;
       try {
@@ -5399,7 +5570,12 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           if (sErr) { showToast('❌ Erro ao estornar venda: ' + sErr.message); return; }
         }
         if (o.stock_deducted) {
-          for (const it of (parseOrderItems(o.items))) {
+          let itemsBack = parseOrderItems(o.items);
+          if (hasLinkedSale) {
+            const { data: sl } = await sb.from('pdv_sales').select('items').eq('id', o.linked_sale_id).single();
+            if (sl && Array.isArray(sl.items) && sl.items.length) itemsBack = sl.items;
+          }
+          for (const it of itemsBack) {
             if (it.product_id && Number(it.qty) > 0) {
               await pdvAdjustFamilyStock(it.product_id, Math.abs(Number(it.qty)));
             }
@@ -5407,6 +5583,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         }
         const { error } = await sb.from('customer_orders').update({ delivery_status: 'cancelled', is_urgent: false, stock_deducted: false, linked_sale_id: null }).eq('id', id);
         if (error) { showToast('❌ Erro ao cancelar pedido: ' + error.message); return; }
+        delivLogId(id, 'Cancelou o pedido' + (hasLinkedSale ? ' (venda estornada)' : '') + (hadStock ? ' (produtos devolvidos ao estoque)' : ''), 'cancel_pedido');
         await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
         showToast(hasLinkedSale
           ? '❌ Pedido cancelado · Estornado do caixa e produtos devolvidos ao estoque.'
@@ -5493,6 +5670,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const rad = document.querySelector(`input[name="deliv-ed-paystatus"][value="${(o.pay_status || 'cod') === 'paid' ? 'paid' : 'cod'}"]`);
       if (rad) rad.checked = true;
       toggleDelivEditChange();
+      document.getElementById('deliv-ed-payinfo').textContent = (o.pay_status || 'cod') === 'paid' ? '✅ Já pago e lançado no caixa. O pagamento só muda pelo caixa.' : '💰 A cobrar. Quando for pago, toque em 📥 Puxar para o caixa (o pagamento só entra pelo caixa).';
       document.getElementById('deliv-ed-method').value = normalizePayMethod(o.pay_method);
       document.getElementById('deliv-ed-change').value = o.change_for ? String(o.change_for).replace('.', ',') : '';
       document.getElementById('deliv-ed-name').value = (o.customer_name || o.name || '');
@@ -5509,7 +5687,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const o = appOrders.find(x => x.id === delivEditId); if (!o || deliveryActionBusy) return;
       deliveryActionBusy = true;
       try {
-        const payStatus = document.querySelector('input[name="deliv-ed-paystatus"]:checked')?.value || 'cod';
+        const payStatus = delivPay(o);
         const method = normalizePayMethod(document.getElementById('deliv-ed-method').value);
         const changeFor = payStatus === 'cod' ? parseBrNumber(document.getElementById('deliv-ed-change').value) : 0;
         const tot = parseFloat(o.total) || 0;
@@ -5531,52 +5709,48 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         };
         if (o.delivery_status !== 'done') upd.original_pay_status = payStatus;
 
-        // Sincronia contábil total com F12 (pdv_sales)
-        if (payStatus === 'paid' && !o.linked_sale_id) {
-          const { data: sRes, error: sErr } = await sb.from('pdv_sales').insert({
-            store_id: currentStore.id,
-            client_name: upd.customer_name || 'Cliente Entrega',
-            operator_email: currentUser?.email || '',
-            items: parseOrderItems(o.items),
-            payments: [{ method, amount: tot }],
-            subtotal: tot, discount_amount: 0, extra_amount: 0, total: tot,
-            status: 'completed', origin: o.origin || 'app', app_order_id: o.id,
-            local_uid: 'editpaid_' + o.id + '_' + Date.now()
-          }).select('id').single();
-          if (sErr) { showToast('❌ Erro ao lançar pagamento no caixa: ' + sErr.message); return; }
-          upd.linked_sale_id = sRes?.id || null;
-        } else if (payStatus === 'paid' && o.linked_sale_id) {
+        const mud = [];
+        if ((o.customer_name || o.name || '') !== upd.customer_name) mud.push('nome');
+        if (foneLimpo(o.customer_phone || o.phone || '') !== upd.customer_phone) mud.push('telefone');
+        if ((o.customer_address || o.address || '') !== upd.customer_address) mud.push('endereço');
+        if (normalizePayMethod(o.pay_method) !== upd.pay_method) mud.push('forma de pagamento: ' + normalizePayMethod(o.pay_method) + ' → ' + upd.pay_method);
+        if ((parseFloat(o.change_for) || 0) !== upd.change_for) mud.push('troco');
+        if ((o.scheduled_time || '') !== upd.scheduled_time) mud.push('horário marcado');
+        if (!!o.is_urgent !== upd.is_urgent) mud.push('urgência');
+        // o pagamento so entra pelo caixa; aqui so acerta a forma de pagamento da venda ja lancada
+        if (payStatus === 'paid' && o.linked_sale_id) {
           await sb.from('pdv_sales').update({ payments: [{ method, amount: tot }] }).eq('id', o.linked_sale_id);
-        } else if (payStatus === 'cod' && o.linked_sale_id) {
-          await sb.from('pdv_sales').update({ status: 'cancelled' }).eq('id', o.linked_sale_id);
-          upd.linked_sale_id = null;
         }
 
         const { error } = await sb.from('customer_orders').update(upd).eq('id', o.id);
         if (error) { showToast('❌ Erro ao salvar edição: ' + error.message); return; }
         closeModal('modal-delivery-edit');
+        delivLogId(o.id, 'Editou o pedido' + (mud.length ? ' (mudou: ' + mud.join(', ') + ')' : ' (sem mudanças)'));
         await Promise.all([loadAppOrders(), loadTodaySales()]);
         showToast(`💾 Pedido #${o.id} atualizado e sincronizado com o caixa!`);
       } finally { deliveryActionBusy = false; }
     }
 
     function openMotoboySummaryModal() {
-      const pendingCod = appOrders.filter(o => (o.delivery_status || 'waiting') !== 'done' && (o.delivery_status || 'waiting') !== 'cancelled' && (o.pay_status || 'cod') === 'cod');
+      const cods = appOrders.filter(o => delivPay(o) === 'cod' && (o.delivery_status || 'waiting') !== 'cancelled');
+      const withBoy = cods.filter(o => (o.delivery_status || 'waiting') !== 'waiting');
+      const inStore = cods.filter(o => (o.delivery_status || 'waiting') === 'waiting');
       const byM = { Dinheiro: 0, Débito: 0, Crédito: 0, PIX: 0 };
-      pendingCod.forEach(o => { const k = normalizePayMethod(o.pay_method); byM[k] = (byM[k] || 0) + (parseFloat(o.total) || 0); });
-      const tot = pendingCod.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      withBoy.forEach(o => { const k = normalizePayMethod(o.pay_method); byM[k] = (byM[k] || 0) + (parseFloat(o.total) || 0); });
+      const tot = withBoy.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const totStore = inStore.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const box = (ico, lbl, v) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] font-bold text-slate-500">${ico} ${lbl}</div><div class="text-base font-black text-slate-900">${brl(v)}</div></div>`;
       document.getElementById('mb-summary-body').innerHTML = `
-        <p class="font-bold text-slate-500">Conferência privada do malote (não fica exposta no balcão).</p>
+        <p class="font-bold text-slate-500">Pedidos a cobrar que já saíram da loja (na rua ou entregues) e ainda não foram lançados no caixa. Tela privada, não fica exposta no balcão.</p>
         <div class="grid grid-cols-2 gap-2">
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] font-bold text-slate-500">💵 Dinheiro</div><div class="text-base font-black text-slate-900">${brl(byM.Dinheiro)}</div></div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] font-bold text-slate-500">💳 Débito</div><div class="text-base font-black text-slate-900">${brl(byM.Débito)}</div></div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] font-bold text-slate-500">💳 Crédito</div><div class="text-base font-black text-slate-900">${brl(byM.Crédito)}</div></div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5"><div class="text-[11px] font-bold text-slate-500">💠 Pix</div><div class="text-base font-black text-slate-900">${brl(byM.PIX)}</div></div>
+          ${box('💵', 'Dinheiro', byM.Dinheiro)}${box('💳', 'Débito', byM['Débito'])}${box('💳', 'Crédito', byM['Crédito'])}${box('💠', 'Pix', byM.PIX)}
         </div>
         <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3 flex items-center justify-between">
-          <span class="font-black text-orange-950">Total pendente (${pendingCod.length} pedidos):</span>
+          <span class="font-black text-orange-950">O motoboy deve trazer (${withBoy.length} pedido${withBoy.length === 1 ? '' : 's'}):</span>
           <span class="text-lg font-black text-orange-700">${brl(tot)}</span>
-        </div>`;
+        </div>
+        ${inStore.length ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-slate-600">Ainda na loja (não saíram): ${inStore.length} pedido${inStore.length === 1 ? '' : 's'} · ${brl(totStore)}</div>` : ''}
+        <p class="font-bold text-slate-600">Quando o motoboy voltar, toque em <b>📥 Puxar para o caixa</b> em cada pedido para lançar o dinheiro.</p>`;
       openModal('modal-motoboy-summary');
     }
 
@@ -6321,7 +6495,7 @@ const _swStore=window.switchPdvGlobalStore;window.switchPdvGlobalStore=function(
   need('trocarLoja',0,'trocar de loja / filial',()=>{if(sel)sel.value=newSlug;_swStore(newSlug);});
 };
 const _cm=window.confirmCashMove;window.confirmCashMove=async function(){const amt=parseBrNumber(document.getElementById('mv-val')?.value);const t=cashMoveType;const note=(document.getElementById('mv-note')?.value||'').trim();const r=await _cm.apply(this,arguments);if(amt>0&&document.getElementById('modal-caixa-move').classList.contains('hidden'))l2log('sangria',`${t==='sangria'?'Retirada':'Suprimento'} de ${brl(amt)}${note?' · '+note:''}`,null);return r;};
-const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}`,null);return r;};
+const _fin=window.finalizeConfirmedSale;window.finalizeConfirmedSale=async function(){const tot=+(getCupomSubtotal()-(+discountAmount||0)+(+extraAmount||0)).toFixed(2);const n=cupom.length;const pays=(currentPayments||[]).map(p=>p.method).join(' + ');const oid=(typeof activeAppOrderId!=='undefined'&&activeAppOrderId)?activeAppOrderId:null;const r=await _fin.apply(this,arguments);if(active()&&!cupom.length&&n)l2log('venda',`Venda de ${brl(tot)} · ${n} item(ns) · ${pays}${oid?' · pedido de entrega #'+oid:''}`,null);return r;};
 
 /* ----- ✏️ ajustar valor de um item ----- */
 let ajIdx=null,ajMode='preco',ajList=false;
@@ -6447,16 +6621,16 @@ function rNiv(){
     l2log('equipe','Mudou as permissões dos níveis',ovBy);nMsg='<div class="note ok">✅ Níveis salvos. Já valem neste caixa.</div>';renderOv();};
 }
 function rNivKeep(){const y=$('#l2-body').scrollTop;renderOv();$('#l2-body').scrollTop=y;}
-const AL={entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',abertura:'🔓 Abertura',fechamento:'🔒 Fechamento',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado',troca_pagto:'💳 Pagamento',reabriu_venda:'✏️ Reaberta',saida:'📤 Saída',contagem:'🔢 Contagem'};
-let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item'];
+const AL={entrega:'🛵 Entrega',cancel_pedido:'🗑️ Pedido',entrada:'📥 Entrada',entrou:'👤 Entrou',venda:'🛒 Venda',cancel_item:'🗑️ Item',cancel_venda:'🗑️ Venda',desconto:'🏷️ Desconto',sangria:'💵 Caixa',abertura:'🔓 Abertura',fechamento:'🔒 Fechamento',troca:'🔄 Troca',equipe:'👥 Equipe',pin_errado:'⚠️ PIN errado',troca_pagto:'💳 Pagamento',reabriu_venda:'✏️ Reaberta',saida:'📤 Saída',contagem:'🔢 Contagem'};
+let dFil='',dQ='';const STK=['entrada','troca','venda','cancel_venda','cancel_item','cancel_pedido'];
 const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rDia(){
   body().innerHTML=tabs()+'<div class="note">Carregando...</div>';
-  const{data,error}=await sb.from('pdv_audit_log').select('created_at,staff_name,action,details').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(200);
+  const{data,error}=await sb.from('pdv_audit_log').select('created_at,staff_name,action,details').eq('store_id',currentStore.id).order('created_at',{ascending:false}).limit(500);
   if(L2.tab!=='dia')return;
   if(error){body().innerHTML=tabs()+`<div class="note bad">Não consegui ler o diário: ${esc(error.message)}</div>`;return bindTabs();}
   const q=nrm(dQ).trim();const rows=(data||[]).filter(r=>(!dFil||r.action===dFil||(dFil==='cancel'&&/^cancel/.test(r.action))||(dFil==='estoque'&&STK.includes(r.action)))&&(!q||q.split(/\s+/).every(w=>nrm((r.details&&r.details.what)||'').includes(w)||nrm(r.staff_name).includes(w))));
-  body().innerHTML=tabs()+`<div class="row"><select class="fld" id="l2df"><option value="">Tudo</option><option value="estoque" ${dFil==='estoque'?'selected':''}>📦 Estoque (entrou e saiu)</option><option value="cancel" ${dFil==='cancel'?'selected':''}>🗑️ Cancelamentos</option>${['entrada','desconto','troca','venda','sangria','entrou','equipe','pin_errado'].map(k=>`<option value="${k}" ${dFil===k?'selected':''}>${AL[k]}</option>`).join('')}</select><input class="fld" id="l2dq" placeholder="🔎 Produto ou pessoa" value="${esc(dQ)}" style="flex:1 1 150px;min-width:0"><span style="color:#64748b;font-weight:700">${rows.length}</span></div>`+
+  body().innerHTML=tabs()+`<div class="row"><select class="fld" id="l2df"><option value="">Tudo</option><option value="estoque" ${dFil==='estoque'?'selected':''}>📦 Estoque (entrou e saiu)</option><option value="cancel" ${dFil==='cancel'?'selected':''}>🗑️ Cancelamentos</option>${['entrega','entrada','desconto','troca','venda','sangria','entrou','equipe','pin_errado'].map(k=>`<option value="${k}" ${dFil===k?'selected':''}>${AL[k]}</option>`).join('')}</select><input class="fld" id="l2dq" placeholder="🔎 Produto ou pessoa" value="${esc(dQ)}" style="flex:1 1 150px;min-width:0"><span style="color:#64748b;font-weight:700">${rows.length}</span></div>`+
   (rows.length?rows.map(r=>`<div class="lg"><time>${fmtT(r.created_at)}</time><div style="flex:1;min-width:0"><b>${AL[r.action]||esc(r.action)}</b> · ${esc(r.staff_name||'—')}<div style="color:#334155">${esc(r.details&&r.details.what||'')}${r.details&&r.details.by&&r.details.by!==r.staff_name?` <b style="color:#0f766e">🔑 liberado por ${esc(r.details.by)}</b>`:''}</div></div></div>`).join(''):'<div class="note">Nada anotado ainda.</div>');
   bindTabs();$('#l2df').onchange=e=>{dFil=e.target.value;rDia();};let dqT=null;$('#l2dq').oninput=e=>{dQ=e.target.value;clearTimeout(dqT);dqT=setTimeout(()=>{const pos=e.target.selectionStart;rDia().then(()=>{const i=$('#l2dq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}});},350);};
 }
@@ -7520,8 +7694,8 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
 
   window.pdvNegOk = function () { try { return !!(window.__PV_NEG || (currentStore && currentStore.allow_negative_stock === true)); } catch (e) { return false; } };
 
-  window.persistSale = async function (salePayload) {
-    if (!pdvNegOk()) return oldPersist(salePayload);
+  window.persistSale = async function (salePayload, preDeducted) {
+    if (!pdvNegOk()) return oldPersist(salePayload, preDeducted);
     if (!navigator.onLine) { const q = getOfflineQueue(); q.push(salePayload); saveOfflineQueue(q); return null; }
     try {
       const r = await sb.rpc('pdv_finalize_sale', { p_sale: salePayload });
@@ -7529,9 +7703,10 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       const d = (r && r.data) || {};
       applyStock(d);
       if (d.short && d.short.length) aviso(d.short);
+      if (preDeducted) { for (const k of Object.keys(preDeducted)) { if (preDeducted[k] > 0) await pdvAdjustFamilyStock(isNaN(Number(k)) ? k : Number(k), Math.abs(preDeducted[k])); } }
       return { id: d.id };
     } catch (e) {
-      if (noFn(e)) { console.warn('[estoque-curto] função nova ausente, usando o jeito antigo'); return oldPersist(salePayload); }
+      if (noFn(e)) { console.warn('[estoque-curto] função nova ausente, usando o jeito antigo'); return oldPersist(salePayload, preDeducted); }
       console.warn('[Offline fallback]', e);
       const q = getOfflineQueue(); q.push(salePayload); saveOfflineQueue(q);
       showToast('🟠 Venda salva na fila local e será sincronizada assim que o banco responder.');
@@ -8001,6 +8176,13 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     var cnt=parseBrNumber($('fx-cont').value); if(!$('fx-cont').value){ showToast('Digite quanto você contou na gaveta.'); $('fx-cont').focus(); return; }
     var f=getFixo(); var exp=Number(window.__expCash||0); var dif=+(cnt-exp).toFixed(2);
     var lev=(f>0&&cnt>f)?+(cnt-f).toFixed(2):0;
+    try{
+      var pend=(typeof delivNeedsPost==='function'&&typeof appOrders!=='undefined')?appOrders.filter(delivNeedsPost):[];
+      if(pend.length){
+        var ptot=pend.reduce(function(s,o){return s+(parseFloat(o.total)||0);},0);
+        if(!confirm('⚠️ Tem '+pend.length+' entrega(s) já feita(s) SEM o pagamento lançado no caixa ('+brl(ptot)+').\n\nSe fechar agora, esse dinheiro não entra na conta de hoje e a contagem pode não bater.\n\nFechar mesmo assim?')) return;
+      }
+    }catch(e){}
     var go=async function(by){
       if(busy) return; busy=true; $('fx-reg').disabled=true;
       try{
