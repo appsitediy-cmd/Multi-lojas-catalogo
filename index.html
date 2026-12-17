@@ -3330,6 +3330,34 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       if (Array.isArray(store.weights)) weights = store.weights;
     }
 
+    function custItemsLegiveis(raw) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s || s.charAt(0) !== '[') return s;
+      try {
+        const arr = JSON.parse(s);
+        if (!Array.isArray(arr)) return s;
+        const parts = arr.map(it => {
+          if (!it || typeof it !== 'object') return '';
+          const nm = String(it.name || '').trim();
+          if (!nm) return '';
+          const q = Number(it.qty);
+          const qs = (isFinite(q) && q > 0) ? String(q).replace('.', ',') : '1';
+          return qs + 'x ' + nm;
+        }).filter(Boolean);
+        return parts.length ? parts.join(', ') : s;
+      } catch (e) { return s; }
+    }
+    function custPedidoDoCaixa(o) { return !!(o && (o.linkedSaleId || o.stockDeducted)); }
+    function custPedidoEmAndamento(o) {
+      if (!o) return false;
+      const ds = o.deliveryStatus, ps = o.payStatus;
+      if (!(ds === 'waiting' || ds === 'out' || (ds === 'done' && ps === 'cod'))) return false;
+      const t = getOrderDateObj(o);
+      const dias = t ? (Date.now() - t.getTime()) / 86400000 : 999;
+      return dias <= 30;
+    }
+    function custSemFone(o) { return String(o && o.phone || '').replace(/\D/g, '').length < 8; }
+
     async function loadCustomerOrdersFromCloud() {
       if (!sb || !currentStoreId) return;
       const { data, error } = await sb
@@ -3343,12 +3371,18 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           name: o.name || 'Cliente',
           phone: o.phone,
           address: o.address,
-          items: o.items || '',
+          items: custItemsLegiveis(o.items),
+          itemsRaw: o.items || '',
           total: parseFloat(o.total) || 0,
           payment: o.payment || '',
           notes: o.notes || '',
           orderDateIso: o.order_date,
-          date: formatIsoToBR(o.order_date)
+          date: formatIsoToBR(o.order_date),
+          deliveryStatus: o.delivery_status || '',
+          payStatus: o.pay_status || '',
+          linkedSaleId: o.linked_sale_id || null,
+          stockDeducted: !!o.stock_deducted,
+          origin: o.origin || ''
         }));
         updateCustomersCountBadge();
       }
@@ -11153,7 +11187,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                 ${freqBadge}
                 ${missingBadge}
               </div>
-              <p class="text-[11px] font-bold text-brand-primary mt-0.5">📞 ${c.phone} • Última: ${c.latestOrder.date}</p>
+              <p class="text-[11px] font-bold text-brand-primary mt-0.5">📞 ${c.phone || 'sem telefone'} • Última: ${c.latestOrder.date}</p>
             </div>
             <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shrink-0">R$ ${formatPriceBR(c.totalSpent)}</span>
           </div>
@@ -11163,7 +11197,9 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           </div>
           <div class="flex items-center justify-between pt-1 gap-2" onclick="event.stopPropagation()">
             <button onclick="openCustomerHistoryModal('${escAttr(c.key)}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition">📋 Ver Histórico (${c.orders.length})</button>
-            <button onclick="openReheatModal(${c.latestOrder.id})" class="flex-1 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold px-3 py-1.5 rounded-xl text-[11px] shadow-sm transition">💬 Reaquecer</button>
+            ${custSemFone(c.latestOrder)
+              ? `<button onclick="openReheatModal(${c.latestOrder.id})" class="flex-1 bg-slate-200 text-slate-600 font-bold px-3 py-1.5 rounded-xl text-[11px] border border-slate-300">📵 Sem telefone</button>`
+              : `<button onclick="openReheatModal(${c.latestOrder.id})" class="flex-1 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold px-3 py-1.5 rounded-xl text-[11px] shadow-sm transition">💬 Reaquecer</button>`}
           </div>
         </div>
       `; }).join('');
@@ -11175,7 +11211,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       if (!client) return;
 
       document.getElementById('hist-client-name').textContent = `👤 ${client.name}`;
-      document.getElementById('hist-client-contact').textContent = `📞 ${client.phone} • 📍 ${client.address || '-'}`;
+      document.getElementById('hist-client-contact').textContent = `📞 ${client.phone || 'sem telefone'} • 📍 ${client.address || '-'}`;
 
       const ordersSorted = [...client.orders].sort((a, b) => {
         const da = getOrderDateObj(a);
@@ -11202,7 +11238,9 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         </div>
         ${client.notes ? `<div class="bg-[#FEFCE8] border border-[#F7D046] rounded-xl px-3 py-2 text-xs text-[#855E00]"><strong>📝 Anotações / Pet:</strong> ${client.notes}</div>` : ''}
         <div class="flex gap-2">
-          <button onclick="openReheatModal(${client.latestOrder.id})" class="flex-1 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-extrabold py-2 rounded-xl text-xs shadow-sm transition">💬 Reaquecer no WhatsApp</button>
+          ${custSemFone(client.latestOrder)
+            ? `<button onclick="openReheatModal(${client.latestOrder.id})" class="flex-1 bg-slate-200 text-slate-600 font-extrabold py-2 rounded-xl text-xs border border-slate-300">📵 Sem telefone (edite o registro)</button>`
+            : `<button onclick="openReheatModal(${client.latestOrder.id})" class="flex-1 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-extrabold py-2 rounded-xl text-xs shadow-sm transition">💬 Reaquecer no WhatsApp</button>`}
           <button onclick="openNewOrderForClient('${escAttr(client.name)}', '${escAttr(client.phone)}', '${escAttr(client.address)}', '${escAttr(client.notes)}')" class="flex-1 bg-brand-primary hover:opacity-90 text-white font-extrabold py-2 rounded-xl text-xs shadow-sm transition">+ Nova Compra</button>
         </div>
         <div class="pt-1">
@@ -11215,6 +11253,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                   <span class="text-xs font-black text-emerald-700">R$ ${formatPriceBR(o.total)}</span>
                 </div>
                 <p class="text-xs font-semibold text-slate-800">📦 ${o.items || 'Sem itens detalhados'}</p>
+                ${custPedidoEmAndamento(o) ? '<p class="text-[10px] font-black text-amber-800 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1">🛵 Entrega em andamento: acompanhe pela fila de Entregas do caixa</p>' : (custPedidoDoCaixa(o) ? '<p class="text-[10px] font-black text-slate-600 bg-slate-100 border border-slate-300 rounded-lg px-2 py-1">🧾 Compra feita pelo caixa: produtos, valor e pagamento ficam travados aqui</p>' : '')}
                 <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
                   <span>💳 ${o.payment || 'Não informado'}</span>
                   <div class="flex gap-1.5">
@@ -11256,6 +11295,18 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       document.getElementById('edit-cust-total').value = c ? formatPriceBR(c.total) : '';
       document.getElementById('edit-cust-payment').value = c ? (c.payment || '') : '';
       document.getElementById('edit-cust-notes').value = c ? (c.notes || '') : '';
+      const _lock = !!(c && custPedidoDoCaixa(c));
+      ['edit-cust-date', 'edit-cust-items', 'edit-cust-total', 'edit-cust-payment'].forEach(i => {
+        const el = document.getElementById(i); if (!el) return;
+        el.disabled = _lock; el.style.opacity = _lock ? '0.55' : ''; el.style.cursor = _lock ? 'not-allowed' : '';
+      });
+      let _ln = document.getElementById('edit-cust-lock-note');
+      if (!_ln) {
+        _ln = document.createElement('div'); _ln.id = 'edit-cust-lock-note';
+        _ln.className = 'text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2';
+        const _it = document.getElementById('edit-cust-items'); if (_it && _it.parentElement) _it.parentElement.parentElement.insertBefore(_ln, _it.parentElement);
+      }
+      if (_ln) { _ln.textContent = '🧾 Esta compra foi feita pelo caixa. Aqui você muda só nome, telefone, endereço e anotações. Produtos, valor e pagamento ficam como no caixa.'; _ln.style.display = _lock ? '' : 'none'; }
       document.getElementById('edit-customer-modal').classList.remove('hidden');
     }
 
@@ -11285,11 +11336,18 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         order_date: orderDateIso
       };
 
+      const _cur = idVal ? customerOrders.find(x => x.id == idVal) : null;
+      const _mirror = { customer_name: payload.name, customer_phone: payload.phone, customer_address: payload.address };
       if (idVal) {
-        const { error } = await sb.from('customer_orders').update(payload).eq('id', parseInt(idVal, 10));
+        let upd = Object.assign({}, payload, _mirror);
+        if (_cur && custPedidoDoCaixa(_cur)) {
+          upd = { name: payload.name, phone: payload.phone, address: document.getElementById('edit-cust-address').value.trim(), notes: payload.notes, customer_name: payload.name, customer_phone: payload.phone, customer_address: document.getElementById('edit-cust-address').value.trim() };
+        }
+        const { error } = await sb.from('customer_orders').update(upd).eq('id', parseInt(idVal, 10));
         if (error) { showToast("⚠️ Erro ao atualizar cliente."); return; }
       } else {
-        const { error } = await sb.from('customer_orders').insert(payload);
+        const novo = Object.assign({}, payload, _mirror, { delivery_status: 'done', pay_status: 'paid', original_pay_status: 'paid', origin: 'balcao' });
+        const { error } = await sb.from('customer_orders').insert(novo);
         if (error) { showToast("⚠️ Erro ao salvar cliente."); return; }
       }
       await loadCustomerOrdersFromCloud();
@@ -11303,7 +11361,12 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     }
 
     function deleteCustomerRecord(id, clientKey = null) {
-      openConfirmModal("Deseja excluir este registro de compra?", async () => {
+      const _o = customerOrders.find(c => c.id == id);
+      if (custPedidoEmAndamento(_o)) {
+        showToast('⚠️ Esta entrega ainda está em andamento. Cancele ou conclua pela fila de 🛵 Entregas do caixa antes de excluir.');
+        return;
+      }
+      openConfirmModal(custPedidoDoCaixa(_o) ? "Excluir este registro? A venda continua registrada no caixa e o estoque não muda." : "Deseja excluir este registro de compra?", async () => {
         if (sb) {
           const { error } = await sb.from('customer_orders').delete().eq('id', id);
           if (error) { showToast("⚠️ Erro ao excluir registro."); return; }
@@ -11323,6 +11386,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     function openReheatModal(id) {
       const c = customerOrders.find(item => item.id == id);
       if (!c) return;
+      if (custSemFone(c)) { showToast('⚠️ Este cliente não tem telefone. Toque em ✏️ Editar e informe o telefone com DDD.'); return; }
       document.getElementById('reheat-phone').value = c.phone;
       document.getElementById('reheat-client-label').textContent = `Para: ${c.name} (${c.phone})`;
       const days = getDaysSinceOrder(c.date);
@@ -15220,6 +15284,11 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
   window.gExcluirCliente = function(key){
     const c = buildGroupedCustomers(customerOrders).find(x => x.key === key);
     if (!c) return;
+    const _emAnd = c.orders.filter(custPedidoEmAndamento);
+    if (_emAnd.length) {
+      showToast(`⚠️ ${c.name} tem ${_emAnd.length} entrega(s) em andamento. Cancele ou conclua pela fila de 🛵 Entregas do caixa antes de excluir.`);
+      return;
+    }
     const n = c.orders.length;
     openConfirmModal(`Excluir ${c.name} e ${n === 1 ? 'a compra dele' : 'as ' + n + ' compras dele'}? Isso não pode ser desfeito.`, async () => {
       if (ocupado) return; ocupado = true;
