@@ -1,4 +1,4 @@
-const CACHE_NAME = 'multiloja-catalogo-v113';
+const CACHE_NAME = 'multiloja-catalogo-v114';
 
 // Páginas do app que ficam guardadas no aparelho assim que o Gestor/vitrine abre com internet,
 // para o PDV (e o resto) abrirem mesmo se a internet cair.

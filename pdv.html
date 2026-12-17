@@ -2616,7 +2616,7 @@
             <span>${o.delivery_status === 'out' ? '🛵 Na rua' : (o.delivery_status === 'done' ? '📦 Entregue' : '📦 Na fila')}${delivDayLabel(o) ? ' · de ' + delivDayLabel(o) : ''}</span>
           </div>
           <div class="grid ${cod ? 'grid-cols-2' : 'grid-cols-1'} gap-1">
-            <button onclick="openMotoboyModal()" style="background-color: var(--pdv-primary);" class="py-1 rounded-lg text-white text-[10px] font-black cursor-pointer">🛵 Painel</button>
+            <button onclick="openMotoboyModal(${o.id})" style="background-color: var(--pdv-primary);" class="py-1 rounded-lg text-white text-[10px] font-black cursor-pointer">🛵 Painel</button>
             ${cod ? `<button onclick="pullDeliveryToCaixa(${o.id})" class="py-1 rounded-lg bg-white border border-slate-400 text-slate-800 text-[10px] font-black cursor-pointer">📥 Puxar p/ caixa</button>` : ''}
           </div>
         </div>`;
@@ -2833,14 +2833,20 @@
       const saved = await persistSale(salePayload, preMap);
       if (salePayload.app_order_id && navigator.onLine && sb && currentStore) {
         const firstPay = normalizePayMethod(salePayload.payments?.[0]?.method || 'Dinheiro');
-        await sb.from('customer_orders').update({
+        const ordPrev = appOrders.find(x => x.id === salePayload.app_order_id);
+        const stPrev = ordPrev ? (ordPrev.delivery_status || 'waiting') : null;
+        const updOrd = {
           pay_status: 'paid',
           original_pay_status: 'paid',
           pay_method: firstPay,
           payment: firstPay,
           linked_sale_id: (saved && typeof saved.id === 'number') ? saved.id : null,
           stock_deducted: true
-        }).eq('id', salePayload.app_order_id);
+        };
+        if (stPrev === 'waiting' || stPrev === 'out') { updOrd.delivery_status = 'done'; updOrd.is_urgent = false; }
+        const { error: updErr } = await sb.from('customer_orders').update(updOrd).eq('id', salePayload.app_order_id);
+        if (updErr) showToast('⚠️ A venda foi registrada, mas o pedido não foi atualizado: ' + updErr.message);
+        else if (updOrd.delivery_status) delivLogId(salePayload.app_order_id, 'Pedido concluído ao receber no caixa');
         loadAppOrders();
       }
       const record = {
@@ -4652,6 +4658,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     // ==================== ETAPA 5: PAINEL MOTOBOY / ENTREGAS + CLIENTES ====================
     let storeCustomersList = [];
     let mbStatusFilter = 'active';
+    let mbFocusId = null;
     let mbOriginFilter = 'all';
     let mbSelectedBatch = new Set();
     let mbAlertedIds = new Set();
@@ -5201,13 +5208,15 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       } finally { deliveryActionBusy = false; }
     }
 
-    function openMotoboyModal() {
+    function openMotoboyModal(focusId) {
+      mbFocusId = (typeof focusId === 'number') ? focusId : null;
       openModal('modal-motoboy');
       loadAppOrders().then(renderMotoboyPanel);
     }
 
-    function setMbStatusFilter(st) { mbStatusFilter = st; renderMotoboyPanel(); if (st === 'done' || st === 'cancelled') loadAppOrders(); }
-    function setMbOriginFilter(og) { mbOriginFilter = og; renderMotoboyPanel(); }
+    function clearMbFocus() { mbFocusId = null; renderMotoboyPanel(); }
+    function setMbStatusFilter(st) { mbFocusId = null; mbStatusFilter = st; renderMotoboyPanel(); if (st === 'done' || st === 'cancelled') loadAppOrders(); }
+    function setMbOriginFilter(og) { mbFocusId = null; mbOriginFilter = og; renderMotoboyPanel(); }
 
     function toggleMbBatch(id) {
       if (mbSelectedBatch.has(id)) mbSelectedBatch.delete(id); else mbSelectedBatch.add(id);
@@ -5322,13 +5331,15 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
             <span class="opacity-90">#${o.id} · ${dayLbl ? dayLbl + ' (' + dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ') ' : ''}${timeStr}</span>
           </div>
           <div class="p-3.5 space-y-2.5 text-xs">
-            <div class="space-y-1">
+            <div class="space-y-1.5">
+              <div data-mb-idbox class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-indigo-100 border-2 border-indigo-300 rounded-xl px-3 py-2">
+                <span data-mb-name class="font-black text-indigo-950 text-xl leading-tight">${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
+                ${(o.customer_phone || o.phone) ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-700 text-white text-sm font-black">📱 ${escapeHtml(o.customer_phone || o.phone)}</span>` : ''}
+              </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${ogMap[o.origin || 'app'] || ogMap.app}
                 ${chips.join('')}
                 ${agePill}
-                <span class="font-black text-slate-900 text-sm">${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
-                ${(o.customer_phone || o.phone) ? `<span class="text-slate-500 font-bold">📱 ${escapeHtml(o.customer_phone || o.phone)}</span>` : ''}
               </div>
               ${(o.customer_address || o.address) ? `<div class="font-extrabold text-slate-700">📍 ${escapeHtml(o.customer_address || o.address)}</div>` : ''}
               <div class="font-bold text-slate-600">🛒 ${escapeHtml(itemsTxt)} — <span class="font-black text-slate-900">${brl(o.total)}</span></div>
@@ -5397,6 +5408,14 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         }
         return true;
       });
+      let focusBanner = '';
+      if (mbFocusId != null) {
+        const fo = appOrders.find(x => x.id === mbFocusId);
+        if (fo && !q) {
+          list = [fo];
+          focusBanner = '<div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 border-2 border-indigo-400 rounded-2xl px-3 py-2 text-xs font-black text-indigo-900"><span>Mostrando só o pedido de ' + escapeHtml(fo.customer_name || fo.name || 'Cliente') + '</span><button type="button" onclick="clearMbFocus()" class="px-3 py-1.5 rounded-xl bg-white border-2 border-indigo-500 text-indigo-800 text-xs font-black cursor-pointer">Ver todos os pedidos</button></div>';
+        } else mbFocusId = null;
+      }
       list = sortDeliveriesSmart(list);
 
       const box = document.getElementById('mb-orders-list');
@@ -5405,7 +5424,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         return;
       }
       const histNote = (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? '<div class="text-[11px] font-black text-slate-500 px-1">Histórico dos últimos 30 dias (' + list.length + ' pedido' + (list.length === 1 ? '' : 's') + ')</div>' : '';
-      box.innerHTML = histNote + list.map(delivCardHtml).join('');
+      box.innerHTML = focusBanner + histNote + list.map(delivCardHtml).join('');
     }
 
     function openDeliveryWhats(id) {
