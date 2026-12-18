@@ -124,6 +124,7 @@
       color: #92400e !important;
       transform: translateY(-0.5px);
     }
+  @keyframes delivWarnPulse{0%{transform:scale(.96)}50%{transform:scale(1.02)}100%{transform:scale(1)}}.deliv-warn-pulse{animation:delivWarnPulse .35s ease-out}
   </style>
 </head>
 <body class="min-h-screen flex flex-col select-none">
@@ -930,6 +931,7 @@
               <button type="button" data-mbst="urgent" onclick="setMbStatusFilter('urgent')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">🚨 Urgentes <span id="mb-urg-n"></span></button>
               <button type="button" data-mbst="scheduled" onclick="setMbStatusFilter('scheduled')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">⏰ Horário marcado</button>
               <button type="button" data-mbst="cancelled" onclick="setMbStatusFilter('cancelled')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">❌ Cancelados</button>
+              <button type="button" data-mbst="ni" onclick="setMbStatusFilter('ni')" class="mb-st-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">⚠️ Não informado</button>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-mbog="all" onclick="setMbOriginFilter('all')" class="mb-og-pill px-2.5 py-1.5 rounded-xl text-xs font-black cursor-pointer">Todas</button>
@@ -941,6 +943,18 @@
           <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
             <input id="mb-search" type="text" oninput="renderMotoboyPanel()" placeholder="🔍 Buscar por cliente, WhatsApp, endereço ou produto..." class="flex-1 min-w-[200px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold" />
             <button id="mb-batch-btn" type="button" onclick="dispatchSelectedDeliveries()" class="hidden px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black shadow cursor-pointer">🛵 Despachar Selecionados + Rota</button>
+          </div>
+          <div id="mb-day-row" class="hidden">
+            <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+              <span class="text-xs font-black text-slate-800">📅 Dia do pedido:</span>
+              <button type="button" data-mbday="today" onclick="setMbDay('today')" class="mb-day-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">Hoje</button>
+              <button type="button" data-mbday="yesterday" onclick="setMbDay('yesterday')" class="mb-day-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">Ontem</button>
+              <button type="button" data-mbday="7" onclick="setMbDay('7')" class="mb-day-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">Últimos 7 dias</button>
+              <button type="button" data-mbday="30" onclick="setMbDay('30')" class="mb-day-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer">Últimos 30 dias</button>
+              <label class="flex items-center gap-1.5 text-xs font-black text-slate-700 ml-1">ou escolha um dia:
+                <input id="mb-day-pick" type="date" onchange="setMbDay(this.value)" class="bg-white border-2 border-slate-400 rounded-xl px-2.5 py-1 text-xs font-black text-slate-900 cursor-pointer" />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1005,11 +1019,11 @@
         </div>
         <div id="cad-box" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 space-y-2 text-xs">
           <div class="font-black text-emerald-900">➕ Novo cliente (passou no balcão)</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label class="font-black text-slate-700">Nome *<input id="cad-nome" type="text" maxlength="60" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Ex.: Maria Souza" /></label>
-            <label class="font-black text-slate-700">WhatsApp *<input id="cad-tel" type="tel" inputmode="numeric" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" oninput="cadMask(this)" /></label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="font-black text-slate-700">1. Nome *<input id="cad-nome" type="text" maxlength="60" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Ex.: Maria Souza" /></label>
+            <label class="font-black text-slate-700">2. WhatsApp *<input id="cad-tel" type="tel" inputmode="numeric" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" oninput="cadMask(this)" /></label>
+            <label class="font-black text-slate-700">3. Endereço (se quiser)<input id="cad-end" type="text" maxlength="120" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Rua, número, bairro" /></label>
           </div>
-          <label class="font-black text-slate-700 block">Endereço (se quiser)<input id="cad-end" type="text" maxlength="120" autocomplete="off" class="mt-0.5 w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" placeholder="Rua, número, bairro" /></label>
           <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer"><input id="cad-zap" type="checkbox" checked /> 📲 Mandar um "oi" com o link da nossa vitrine no WhatsApp</label>
           <div id="cad-msg" class="hidden rounded-xl bg-white border border-slate-200 p-2 font-bold text-slate-600 whitespace-pre-wrap"></div>
           <div id="cad-aviso" class="hidden rounded-xl bg-amber-100 border border-amber-300 p-2 font-black text-amber-900"></div>
@@ -1042,16 +1056,29 @@
             <input type="radio" name="deliv-co-origin" value="whats" /> 💬 WhatsApp
           </label>
         </div>
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
-          <label class="font-black text-slate-700 block">📱 WhatsApp do Cliente (puxa cadastro salvo)</label>
-          <input id="deliv-co-phone" type="text" inputmode="tel" oninput="foneIn(this);lookupStoreCustomerByPhone(this.value)" placeholder="Ex.: (11) 99988-7766" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
-          <div id="deliv-co-match" class="hidden text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ Cliente encontrado na base! Nome e endereço preenchidos.</div>
+        <div class="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3 space-y-1.5">
+          <label class="font-black text-indigo-900 block">🔍 Buscar cliente cadastrado (nome, telefone ou endereço)</label>
+          <input id="deliv-co-search" type="text" autocomplete="off" oninput="delivCoSearch()" placeholder="Digite parte do nome, do telefone ou da rua..." class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 font-bold" />
+          <div id="deliv-co-results" class="hidden space-y-1"></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+          <div id="deliv-warn" class="hidden rounded-2xl border-4 border-red-700 bg-red-600 text-white font-black text-sm text-center px-4 py-3"></div>
+          <div class="font-black text-slate-800">👤 Dados do cliente <span class="text-[11px] font-bold text-slate-500">(os 3 são obrigatórios)</span></div>
           <div>
-            <label class="font-black text-slate-600 block mb-1">Nome do Cliente</label>
-            <input id="deliv-co-name" type="text" placeholder="Nome do cliente" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+            <div class="flex items-center justify-between gap-2 mb-1"><label class="font-black text-slate-700">1. Nome <span class="text-red-600">*</span></label><button type="button" id="deliv-ni-name" onclick="delivNIToggle('name')" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border-2 border-amber-600 text-amber-900 text-[11px] font-black cursor-pointer">Não informado</button></div>
+            <input id="deliv-co-name" type="text" onfocus="delivNIFocus(this)" oninput="delivNIrefresh()" placeholder="Nome do cliente" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
           </div>
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1"><label class="font-black text-slate-700">2. 📱 WhatsApp com DDD <span class="text-red-600">*</span> <span class="text-[11px] font-bold text-slate-500">(puxa cadastro salvo)</span></label><button type="button" id="deliv-ni-phone" onclick="delivNIToggle('phone')" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border-2 border-amber-600 text-amber-900 text-[11px] font-black cursor-pointer">Não informado</button></div>
+            <input id="deliv-co-phone" type="text" inputmode="tel" onfocus="delivNIFocus(this)" oninput="foneIn(this);lookupStoreCustomerByPhone(this.value);delivNIrefresh()" placeholder="Ex.: (11) 99988-7766" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+            <div id="deliv-co-match" class="hidden mt-1 text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ Cliente encontrado na base! Nome e endereço preenchidos.</div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1"><label class="font-black text-slate-700">3. Endereço + Referência <span class="text-red-600">*</span></label><button type="button" id="deliv-ni-address" onclick="delivNIToggle('address')" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border-2 border-amber-600 text-amber-900 text-[11px] font-black cursor-pointer">Não informado</button></div>
+            <input id="deliv-co-address" type="text" onfocus="delivNIFocus(this)" oninput="delivNIrefresh()" placeholder="Rua, Nº, Bairro — Ponto de referência" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-2.5">
           <div>
             <label id="deliv-co-method-lbl" class="font-black text-slate-600 block mb-1">Forma de Pagamento</label>
             <select id="deliv-co-method" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
@@ -1065,10 +1092,6 @@
         <div id="deliv-co-change-wrap">
           <label class="font-black text-orange-900 block mb-1">Troco para quanto? (opcional, se for Dinheiro)</label>
           <input id="deliv-co-change" type="text" inputmode="numeric" oninput="maskBrlCents(this)" placeholder="0,00" class="w-full bg-orange-50/60 border border-orange-300 rounded-xl px-3 py-2 font-bold" />
-        </div>
-        <div>
-          <label class="font-black text-slate-600 block mb-1">Endereço + Referência</label>
-          <input id="deliv-co-address" type="text" placeholder="Rua, Nº, Bairro — Ponto de referência" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold" />
         </div>
         <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 space-y-2">
           <div class="font-black text-purple-900">⏰ Entrega com Horário Marcado (opcional)</div>
@@ -1793,7 +1816,7 @@
       const since = new Date(startToday.getTime() - 30 * 86400000).toISOString();
       const t0 = startToday.toISOString();
       const base = () => sb.from('customer_orders').select('*').eq('store_id', currentStore.id);
-      const wantHist = !document.getElementById('modal-motoboy')?.classList.contains('hidden') && (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled');
+      const wantHist = !document.getElementById('modal-motoboy')?.classList.contains('hidden') && (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled' || mbStatusFilter === 'ni');
       const histQ = (build) => wantHist ? build() : Promise.resolve({ data: [] });
       const [rToday, rOpen, rPost, rHistDone, rHistCanc] = await Promise.all([
         base().gte('order_date', t0).order('order_date', { ascending: false }).limit(100),
@@ -2611,6 +2634,8 @@
             <span class="truncate">${origLbl} ${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
             <span class="shrink-0 text-[10px]">${tag}</span>
           </div>
+          <div data-left-fone class="text-[10px] font-extrabold ${delivNI(o.customer_phone || o.phone) ? 'text-amber-800' : ((o.customer_phone || o.phone) ? 'text-slate-700' : 'text-slate-400')}">📱 ${delivNI(o.customer_phone || o.phone) ? '⚠️ NÃO INFORMADO' : ((o.customer_phone || o.phone) ? escapeHtml(delivFoneBonito(o.customer_phone || o.phone)) : 'sem telefone')}</div>
+          <div data-left-addr class="text-[10px] font-extrabold leading-snug ${delivNI(o.customer_address || o.address) ? 'text-amber-800' : ((o.customer_address || o.address) ? 'text-slate-700' : 'text-red-600')}" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">📍 ${delivNI(o.customer_address || o.address) ? '⚠️ NÃO INFORMADO' : escapeHtml(o.customer_address || o.address || 'sem endereço')}</div>
           <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
             <span>${new Date(o.order_date || o.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
             <span>${o.delivery_status === 'out' ? '🛵 Na rua' : (o.delivery_status === 'done' ? '📦 Entregue' : '📦 Na fila')}${delivDayLabel(o) ? ' · de ' + delivDayLabel(o) : ''}</span>
@@ -4658,6 +4683,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     // ==================== ETAPA 5: PAINEL MOTOBOY / ENTREGAS + CLIENTES ====================
     let storeCustomersList = [];
     let mbStatusFilter = 'active';
+    let mbDayFilter = '30';
     let mbFocusId = null;
     let mbOriginFilter = 'all';
     let mbSelectedBatch = new Set();
@@ -4794,6 +4820,98 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       loadStoreCustomers();
     }
 
+    function delivCoSearch() {
+      const inp = document.getElementById('deliv-co-search'); const box = document.getElementById('deliv-co-results');
+      if (!inp || !box) return;
+      const q = normText((inp.value || '').trim());
+      if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const list = storeCustomersList.filter(c => smartText(`${c.name} ${c.phone} ${c.address}`, q)).slice(0, 6);
+      box.classList.remove('hidden');
+      if (!list.length) { box.innerHTML = '<div class="text-[11px] font-black text-slate-600 px-1">Nenhum cliente encontrado. Preencha nome e endereço abaixo: com telefone, ele fica cadastrado para a próxima vez.</div>'; return; }
+      box.innerHTML = list.map(c => `<button type="button" onclick="delivCoPick(${c.id})" class="w-full text-left bg-white border border-indigo-300 hover:bg-indigo-100 rounded-xl px-3 py-1.5 cursor-pointer"><div class="font-black text-slate-900 text-sm">${escapeHtml(c.name || 'Cliente')} <span class="text-slate-600 text-xs">📱 ${escapeHtml(c.phone || 'sem telefone')}</span></div><div class="text-[11px] font-bold text-slate-600">📍 ${escapeHtml(c.address || 'sem endereço')}</div></button>`).join('');
+    }
+    const DELIV_NI = 'Não informado';
+    function delivNI(v) { return normText(String(v || '').trim()) === 'nao informado'; }
+    function delivHasNI(o) { return delivNI(o.customer_name || o.name) || delivNI(o.customer_phone || o.phone) || delivNI(o.customer_address || o.address); }
+    const DELIV_FIELDS = { name: 'deliv-co-name', phone: 'deliv-co-phone', address: 'deliv-co-address' };
+    function delivFieldState() {
+      const nv = document.getElementById('deliv-co-name').value.trim();
+      const pv = document.getElementById('deliv-co-phone').value;
+      const av = document.getElementById('deliv-co-address').value.trim();
+      const nNI = delivNI(nv), pNI = delivNI(pv), aNI = delivNI(av);
+      const pd = String(pv).replace(/\D/g, '');
+      return { nNI, pNI, aNI, nMiss: !nNI && (!nv || /^cliente$/i.test(nv)), pMiss: !pNI && pd.length < 10, aMiss: !aNI && !av };
+    }
+    function delivNIrefresh() {
+      const S = delivFieldState();
+      if (!(S.nMiss || S.pMiss || S.aMiss) && !(S.pNI && S.aNI)) delivWarnHide();
+      [['name', S.nNI, S.nMiss], ['phone', S.pNI, S.pMiss], ['address', S.aNI, S.aMiss]].forEach(([f, ni, miss]) => {
+        const el = document.getElementById(DELIV_FIELDS[f]); const bt = document.getElementById('deliv-ni-' + f); if (!el || !bt) return;
+        const red = !ni && miss && el.dataset.warn === '1';
+        el.readOnly = false;
+        el.classList.toggle('border-red-500', red); el.classList.toggle('border-2', red || ni);
+        el.classList.toggle('border-amber-600', ni); el.classList.toggle('bg-amber-50', ni); el.classList.toggle('text-amber-900', ni);
+        el.classList.toggle('border-slate-300', !red && !ni); el.classList.toggle('bg-white', !ni);
+        bt.classList.toggle('hidden', !(ni || red));
+      });
+    }
+    function delivNIAllOk() { const S = delivFieldState(); return !(S.nMiss || S.pMiss || S.aMiss) && !(S.pNI && S.aNI); }
+    function delivNIReset() {
+      Object.values(DELIV_FIELDS).forEach(id => { const e = document.getElementById(id); if (e) { e.dataset.warn = ''; e.readOnly = false; } });
+      const hp = document.getElementById('deliv-ni-help'); if (hp) hp.classList.add('hidden');
+      delivNIrefresh();
+    }
+    function delivNIFocus(el) {
+      if (!el || !delivNI(el.value)) return;
+      if (el.id === 'deliv-co-phone') { foneSet(el, ''); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+      else el.select();
+      delivNIrefresh();
+    }
+    function delivWarn(msg) {
+      const b = document.getElementById('deliv-warn'); if (!b) { showToast(msg); return; }
+      b.textContent = msg; b.classList.remove('hidden');
+      try { b.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
+      b.classList.remove('deliv-warn-pulse'); void b.offsetWidth; b.classList.add('deliv-warn-pulse');
+    }
+    function delivWarnHide() { const b = document.getElementById('deliv-warn'); if (b) b.classList.add('hidden'); }
+    function delivNIToggle(f) {
+      const el = document.getElementById(DELIV_FIELDS[f]); if (!el) return;
+      const S = delivFieldState();
+      const isNI = { name: S.nNI, phone: S.pNI, address: S.aNI }[f];
+      if (isNI) return;
+      if ((f === 'phone' && S.aNI) || (f === 'address' && S.pNI)) { delivWarn('⚠️ Precisa de pelo menos o WhatsApp OU o endereço para o motoboy achar o cliente.'); return; }
+      if (f === 'phone') { el.dataset.fone = ''; document.getElementById('deliv-co-match').classList.add('hidden'); }
+      el.value = DELIV_NI; delivNIrefresh();
+    }
+    function delivCoPick(id) {
+      const c = storeCustomersList.find(x => x.id === id); if (!c) return;
+      foneSet(document.getElementById('deliv-co-phone'), c.phone || '');
+      document.getElementById('deliv-co-name').value = c.name || '';
+      document.getElementById('deliv-co-address').value = c.address || '';
+      document.getElementById('deliv-co-match').classList.remove('hidden');
+      const s = document.getElementById('deliv-co-search'); if (s) s.value = '';
+      const b = document.getElementById('deliv-co-results'); if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
+      delivNIrefresh();
+    }
+    function delivCoMissing() {
+      const S = delivFieldState();
+      const falta = [];
+      if (S.nMiss) { document.getElementById('deliv-co-name').dataset.warn = '1'; falta.push('o nome'); }
+      if (S.pMiss) { document.getElementById('deliv-co-phone').dataset.warn = '1'; falta.push('o WhatsApp com DDD'); }
+      if (S.aMiss) { document.getElementById('deliv-co-address').dataset.warn = '1'; falta.push('o endereço'); }
+      if (falta.length) {
+        const hp = document.getElementById('deliv-ni-help'); if (hp) hp.classList.remove('hidden');
+        delivNIrefresh();
+        const txt = falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta[falta.length - 1] : falta[0];
+        delivWarn('⚠️ Falta preencher ' + txt + '. Se o cliente não quiser informar, toque em “Não informado” no campo.');
+        const first = S.nMiss ? 'deliv-co-name' : (S.pMiss ? 'deliv-co-phone' : 'deliv-co-address');
+        document.getElementById(first).focus();
+        return true;
+      }
+      if (S.pNI && S.aNI) { delivWarn('⚠️ Precisa de pelo menos o WhatsApp OU o endereço para o motoboy achar o cliente.'); return true; }
+      return false;
+    }
+
     function lookupStoreCustomerByPhone(val) {
       const digits = String(val || '').replace(/\D/g, '');
       const badge = document.getElementById('deliv-co-match');
@@ -4855,16 +4973,30 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     }
     function cadMask(el) {
       let d = String(el.value || '').replace(/\D/g, '');
+      const prev = el._fd == null ? d.length : el._fd;
+      const apagando = el._del === true; el._del = false;
       const ddd = cadDDD();
       if (d.length > 11) d = d.slice(2);
       if (d.startsWith('55') && d.length > 11) d = d.slice(2);
-      if (d.length < 2) d = ddd;
+      if (apagando) {
+        if (d.length === prev && d.length <= 2) d = d.slice(0, -1);
+        el._fd = d.length;
+        if (d.length < 2) { el.value = d.length ? '(' + d : ''; return; }
+      } else if (d.length === 1) {
+        el._fd = 1; el.value = '(' + d; return;
+      } else if (d.length < 1) d = ddd;
       d = d.slice(0, 11);
+      el._fd = d.length;
       let o = '(' + d.slice(0, 2) + ') ';
       const r = d.slice(2);
       o += r.length > 5 ? r.slice(0, r.length - 4) + '-' + r.slice(-4) : r;
       el.value = o;
     }
+    document.addEventListener('beforeinput', e => {
+      const t = e.target; if (!t || !t.getAttribute) return;
+      const oi = t.getAttribute('oninput') || '';
+      if (t.dataset && t.dataset.fone === '1' || /cadMask|foneIn/.test(oi)) t._del = /^delete/.test(e.inputType || '') && (t.selectionStart === t.selectionEnd || e.inputType === 'deleteContentBackward');
+    }, true);
     /* fone-padrao-v1: campos de telefone ja vem com o DDD da loja */
     function foneSet(el, v) {
       if (!el) return;
@@ -5110,10 +5242,16 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       document.getElementById('deliv-co-alert').value = '30';
       document.getElementById('deliv-co-urgent').checked = false;
       document.getElementById('deliv-co-match').classList.add('hidden');
+      const _s = document.getElementById('deliv-co-search'); if (_s) _s.value = '';
+      const _b = document.getElementById('deliv-co-results'); if (_b) { _b.classList.add('hidden'); _b.innerHTML = ''; }
+      delivNIReset();
+      delivWarnHide();
+      loadStoreCustomers();
       if (activeSelectedCustomer) {
         foneSet(document.getElementById('deliv-co-phone'), activeSelectedCustomer.phone || '');
         document.getElementById('deliv-co-name').value = activeSelectedCustomer.name || '';
         document.getElementById('deliv-co-address').value = activeSelectedCustomer.address || '';
+        delivNIrefresh();
       }
       openModal('modal-delivery-checkout');
     }
@@ -5121,13 +5259,15 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     async function confirmDeliveryCheckout() {
       if (deliveryActionBusy) return;
       if (!navigator.onLine || !sb || !currentStore) { showToast('🟠 Conecte à internet para salvar entregas na fila.'); return; }
+      if (delivCoMissing()) return;
       deliveryActionBusy = true;
       try {
       const tot = getCupomNetTotal();
       const sub = getCupomSubtotal();
       const origin = document.querySelector('input[name="deliv-co-origin"]:checked')?.value || 'whats';
       const clientName = document.getElementById('deliv-co-name').value.trim() || 'Cliente';
-      const phone = foneLimpo(document.getElementById('deliv-co-phone').value);
+      const phoneNI = delivNI(document.getElementById('deliv-co-phone').value);
+      const phone = phoneNI ? DELIV_NI : foneLimpo(document.getElementById('deliv-co-phone').value);
       const address = document.getElementById('deliv-co-address').value.trim();
       const method = normalizePayMethod(document.getElementById('deliv-co-method').value);
       const changeFor = delivCheckoutMode === 'cod' ? parseBrNumber(document.getElementById('deliv-co-change').value) : 0;
@@ -5197,11 +5337,19 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         return;
       }
 
-      await upsertStoreCustomer(phone, clientName, address, itemsJson);
+      const nNI = delivNI(clientName), aNI = delivNI(address);
+      if (!phoneNI && phone) {
+        const dg = String(phone).replace(/\D/g, '');
+        const ex = (storeCustomersList || []).find(c => String(c.phone || '').replace(/\D/g, '') === dg);
+        if (!(nNI && !ex)) await upsertStoreCustomer(phone, nNI ? ex.name : clientName, aNI ? (ex ? ex.address : '') : address, itemsJson);
+      }
+      const faltas = [nNI ? 'nome' : '', phoneNI ? 'WhatsApp' : '', aNI ? 'endereço' : ''].filter(Boolean);
+      if (faltas.length) { try { window.l2log && window.l2log('Entrega com dado não informado', `${nNI ? 'Cliente sem nome' : clientName} · não informado: ${faltas.join(', ')} (${brl(tot)})`, null); } catch (e) {} }
       cupom = []; discountAmount = 0; extraAmount = 0; activeSelectedCustomer = null;
       document.getElementById('top-client-name').textContent = 'Consumidor';
       renderCupom();
       closeModal('modal-delivery-checkout');
+      delivWarnHide();
       await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
       openMotoboyModal();
       showToast(delivCheckoutMode === 'paid' ? '🔵 Venda recebida no caixa e enviada para a fila de entregas!' : '🟠 Pedido salvo na fila (Cobrar na Entrega) · Estoque reservado!');
@@ -5215,7 +5363,31 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     }
 
     function clearMbFocus() { mbFocusId = null; renderMotoboyPanel(); }
-    function setMbStatusFilter(st) { mbFocusId = null; mbStatusFilter = st; renderMotoboyPanel(); if (st === 'done' || st === 'cancelled') loadAppOrders(); }
+    function delivDateKey(d) {
+      const x = (d instanceof Date) ? d : new Date(d); if (isNaN(x)) return '';
+      return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    }
+    function delivDayKeyAgo(n) { const t = new Date(); return delivDateKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n)); }
+    function delivDayInRange(o) {
+      const k = delivDateKey(o.order_date || o.created_at); if (!k) return true;
+      const f = mbDayFilter;
+      if (f === 'today') return k === delivDayKeyAgo(0);
+      if (f === 'yesterday') return k === delivDayKeyAgo(1);
+      if (f === '7') return k >= delivDayKeyAgo(6);
+      if (f === '30') return k >= delivDayKeyAgo(30);
+      return k === f;
+    }
+    function delivDayLabelFilter() {
+      const f = mbDayFilter;
+      if (f === 'today') return 'de hoje';
+      if (f === 'yesterday') return 'de ontem';
+      if (f === '7') return 'dos últimos 7 dias';
+      if (f === '30') return 'dos últimos 30 dias';
+      const p = String(f).split('-'); return p.length === 3 ? `do dia ${p[2]}/${p[1]}/${p[0]}` : '';
+    }
+    function setMbDay(v) { if (!v) return; mbFocusId = null; mbDayFilter = v; renderMotoboyPanel(); }
+    function mbIsHist(st) { return st === 'done' || st === 'cancelled' || st === 'ni'; }
+    function setMbStatusFilter(st) { mbFocusId = null; if (mbIsHist(st) && !mbIsHist(mbStatusFilter)) mbDayFilter = '30'; mbStatusFilter = st; renderMotoboyPanel(); if (mbIsHist(st)) loadAppOrders(); }
     function setMbOriginFilter(og) { mbFocusId = null; mbOriginFilter = og; renderMotoboyPanel(); }
 
     function toggleMbBatch(id) {
@@ -5262,6 +5434,13 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const t0 = new Date(); t0.setHours(0, 0, 0, 0);
       const diff = Math.round((t0 - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
       return diff <= 0 ? '' : (diff === 1 ? 'ontem' : `${diff} dias atrás`);
+    }
+
+    function delivFoneBonito(p) {
+      const d = String(p || '').replace(/\D/g, '');
+      if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return String(p || '').trim();
     }
 
     function delivCardHtml(o) {
@@ -5332,16 +5511,16 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           </div>
           <div class="p-3.5 space-y-2.5 text-xs">
             <div class="space-y-1.5">
-              <div data-mb-idbox class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-indigo-100 border-2 border-indigo-300 rounded-xl px-3 py-2">
-                <span data-mb-name class="font-black text-indigo-950 text-xl leading-tight">${escapeHtml((o.customer_name || o.name || 'Cliente'))}</span>
-                ${(o.customer_phone || o.phone) ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-700 text-white text-sm font-black">📱 ${escapeHtml(o.customer_phone || o.phone)}</span>` : ''}
+              <div data-mb-idbox class="bg-indigo-100 border-2 border-indigo-300 rounded-xl px-3 py-2 space-y-1.5">
+                <div data-mb-name class="font-black ${delivNI(o.customer_name || o.name) ? 'text-amber-800' : 'text-indigo-950'} text-xl leading-tight">${escapeHtml((o.customer_name || o.name || 'Cliente'))}${delivNI(o.customer_name || o.name) ? ' ⚠️' : ''}</div>
+                <div>${delivNI(o.customer_phone || o.phone) ? `<span data-mb-ni class="px-2.5 py-0.5 rounded-lg bg-amber-200 border-2 border-amber-600 text-amber-950 text-sm font-black">📱 NÃO INFORMADO</span>` : ((o.customer_phone || o.phone) ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-700 text-white text-sm font-black">📱 ${escapeHtml(delivFoneBonito(o.customer_phone || o.phone))}</span>` : `<span class="text-sm font-black text-indigo-700/80">📱 sem telefone</span>`)}</div>
+                <div data-mb-addr class="${delivNI(o.customer_address || o.address) ? 'inline-block px-2.5 py-0.5 rounded-lg bg-amber-200 border-2 border-amber-600 text-amber-950 font-black text-sm' : ((o.customer_address || o.address) ? 'font-extrabold text-indigo-950 text-sm' : 'font-black text-red-700 text-sm')}">📍 ${delivNI(o.customer_address || o.address) ? 'NÃO INFORMADO' : escapeHtml(o.customer_address || o.address || 'sem endereço')}</div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${ogMap[o.origin || 'app'] || ogMap.app}
                 ${chips.join('')}
                 ${agePill}
               </div>
-              ${(o.customer_address || o.address) ? `<div class="font-extrabold text-slate-700">📍 ${escapeHtml(o.customer_address || o.address)}</div>` : ''}
               <div class="font-bold text-slate-600">🛒 ${escapeHtml(itemsTxt)} — <span class="font-black text-slate-900">${brl(o.total)}</span></div>
             </div>
             ${paySel}
@@ -5384,6 +5563,21 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
           (btn.dataset.mbog === mbOriginFilter ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 hover:bg-slate-200 text-slate-700');
       });
 
+      const isHist = mbIsHist(mbStatusFilter);
+      const dayRow = document.getElementById('mb-day-row');
+      if (dayRow) dayRow.classList.toggle('hidden', !isHist);
+      document.querySelectorAll('.mb-day-pill').forEach(btn => {
+        btn.className = 'mb-day-pill px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer border-2 ' +
+          (btn.dataset.mbday === mbDayFilter ? 'bg-slate-900 text-white border-slate-900 shadow' : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-400');
+      });
+      const dayPick = document.getElementById('mb-day-pick');
+      if (dayPick) {
+        dayPick.min = delivDayKeyAgo(30); dayPick.max = delivDayKeyAgo(0);
+        const custom = !['today', 'yesterday', '7', '30'].includes(mbDayFilter);
+        dayPick.value = custom ? mbDayFilter : '';
+        dayPick.classList.toggle('border-slate-900', custom); dayPick.classList.toggle('bg-slate-900', custom); dayPick.classList.toggle('text-white', custom);
+        dayPick.classList.toggle('border-slate-400', !custom); dayPick.classList.toggle('bg-white', !custom); dayPick.classList.toggle('text-slate-900', !custom);
+      }
       const q = normText((document.getElementById('mb-search')?.value || '').trim());
       let list = appOrders.filter(o => {
         const st = o.delivery_status || 'waiting';
@@ -5391,6 +5585,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         const ps = delivPay(o);
         if (mbOriginFilter !== 'all' && og !== mbOriginFilter) return false;
         const f = mbStatusFilter;
+        if (mbIsHist(f) && !delivDayInRange(o)) return false;
+        if (f === 'ni' && !delivHasNI(o)) return false;
         if (f === 'active' && !delivIsOpen(o)) return false;
         if (f === 'queue' && !(st === 'waiting')) return false;
         if (f === 'road' && !(st === 'out')) return false;
@@ -5420,10 +5616,17 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
       const box = document.getElementById('mb-orders-list');
       if (!list.length) {
-        box.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-black text-slate-400">Nenhum pedido neste filtro' + ((mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? ' nos últimos 30 dias' : '') + '.</div>';
+        box.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-black text-slate-400">Nenhum pedido ' + (mbIsHist(mbStatusFilter) ? delivDayLabelFilter() : 'neste filtro') + '.</div>';
         return;
       }
-      const histNote = (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? '<div class="text-[11px] font-black text-slate-500 px-1">Histórico dos últimos 30 dias (' + list.length + ' pedido' + (list.length === 1 ? '' : 's') + ')</div>' : '';
+      let histNote = (mbStatusFilter === 'done' || mbStatusFilter === 'cancelled') ? '<div class="text-[11px] font-black text-slate-600 px-1">Histórico ' + delivDayLabelFilter() + ' (' + list.length + ' pedido' + (list.length === 1 ? '' : 's') + ')</div>' : '';
+      if (mbStatusFilter === 'ni') {
+        const inRange = appOrders.filter(o => delivDayInRange(o) && (o.delivery_status || 'waiting') !== 'cancelled' && (mbOriginFilter === 'all' || (o.origin || 'app') === mbOriginFilter));
+        const withNI = inRange.filter(delivHasNI);
+        const cN = withNI.filter(o => delivNI(o.customer_name || o.name)).length, cP = withNI.filter(o => delivNI(o.customer_phone || o.phone)).length, cA = withNI.filter(o => delivNI(o.customer_address || o.address)).length;
+        const pct = inRange.length ? Math.round(withNI.length * 100 / inRange.length) : 0;
+        histNote = '<div class="rounded-2xl border-2 border-amber-600 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950 space-y-0.5"><div>⚠️ Controle do “Não informado” ' + delivDayLabelFilter() + ': <span class="text-sm">' + withNI.length + ' de ' + inRange.length + ' pedidos (' + pct + '%)</span></div><div class="font-bold">Nome: ' + cN + ' · WhatsApp: ' + cP + ' · Endereço: ' + cA + '. Se estiver alto, chame a equipe para conversar. Quem clicou aparece no Diário.</div></div>';
+      }
       box.innerHTML = focusBanner + histNote + list.map(delivCardHtml).join('');
     }
 
