@@ -321,11 +321,11 @@
               <div id="cupom-total-big" style="color: var(--pdv-primary-dark);" class="text-3xl sm:text-4xl font-black tabular-nums">R$ 0,00</div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openDeliveryCheckoutModal('cod')" class="px-3.5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-black text-xs shadow cursor-pointer active:scale-95 transition">
-                🟠 Salvar na Fila<br/><span class="text-[9px] font-bold opacity-90">Cobrar na entrega</span>
+              <button onclick="openDeliveryCheckoutModal('cod')" class="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-700 font-black text-xs cursor-pointer active:scale-95 transition">
+                <span class="text-sm font-black uppercase tracking-wide">Cobrar na entrega</span><br/><span class="text-[10px] font-bold text-slate-600">Enviar para entrega</span>
               </button>
-              <button onclick="openDeliveryCheckoutModal('paid')" class="px-3.5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow cursor-pointer active:scale-95 transition">
-                🔵 Receber + Entrega<br/><span class="text-[9px] font-bold opacity-90">Já pago · Motoboy</span>
+              <button onclick="openDeliveryCheckoutModal('paid')" class="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-700 font-black text-xs cursor-pointer active:scale-95 transition">
+                <span class="text-sm font-black uppercase tracking-wide">Já pago</span><br/><span class="text-[10px] font-bold text-slate-600">Enviar para entrega</span>
               </button>
               <button onclick="openPaymentScreen()" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-md cursor-pointer active:scale-95 transition">
                 💰 RECEBER
@@ -1043,7 +1043,7 @@
   <div id="modal-delivery-checkout" class="hidden fixed inset-0 z-50 bg-slate-900/75 items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
       <div id="deliv-co-header" class="px-5 py-3.5 text-white flex items-center justify-between">
-        <h3 id="deliv-co-title" class="text-sm sm:text-base font-black"></h3>
+        <h3 class="leading-tight"><span id="deliv-co-title" class="block text-lg sm:text-xl font-black uppercase tracking-wide"></span><span id="deliv-co-sub" class="block text-[11px] font-bold text-slate-300 mt-0.5"></span></h3>
         <button type="button" onclick="closeModal('modal-delivery-checkout')" class="font-black text-lg cursor-pointer">✕</button>
       </div>
       <div class="p-5 space-y-3 text-xs">
@@ -1118,7 +1118,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-delivery-checkout')" class="px-4 py-2 rounded-xl bg-slate-100 font-black text-slate-700 cursor-pointer">Cancelar</button>
-          <button type="button" onclick="confirmDeliveryCheckout()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black cursor-pointer">✅ Confirmar e Enviar p/ Fila</button>
+          <button type="button" onclick="confirmDeliveryCheckout()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black cursor-pointer">✅ Confirmar e enviar para entrega</button>
         </div>
       </div>
     </div>
@@ -5223,14 +5223,14 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const hdr = document.getElementById('deliv-co-header');
       const ttl = document.getElementById('deliv-co-title');
       if (mode === 'paid') {
-        hdr.className = 'px-5 py-3.5 bg-blue-600 text-white flex items-center justify-between';
-        ttl.textContent = '🔵 Receber no Caixa + Enviar p/ Entrega (Já Pago)';
+        hdr.className = 'px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between';
+        ttl.textContent = 'Já pago'; document.getElementById('deliv-co-sub').textContent = 'Enviar para entrega · o valor é recebido agora no caixa';
         document.querySelector('input[name="deliv-co-origin"][value="balcao"]').checked = true;
         document.getElementById('deliv-co-method-lbl').textContent = 'Forma recebida no caixa';
         document.getElementById('deliv-co-change-wrap').classList.add('hidden');
       } else {
-        hdr.className = 'px-5 py-3.5 bg-orange-500 text-white flex items-center justify-between';
-        ttl.textContent = '🟠 Salvar na Fila (Cobrar na Entrega)';
+        hdr.className = 'px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between';
+        ttl.textContent = 'Cobrar na entrega'; document.getElementById('deliv-co-sub').textContent = 'Enviar para entrega · o motoboy recebe do cliente';
         document.querySelector('input[name="deliv-co-origin"][value="whats"]').checked = true;
         document.getElementById('deliv-co-method-lbl').textContent = 'Como o motoboy vai cobrar';
         document.getElementById('deliv-co-change-wrap').classList.remove('hidden');
@@ -5352,7 +5352,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       delivWarnHide();
       await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
       openMotoboyModal();
-      showToast(delivCheckoutMode === 'paid' ? '🔵 Venda recebida no caixa e enviada para a fila de entregas!' : '🟠 Pedido salvo na fila (Cobrar na Entrega) · Estoque reservado!');
+      showToast(delivCheckoutMode === 'paid' ? '✅ Venda recebida no caixa e enviada para entrega!' : '✅ Pedido enviado para entrega (cobrar na entrega) · Estoque reservado!');
       } finally { deliveryActionBusy = false; }
     }
 
