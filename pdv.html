@@ -445,7 +445,7 @@
       <div id="f3-results" class="space-y-1 overflow-y-auto scroll-slim" style="max-height:min(420px,52vh);min-height:110px"></div>
       <div id="f3-detail" style="background-color: var(--pdv-soft); border-color: var(--pdv-border);" class="hidden border rounded-2xl p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0 flex-1">
-          <img id="f3-det-img" onclick="openPdvPhotoZoom(this.src, document.getElementById('f3-det-name').textContent)" title="Clique para dar zoom na foto" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden cursor-zoom-in hover:scale-105 transition" />
+          <img id="f3-det-img" data-hz="" onclick="openPdvPhotoZoom(this.src, document.getElementById('f3-det-name').textContent)" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden cursor-zoom-in hover:scale-105 transition" />
           <div class="min-w-0">
             <div id="f3-det-name" style="color: var(--pdv-primary-dark);" class="text-xs font-black truncate"></div>
             <div id="f3-det-desc" class="text-[11px] font-semibold text-slate-600 mt-0.5"></div>
@@ -2053,7 +2053,7 @@
         const active = i === mainDropdownIdx;
         const unitPrice = p.promoPrice || p.price;
         const thumb = p.image
-          ? `<img src="${escapeHtml(p.image)}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />`
+          ? `<img src="${escapeHtml(p.image)}" data-hz="${escapeHtml(p.name)}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />`
           : `<div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-sm shrink-0">📦</div>`;
         return `
           <button type="button" data-ddsel="${active ? 1 : 0}" onmousedown="event.preventDefault(); pickMainDropdownItem(${i})" class="w-full text-left px-3.5 py-2 flex items-center justify-between gap-3 border-b border-slate-100 last:border-b-0 cursor-pointer ${active ? 'bg-cyan-50 ring-2 ring-inset ring-cyan-500' : 'hover:bg-slate-50'}">
@@ -2462,7 +2462,7 @@
         const base = p.promoPrice || p.price;
         const pWUnit = (p.whPrice && p.whQty) ? (p.whPrice / p.whQty) : wUnit;
         const thumb = p.image
-          ? `<img src="${escapeHtml(p.image)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />`
+          ? `<img src="${escapeHtml(p.image)}" data-hz="${escapeHtml(p.name)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />`
           : `<div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-base shrink-0">📦</div>`;
         return `
           <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border ${q > 0 ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-200'}">
@@ -3309,7 +3309,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         return `
         <div data-f3sel="${isSel ? 1 : 0}" onclick="selectF3Item(${idx}, true)" ondblclick="selectF3Item(${idx}, false); confirmF3Launch();" style="${isSel ? 'border-color: var(--pdv-primary); background-color: var(--pdv-soft);' : ''}" class="border-2 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${isSel ? 'shadow-xs' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
           <div class="flex items-center gap-2 min-w-0">
-            ${p.image ? `<img src="${escapeHtml(p.image)}" onclick="event.stopPropagation(); openPdvPhotoZoom(this.src, '${escapeHtml(p.name).replace(/'/g, '')}');" title="Zoom na foto" class="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0 cursor-zoom-in" />` : ''}
+            ${p.image ? `<img src="${escapeHtml(p.image)}" data-hz="${escapeHtml(p.name)}" onclick="event.stopPropagation(); openPdvPhotoZoom(this.src, '${escapeHtml(p.name).replace(/'/g, '')}');" class="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0 cursor-zoom-in" />` : ''}
             <div class="min-w-0">
               <div class="text-xs font-black text-slate-800 truncate">${p.plu ? `[${escapeHtml(p.plu)}] ` : ''}${escapeHtml(p.name)}</div>
               <div class="text-[10px] font-semibold text-slate-500 flex flex-wrap items-center gap-1"><span>${p.ean ? `EAN: ${escapeHtml(p.ean)} • ` : ''}</span><span class="px-1.5 py-0.5 rounded-md border ${(() => { const fm = famOf(p); const st = fm && fm.kid.stock != null ? fm.kid.stock : p.stock; return st == null ? 'bg-slate-100 text-slate-600 border-slate-200' : (st <= 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'); })()} font-extrabold">Est: ${escapeHtml(estTxt(p, 'Livre'))}</span></div>
@@ -8548,5 +8548,52 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   window.__kitPdv = { map: function(){return kitMap;}, load: kitLoadPdv };
 })();
 </script>
+  <!-- hover-zoom-foto-v1: ao passar o mouse na foto do produto, mostra a foto grande ao lado -->
+  <div id="pdv-hz" style="position:fixed;left:0;top:0;z-index:100;display:none;pointer-events:none;background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:8px;box-shadow:0 14px 40px rgba(15,23,42,.35)">
+    <img id="pdv-hz-img" alt="" style="display:block;width:280px;height:280px;object-fit:contain;border-radius:10px;background:#fff" />
+    <div id="pdv-hz-cap" style="max-width:280px;margin-top:6px;font:800 12px/1.3 system-ui,sans-serif;color:#0f172a;text-align:center;word-break:break-word"></div>
+  </div>
+  <script>
+    (function () {
+      var box = document.getElementById('pdv-hz'), big = document.getElementById('pdv-hz-img'), cap = document.getElementById('pdv-hz-cap');
+      var cur = null, timer = null;
+      function ok(el) { return el && el.tagName === 'IMG' && el.hasAttribute('data-hz') && el.src && el.src.indexOf('data:image/svg+xml') !== 0; }
+      function hide() { clearTimeout(timer); timer = null; cur = null; box.style.display = 'none'; }
+      function place(el) {
+        var r = el.getBoundingClientRect(), m = 12, vw = window.innerWidth, vh = window.innerHeight;
+        /* sempre ao lado da lista/janela (não por cima do nome dos produtos); se faltar espaço, encolhe a foto */
+        var host = el.closest('#main-search-dropdown, [id^="modal-"] > div');
+        var hr = host ? host.getBoundingClientRect() : r;
+        var left = hr.left - 8, right = vw - hr.right - 8;
+        var side = right >= left ? 'right' : 'left', room = Math.max(left, right) - 2 * m - 20;
+        var size = Math.min(300, room);
+        if (size < 170) { size = 260; side = null; }
+        big.style.width = size + 'px'; big.style.height = size + 'px'; cap.style.maxWidth = size + 'px';
+        var w = box.offsetWidth, h = box.offsetHeight, x;
+        if (side === 'right') x = hr.right + m;
+        else if (side === 'left') x = hr.left - m - w;
+        else { x = r.right + m; if (x + w > vw - 8) x = r.left - m - w; }
+        x = Math.max(8, Math.min(vw - w - 8, x));
+        var y = r.top + r.height / 2 - h / 2; y = Math.max(8, Math.min(vh - h - 8, y));
+        box.style.left = x + 'px'; box.style.top = y + 'px';
+      }
+      function show(el) {
+        cur = el;
+        var name = el.getAttribute('data-hz') || '';
+        cap.textContent = name; cap.style.display = name ? 'block' : 'none';
+        function go() { if (cur !== el || !document.body.contains(el)) return; box.style.display = 'block'; place(el); }
+        if (big.getAttribute('src') === el.src && big.complete) { go(); return; }
+        big.onload = go; big.onerror = hide; big.src = el.src;
+        if (big.complete && big.naturalWidth) go();
+      }
+      document.addEventListener('mouseover', function (e) {
+        var t = e.target;
+        if (ok(t)) { if (t === cur) return; clearTimeout(timer); box.style.display = 'none'; timer = setTimeout(function () { show(t); }, 120); }
+        else if (cur || timer) hide();
+      }, true);
+      document.addEventListener('mousemove', function () { if (cur && !document.body.contains(cur)) hide(); }, true);
+      ['mousedown', 'keydown', 'wheel', 'scroll', 'blur'].forEach(function (ev) { window.addEventListener(ev, hide, true); });
+    })();
+  </script>
 </body>
 </html>
