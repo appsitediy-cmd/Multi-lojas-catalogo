@@ -6565,6 +6565,16 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       const listEl = document.getElementById('manager-brand-list');
       const hiddenSet = new Set(getHiddenClientBrands());
 
+      /* marca-so-nos-produtos-v1: marca que existe nos produtos mas nao esta na lista cadastrada (ex.: veio de importacao)
+         tambem aparece no painel, para poder ser vista, escondida da vitrine, renomeada ou excluida */
+      try {
+        const seenBr = new Set(brands.map(normLabelKey));
+        products.forEach(p => {
+          const nm = String(p.brand || '').trim(), k = normLabelKey(nm);
+          if (nm && k && k !== 'sem marca' && !seenBr.has(k)) { seenBr.add(k); brands.push(nm); }
+        });
+      } catch (e) { console.warn('[marcas]', e); }
+
       // Build unified map of Brands + Suppliers
       const entities = new Map();
       const ensureEnt = (rawName) => {
