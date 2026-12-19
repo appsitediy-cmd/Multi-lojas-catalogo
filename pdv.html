@@ -8474,5 +8474,79 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   window.openF12Modal=async function(){ await _f12.apply(this,arguments); try{ await fixoDesenhar(); }catch(e){ console.warn('[fixo]',e); } };
 })();
 </script>
+
+<script id="mod-kit-pdv">
+(function(){
+  var kitMap = {};   // kitId -> [{id, qty}]
+  var compToKits = {}; // componentId -> [kitId]
+  function stockOfKit(list){
+    var best = null;
+    list.forEach(function(it){
+      var p = catalog.find(function(x){ return x.id == it.id; });
+      var s = p && p.stock != null ? Number(p.stock) : 0;
+      var n = it.qty > 0 ? Math.floor(s / it.qty + 1e-9) : 0;
+      if (best === null || n < best) best = n;
+    });
+    return best === null ? 0 : Math.max(0, best);
+  }
+  async function kitLoadPdv(){
+    if (!sb || !currentStore) return;
+    try {
+      var r = await sb.from('product_kit_items').select('kit_product_id, component_product_id, qty').eq('store_id', currentStore.id);
+      if (r.error) { kitMap = {}; compToKits = {}; return; }
+      kitMap = {}; compToKits = {};
+      (r.data||[]).forEach(function(x){
+        (kitMap[x.kit_product_id] = kitMap[x.kit_product_id] || []).push({ id: x.component_product_id, qty: parseFloat(x.qty)||0 });
+        (compToKits[x.component_product_id] = compToKits[x.component_product_id] || []).push(x.kit_product_id);
+      });
+      Object.keys(kitMap).forEach(function(k){
+        var kp = catalog.find(function(p){ return p.id == k; });
+        if (kp) kp.stock = stockOfKit(kitMap[k]);
+      });
+    } catch(e) { console.warn('[kit]', e); }
+  }
+  async function kitSyncDb(kitId){
+    var kp = catalog.find(function(p){ return p.id == kitId; }); if (!kp) return;
+    kp.stock = stockOfKit(kitMap[kitId]);
+    try { await sb.from('products').update({ stock_qty: kp.stock }).eq('id', kp.id); } catch(e) {}
+    try { await pdvSyncAutoPause(kp); } catch(e) {}
+  }
+  // carregar a receita junto com o catálogo
+  var oLoad = loadCatalog;
+  loadCatalog = async function(){ var r = await oLoad.apply(this, arguments); await kitLoadPdv(); return r; };
+  // baixa de estoque: kit baixa cada peça; peça vendida avisa os kits que a usam
+  var oAdj = pdvAdjustFamilyStock;
+  pdvAdjustFamilyStock = async function(productId, delta){
+    var comps = kitMap[productId];
+    if (comps && comps.length) {
+      var last = { error: null };
+      for (var i=0;i<comps.length;i++) {
+        var r = await oAdj(comps[i].id, +(Number(delta) * comps[i].qty).toFixed(3));
+        if (r && r.error) last = r;
+      }
+      var touched = {}; touched[productId] = 1;
+      comps.forEach(function(c){ (compToKits[c.id]||[]).forEach(function(k){ touched[k]=1; }); });
+      for (var k in touched) await kitSyncDb(k);
+      return last;
+    }
+    var res = await oAdj(productId, delta);
+    var ks = compToKits[productId];
+    if (ks && ks.length) { for (var j=0;j<ks.length;j++) await kitSyncDb(ks[j]); }
+    return res;
+  };
+  // o caixa pode ter carregado o catálogo antes deste trecho existir: confere de tempos em tempos
+  var _loadedFor = null, _busy = false;
+  async function kitWatch(){
+    if (_busy) return;
+    try {
+      if (typeof currentStore === 'undefined' || !currentStore || !catalog || !catalog.length) return;
+      var kitsOk = Object.keys(kitMap).every(function(k){ var kp = catalog.find(function(p){ return p.id == k; }); return !kp || kp.stock === stockOfKit(kitMap[k]); });
+      if (_loadedFor !== currentStore.id || !kitsOk) { _busy = true; await kitLoadPdv(); _loadedFor = currentStore.id; }
+    } catch(e) {} finally { _busy = false; }
+  }
+  setInterval(kitWatch, 1500); setTimeout(kitWatch, 300);
+  window.__kitPdv = { map: function(){return kitMap;}, load: kitLoadPdv };
+})();
+</script>
 </body>
 </html>
