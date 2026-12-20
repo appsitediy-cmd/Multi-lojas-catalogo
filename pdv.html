@@ -6894,8 +6894,9 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   <button type="button" data-em="1" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;border:0;border-radius:14px;padding:14px 16px;background:#059669;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">📥</span><span><b style="font-size:17px;display:block">Entrada</b><small style="opacity:.9">Chegou mercadoria / nota · atalho: <b>e</b> + Enter na barra</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">1</span></button>
   <button type="button" data-em="2" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;border:0;border-radius:14px;padding:14px 16px;background:#e11d48;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">➖</span><span><b style="font-size:17px;display:block">Saída</b><small style="opacity:.9">Perda, rasgou, vencido, uso da loja</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">2</span></button>
   <button type="button" data-em="3" style="display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:14px 16px;background:#2563eb;color:#fff;cursor:pointer;text-align:left"><span style="font-size:28px">🔢</span><span><b style="font-size:17px;display:block">Acerto de estoque</b><small style="opacity:.9">Contar a prateleira · um produto ou por fornecedor</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">3</span></button>
+<button type="button" data-sxopen="1" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px 16px;background:#0f766e;color:#fff;cursor:pointer;text-align:left"><span style="font-size:26px">📄</span><span><b style="font-size:16px;display:block">Estoque por planilha</b><small style="opacity:.9">Entrada ou contagem de muitos produtos de uma vez · Excel ou CSV · atalho: <b>5</b></small></span></button>
 <button type="button" data-hm="1" style="display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px 16px;background:#7c3aed;color:#fff;cursor:pointer;text-align:left"><span style="font-size:26px">📜</span><span><b style="font-size:16px;display:block">Histórico</b><small style="opacity:.9">Ver o que já entrou, saiu ou foi acertado · por dia e por produto</small></span><span style="margin-left:auto;background:rgba(255,255,255,.25);border-radius:8px;padding:2px 9px;font-weight:900">4</span></button>
-  <div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Clique ou aperte 1, 2, 3 ou 4 · Esc fecha</div>
+  <div style="margin-top:8px;font-size:11px;color:#64748b;text-align:center">Clique ou aperte 1, 2, 3, 4 ou 5 · Esc fecha</div>
  </div></div>
 
 <script>
@@ -8595,5 +8596,434 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       ['mousedown', 'keydown', 'wheel', 'scroll', 'blur'].forEach(function (ev) { window.addEventListener(ev, hide, true); });
     })();
   </script>
+<script>
+/* estoque-planilha-v1: entrada de mercadoria OU contagem (acerto) de muitos produtos de uma vez, lendo uma planilha (Excel ou CSV) */
+(function () {
+  if (window.__sxLoaded) return; window.__sxLoaded = true;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nrm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const fq = v => { try { return fmtQ(v); } catch (e) { return String(v); } };
+  const fw = (u, n) => { try { return famW(u, n); } catch (e) { return String(u || '').toLowerCase(); } };
+  const S = { stage: 'start', mode: null, fileName: '', sheet: '', aoa: null, hdr: -1, rows: [], ncol: 0, heads: [], map: { code: -1, ean: -1, name: -1, qty: -1, cost: -1 }, plans: [], tab: 'ok', updCost: false, busy: false, last: null, shown: 300, err: '' };
+
+  /* ---------- leitura do arquivo ---------- */
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    const urls = ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'];
+    return new Promise((res, rej) => {
+      let i = 0;
+      const next = () => {
+        if (i >= urls.length) { rej(new Error('Não consegui abrir o leitor de Excel. Confira a internet ou salve a planilha como CSV.')); return; }
+        const s = document.createElement('script'); s.src = urls[i++]; s.onload = () => (window.XLSX ? res() : next()); s.onerror = next; document.head.appendChild(s);
+      };
+      next();
+    });
+  }
+  function parseCsv(txt) {
+    txt = String(txt || '').replace(/^\uFEFF/, '');
+    const head = txt.split(/\r?\n/).slice(0, 5).join('\n');
+    const cnt = ch => (head.match(new RegExp(ch === '\t' ? '\\t' : '\\' + ch, 'g')) || []).length;
+    let d = ';'; if (cnt(',') > cnt(';') && cnt(',') > cnt('\t')) d = ','; if (cnt('\t') > cnt(';') && cnt('\t') > cnt(',')) d = '\t';
+    const out = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < txt.length; i++) {
+      const c = txt[i];
+      if (q) { if (c === '"') { if (txt[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); out.push(row); row = []; cur = ''; }
+      else if (c !== '\r') cur += c;
+    }
+    if (cur !== '' || row.length) { row.push(cur); out.push(row); }
+    return out;
+  }
+  async function readFile(f) {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    S.fileName = f.name; S.sheet = '';
+    if (['xlsx', 'xls', 'xlsm', 'ods'].includes(ext)) {
+      await loadXlsx();
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      let best = null;
+      for (const n of wb.SheetNames) { const a = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); if (a.length && (!best || a.length > best.a.length)) best = { n, a }; }
+      if (!best) throw new Error('A planilha está vazia.');
+      S.sheet = wb.SheetNames.length > 1 ? best.n : ''; return best.a;
+    }
+    const buf = await f.arrayBuffer(); let txt;
+    try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-1252').decode(buf); }
+    return parseCsv(txt);
+  }
+
+  /* ---------- colunas ---------- */
+  const cellStr = v => { if (v == null) return ''; if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v); if (v instanceof Date) return ''; return String(v).trim(); };
+  function parseQty(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    let s = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!s) return NaN;
+    if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(s); return isFinite(n) && /^-?[\d.]+$/.test(s) ? n : NaN;
+  }
+  const hkey = h => nrm(h).replace(/[^a-z0-9]/g, '');
+  function detectHeader(aoa) {
+    const re = /(codigo|cod|plu|idprod|barras|ean|gtin|sku|nome|descri|produto|item|qtd|qtde|quant|saldo|estoque|custo|compra|ref)/;
+    for (let i = 0; i < Math.min(aoa.length, 12); i++) {
+      const cells = (aoa[i] || []).map(cellStr).filter(Boolean);
+      if (cells.length >= 2 && cells.filter(c => isNaN(parseQty(c)) && re.test(hkey(c))).length >= 2) return i;
+    }
+    return -1;
+  }
+  function autoMap() {
+    const m = { code: -1, ean: -1, name: -1, qty: -1, cost: -1 }, n = S.ncol, H = S.heads.map(hkey);
+    const colVals = c => S.rows.slice(0, 400).map(r => cellStr(r.v[c])).filter(Boolean);
+    const longShare = c => { const a = colVals(c); return a.length ? a.filter(x => /^\d{8,14}$/.test(x)).length / a.length : 0; };
+    const numShare = c => { const a = colVals(c); return a.length ? a.filter(x => !isNaN(parseQty(x))).length / a.length : 0; };
+    const idx = re => { const o = []; for (let c = 0; c < n; c++) if (re.test(H[c])) o.push(c); return o; };
+    const qtyC = idx(/^(qtde|qtd|quantidade|quant|saldo|qsaldo|estoque|estoqueatual|saldoestoque|contagem|qtdestoque|qtdeestoque)$|saldo|qtd|quantidade/).filter(c => numShare(c) > 0.5); if (qtyC.length) m.qty = qtyC[0];
+    const costC = idx(/custo|vcompra|precocompra|compra/).filter(c => !/venda/.test(H[c]) && numShare(c) > 0.5); if (costC.length) m.cost = costC.find(c => S.rows.slice(0, 400).some(r => parseQty(r.v[c]) > 0)) ?? costC[0];
+    const nameC = idx(/descproduto|nomeproduto|^nome|^descricao|^produto$|^item$|descricaodoproduto|mercadoria|^desc$/).filter(c => !/(categoria|marca|medida|reg|ncm|tipo|sub)/.test(H[c])); if (nameC.length) m.name = nameC[0];
+    if (m.name < 0) { let best = -1, bs = 0; for (let c = 0; c < n; c++) { if (c === m.qty || c === m.cost) continue; const a = colVals(c); const s = a.length ? a.filter(x => isNaN(parseQty(x)) && x.length > 6).length / a.length : 0; if (s > bs) { bs = s; best = c; } } if (bs > 0.6) m.name = best; }
+    const cand = idx(/codigo|cod|plu|idprod|^id$|sku|referencia|^ref$|barras|ean|gtin/).filter(c => !/(ncm|cest|cliente|fornecedor|categoria|cfop|cst)/.test(H[c]) && c !== m.qty && c !== m.cost && c !== m.name);
+    const eanExp = cand.find(c => /barras|ean|gtin/.test(H[c]));
+    let ean = eanExp ?? -1;
+    if (ean < 0 && cand.length) { const best = cand.slice().sort((a, b) => longShare(b) - longShare(a))[0]; if (longShare(best) >= 0.3) ean = best; }
+    const rest = cand.filter(c => c !== ean);
+    if (rest.length) { const pri = rest.find(c => /interno|plu|idproduto|^id$|^cod$|^codigo$/.test(H[c])); m.code = pri ?? rest.sort((a, b) => longShare(a) - longShare(b))[0]; }
+    else if (ean >= 0 && longShare(ean) < 0.3) { m.code = ean; ean = -1; }
+    m.ean = ean; return m;
+  }
+  function setRows() {
+    const a = S.aoa; S.hdr = detectHeader(a);
+    S.ncol = a.reduce((mx, r) => Math.max(mx, (r || []).length), 0);
+    S.heads = []; for (let c = 0; c < S.ncol; c++) S.heads.push(S.hdr >= 0 ? cellStr((a[S.hdr] || [])[c]) : '');
+    S.rows = []; for (let i = S.hdr + 1; i < a.length; i++) { const v = a[i] || []; if (v.some(x => cellStr(x) !== '')) S.rows.push({ line: i + 1, v }); }
+    S.map = autoMap();
+  }
+  const colName = c => { let s = '', n = c; do { s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26) - 1; } while (n >= 0); return s; };
+
+  /* ---------- achar o produto no cadastro ---------- */
+  const normCode = s => String(s == null ? '' : s).trim().toLowerCase().replace(/^0+(?=.)/, '');
+  const tok = s => nrm(s).replace(/[^a-z0-9, ]/g, ' ').split(' ').filter(w => w.length > 1);
+  function sim(a, b) {
+    const A = new Set(tok(a)), B = new Set(tok(b)); if (!A.size || !B.size) return 0;
+    let i = 0; A.forEach(w => { if (B.has(w)) i++; });
+    return Math.max(i / (A.size + B.size - i), 0.9 * i / Math.min(A.size, B.size) - 0.15);
+  }
+  const nameOk = (a, b) => sim(a, b) >= 0.5;
+  function makeIdx() {
+    const I = { code: new Map(), ean: new Map(), name: new Map() };
+    const put = (m, k, p) => { if (!k) return; const a = m.get(k); if (a) { if (!a.includes(p)) a.push(p); } else m.set(k, [p]); };
+    catalog.forEach(p => { put(I.code, normCode(p.plu), p); put(I.ean, normCode(p.ean), p); (p.extraEans || []).forEach(e => put(I.ean, normCode(e), p)); put(I.name, nrm(p.name), p); });
+    return I;
+  }
+  const isLong = s => /^\d{8,14}$/.test(String(s).trim());
+  const PACK = /(^|\s)\d+\s*x\s*\d+[.,]\d{2}(\s|$)/i;
+  function matchRow(pl, I, hasName) {
+    const get = (m, k) => (k ? (m.get(normCode(k)) || []) : []);
+    let A = get(I.code, pl.code), B = get(I.ean, pl.ean);
+    if (pl.ean && !isLong(pl.ean)) A = A.concat(get(I.code, pl.ean).filter(p => !A.includes(p)));
+    if (pl.code && isLong(pl.code)) B = B.concat(get(I.ean, pl.code).filter(p => !B.includes(p)));
+    const done = (p, how) => { pl.prod = p; pl.how = how; pl.status = 'ok'; pl.cands = [p]; };
+    const ask = (c, why) => { pl.status = 'ask'; pl.reason = why; pl.cands = c; pl.pick = c[0] ? c[0].id : null; };
+    const pimary = A.length ? A : B, how = A.length ? 'pelo código' : 'pelo código de barras';
+    if (A.length === 1 && B.length === 1 && A[0] !== B[0]) { ask(A.concat(B), 'O código do produto e o código de barras apontam para produtos diferentes.'); return; }
+    if (pimary.length === 1) {
+      const p = pimary[0];
+      if (hasName && pl.name && !nameOk(pl.name, p.name)) { ask([p], 'O código bate, mas o nome é bem diferente.'); return; }
+      done(p, how); return;
+    }
+    if (pimary.length > 1) {
+      const inB = A.length ? A.filter(p => B.includes(p)) : [];
+      if (inB.length === 1) { done(inB[0], 'pelo código e pelo código de barras'); return; }
+      if (hasName && pl.name) { const ok = pimary.filter(p => nameOk(pl.name, p.name)); if (ok.length === 1) { done(ok[0], how + ' e nome'); return; } }
+      ask(pimary, 'Este código serve para mais de um produto do cadastro: escolha qual é.'); return;
+    }
+    if (hasName && pl.name) {
+      const ex = I.name.get(nrm(pl.name)) || [];
+      if (ex.length === 1) { done(ex[0], 'pelo nome'); return; }
+      if (ex.length > 1) { ask(ex, 'Há mais de um produto com este nome no cadastro: escolha qual é.'); return; }
+      let best = null, bs = 0; catalog.forEach(p => { const s = sim(pl.name, p.name); if (s > bs) { bs = s; best = p; } });
+      if (best && bs >= 0.6) { ask([best], 'Não achei igual; este é o nome mais parecido.'); return; }
+    }
+    pl.status = 'nf'; pl.reason = 'Não existe no cadastro desta loja.';
+  }
+  function build() {
+    const I = makeIdx(), M = S.map, hasName = M.name >= 0, soma = S.mode === 'soma';
+    const g = (r, c) => (c >= 0 ? cellStr(r.v[c]) : '');
+    S.plans = S.rows.map((r, i) => {
+      const pl = { i, line: r.line, code: g(r, M.code), ean: g(r, M.ean), name: g(r, M.name), qty: M.qty >= 0 ? +parseQty(r.v[M.qty]).toFixed(3) : NaN, cost: M.cost >= 0 ? parseQty(r.v[M.cost]) : NaN, status: '', reason: '', prod: null, cands: [], how: '', use: false, pick: null, now: '', after: '' };
+      if (!pl.code && !pl.ean && !pl.name) { pl.status = 'skip'; pl.reason = 'Linha sem produto.'; return pl; }
+      if (isNaN(pl.qty)) { pl.status = 'skip'; pl.reason = 'Sem quantidade nesta linha.'; return pl; }
+      if (soma && pl.qty <= 0) { pl.status = 'skip'; pl.reason = 'Quantidade zero ou negativa: não há o que somar.'; return pl; }
+      if (!soma && pl.qty < 0) { pl.status = 'skip'; pl.reason = 'Saldo negativo na planilha: não dá para usar como contagem.'; return pl; }
+      matchRow(pl, I, hasName);
+      if (pl.status === 'nf' && PACK.test(pl.name)) { pl.status = 'skip'; pl.reason = 'Pacote "N x preço": no app isso é o atacado do produto unitário, não um produto separado.'; }
+      if (pl.status === 'ok') pl.use = true;
+      return pl;
+    });
+    recalc();
+  }
+  const prodOf = pl => pl.status === 'ok' ? pl.prod : (pl.status === 'ask' ? (pl.cands.find(p => p.id == pl.pick) || null) : null);
+  function recalc() {
+    const virt = new Map(), soma = S.mode === 'soma', grp = new Map();
+    const keyOf = p => { const fm = famOf(p); return fm ? fm.kid : p; };
+    S.plans.forEach(pl => { pl.after = ''; pl.warn = ''; pl.blocked = false; pl.same = false; const p = prodOf(pl); if (p && pl.use && !soma) { const fm = famOf(p), k = keyOf(p); const g = grp.get(k.id) || { pai: 0, kid: 0, hasKid: false, fm }; if (fm && p === fm.pai) g.pai += pl.qty; else { g.kid += pl.qty; g.hasKid = true; } grp.set(k.id, g); } });
+    S.plans.forEach(pl => {
+      const p = prodOf(pl); pl.now = ''; if (!p) return;
+      const fm = famOf(p), kid = keyOf(p), cur = virt.has(kid.id) ? virt.get(kid.id) : (kid.stock == null ? null : +kid.stock);
+      pl.now = fm ? famTxt(fm.pai, Object.assign({}, kid, { stock: cur == null ? 0 : cur })) : (cur == null ? 'sem controle' : fq(cur) + ' ' + fw(p.unit, cur));
+      if (!pl.use) return;
+      let nt;
+      if (soma) { const d = fm && p === fm.pai ? pl.qty * kid.factor : pl.qty; nt = cur == null ? d : +(cur + d).toFixed(3); if (pl.qty >= 500) pl.warn = 'Quantidade grande: confira se não é erro de digitação.'; }
+      else {
+        const g = grp.get(kid.id);
+        if (fm && !g.hasKid) { pl.blocked = true; pl.warn = 'Este produto tem granel ligado e a planilha só traz os sacos: falta a linha do granel solto. Faça pelo Acerto de estoque.'; return; }
+        nt = fm ? +(g.pai * kid.factor + g.kid).toFixed(3) : pl.qty;
+        if (nt === 0 && cur > 0) pl.warn = 'Vai zerar o estoque deste produto.';
+      }
+      virt.set(kid.id, nt);
+      pl.after = fm ? famTxt(fm.pai, Object.assign({}, kid, { stock: nt })) : fq(nt) + ' ' + fw(p.unit, nt);
+      if (!soma && cur != null && Math.abs(nt - cur) < 1e-9) { pl.same = true; pl.warn = ''; }
+    });
+  }
+
+  /* ---------- aplicar ---------- */
+  async function apply() {
+    if (S.busy) return;
+    const soma = S.mode === 'soma';
+    const used = S.plans.filter(pl => pl.use && prodOf(pl) && !pl.blocked && !pl.same);
+    if (!used.length) { showToast('Nada marcado para aplicar.'); return; }
+    if (!navigator.onLine || !sb) { showToast('🟠 Conecte à internet para mexer no estoque.'); return; }
+    const rows = used.map(pl => { const p = prodOf(pl); return { text: (soma ? '+' + fq(pl.qty) + ' ' + fw(p.unit, pl.qty) : 'Contou ' + fq(pl.qty) + ' ' + fw(p.unit, pl.qty)) + ' • ' + p.name, detail: 'Agora: ' + pl.now + '  →  Fica: ' + pl.after + (pl.warn ? '  · ' + pl.warn : ''), warn: !!pl.warn }; });
+    const ok = await pdvConfirmSave({
+      title: soma ? '📥 Confirmar entrada pela planilha' : '🔢 Confirmar contagem pela planilha',
+      intro: used.length + (used.length === 1 ? ' linha' : ' linhas') + ' da planilha vão mexer no estoque.\n' + (soma ? 'A quantidade da planilha será SOMADA ao que já tem.' : 'O estoque de cada produto passa a ser o número contado na planilha.') + '\nDepois de salvo, o estoque muda na hora (e dá para desfazer logo em seguida).',
+      rows, confirmLabel: soma ? 'Confirmar e salvar a entrada' : 'Confirmar e salvar a contagem'
+    });
+    if (!ok) return;
+    S.busy = true; draw();
+    const done = [], fails = [], costFail = [];
+    try {
+      if (soma) {
+        for (const pl of used) {
+          const p = prodOf(pl), fm = famOf(p), kid = fm ? fm.kid : p, antesTot = kid.stock;
+          let r;
+          if (p.stock == null && !fm) { r = await sb.from('products').update({ stock_qty: pl.qty }).eq('id', p.id); }
+          else r = await pdvAdjustFamilyStock(p.id, pl.qty);
+          if (r && r.error) { fails.push({ pl, why: String(r.error.message || r.error) }); continue; }
+          done.push({ id: p.id, name: p.name, unit: p.unit, qty: pl.qty, antes: antesTot, setNull: p.stock == null && !fm });
+          if (S.updCost && pl.cost > 0) { const { error } = await sb.from('product_costs').upsert([{ store_id: currentStore.id, product_id: p.id, cost_price: pl.cost, updated_at: new Date().toISOString() }], { onConflict: 'product_id' }); if (error) costFail.push(p.name); }
+        }
+      } else {
+        const seenK = new Set();
+        for (const pl of used) {
+          const p = prodOf(pl), fm = famOf(p), kid = fm ? fm.kid : p; if (seenK.has(kid.id)) continue; seenK.add(kid.id);
+          
+          const grpRows = used.filter(x => { const q = prodOf(x), f2 = famOf(q); return (f2 ? f2.kid : q).id === kid.id; });
+          const T = fm ? +grpRows.reduce((s, x) => s + (prodOf(x) === fm.pai ? x.qty * kid.factor : x.qty), 0).toFixed(3) : pl.qty;
+          const antes = kid.stock; let r;
+          if (kid.stock == null && !fm) r = await sb.from('products').update({ stock_qty: T }).eq('id', kid.id);
+          else r = await pdvAdjustFamilyStock(kid.id, +(T - (+kid.stock || 0)).toFixed(3));
+          if (r && r.error) { fails.push({ pl, why: String(r.error.message || r.error) }); continue; }
+          done.push({ id: kid.id, name: (fm ? fm.pai.name : kid.name), unit: kid.unit, qty: T, antes, depois: T, fam: !!fm });
+        }
+      }
+    } catch (e) { fails.push({ pl: null, why: String((e && e.message) || e) }); }
+    try {
+      if (soma && done.length) { await window.l2log('entrada', done.map(d => `+${fq(d.qty)} ${d.unit || ''} ${d.name}`).join(' · '), null, { items: done.map(d => ({ id: d.id, qty: d.qty, name: d.name, unit: d.unit })), origem: 'planilha', arquivo: S.fileName }); }
+      if (!soma) for (const d of done) await window.l2log('contagem', `${d.name}: era ${d.antes == null ? '—' : fq(d.antes) + ' ' + fw(d.unit, d.antes)}, contou ${fq(d.depois)} ${fw(d.unit, d.depois)}`, null, { id: d.id, antes: d.antes, depois: d.depois, lista: 1, origem: 'planilha' });
+    } catch (e) { console.warn('diário planilha', e); }
+    try { await loadCatalog(); } catch (e) {}
+    S.last = { soma, done, fails, costFail, undone: false }; S.stage = 'done'; S.busy = false; draw();
+  }
+  async function undo() {
+    if (S.busy || !S.last || S.last.undone) return;
+    S.busy = true; draw(); const L = S.last; let bad = 0;
+    for (const d of L.done) {
+      let r;
+      if (L.soma) { r = d.setNull ? await sb.from('products').update({ stock_qty: null }).eq('id', d.id) : await pdvAdjustFamilyStock(d.id, -d.qty); }
+      else r = (d.antes == null ? await sb.from('products').update({ stock_qty: null }).eq('id', d.id) : await pdvAdjustFamilyStock(d.id, +(d.antes - d.depois).toFixed(3)));
+      if (r && r.error) bad++;
+    }
+    try {
+      if (L.soma) for (const d of L.done) await window.l2log('saida', `-${fq(d.qty)} ${fw(d.unit, d.qty)} ${d.name} · Desfeito (entrada pela planilha)`, null, { id: d.id, qty: d.qty, motivo: 'Desfeito (entrada pela planilha)' });
+      else for (const d of L.done) await window.l2log('contagem', `${d.name}: era ${fq(d.depois)} ${fw(d.unit, d.depois)}, contou ${d.antes == null ? '0' : fq(d.antes)} ${fw(d.unit, d.antes)} (desfeito)`, null, { id: d.id, antes: d.depois, depois: d.antes, lista: 1, origem: 'planilha' });
+    } catch (e) {}
+    try { await loadCatalog(); } catch (e) {}
+    L.undone = true; L.undoBad = bad; S.busy = false; draw();
+  }
+
+  /* ---------- tela ---------- */
+  const B = (bg, fg, bd) => `display:inline-block;padding:11px 16px;border-radius:12px;font:800 14px system-ui,sans-serif;cursor:pointer;border:2px solid ${bd || bg};background:${bg};color:${fg}`;
+  function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  const csvCell = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  function ensureBox() {
+    let m = $('sxModal'); if (m) return m;
+    m = document.createElement('div'); m.id = 'sxModal';
+    m.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);align-items:center;justify-content:center;font:600 13px system-ui,sans-serif;color:#0f172a';
+    m.innerHTML = '<div id="sxBox" style="background:#fff;width:980px;max-width:96vw;max-height:94vh;border-radius:18px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column"></div>';
+    document.body.appendChild(m);
+    m.addEventListener('mousedown', e => { if (e.target === m && !S.busy && S.stage === 'start') close(); });
+    document.addEventListener('keydown', e => {
+      if (m.style.display !== 'flex' || window.__pdvDupOpen) return;
+      if (e.key === 'Escape') { e.preventDefault(); if (!S.busy) close(); }
+      const t = e.target; if (!(t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))) e.stopPropagation(); else e.stopPropagation();
+    }, true);
+    return m;
+  }
+  function close() { const m = $('sxModal'); if (m) m.style.display = 'none'; try { openEstoqueMenu && 0; } catch (e) {} }
+  function open() {
+    if (!currentStore) { showToast('Abra o caixa primeiro.'); return; }
+    const go = () => { Object.assign(S, { stage: 'start', mode: null, aoa: null, rows: [], plans: [], tab: 'ok', updCost: false, last: null, err: '', shown: 300 }); ensureBox().style.display = 'flex'; draw(); };
+    if (window.__l2need) window.__l2need('estoque', 0, 'dar entrada/contagem de estoque por planilha', go); else go();
+  }
+  window.openEstoquePlanilha = open;
+  const hasE = () => { const md = (currentStore && currentStore.modules) || {}; return typeof md.stock_entry === 'boolean' ? md.stock_entry : Boolean(md.pdv === true); };
+
+  function head(sub) { return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:19px">📄 Estoque por planilha${sub ? ' · <span style="color:#475569">' + sub + '</span>' : ''}</b>${S.busy ? '' : '<button type="button" id="sxX" style="border:0;background:#f1f5f9;border-radius:9px;font-size:16px;padding:3px 10px;cursor:pointer">✕</button>'}</div>`; }
+  function drawStart() {
+    const sample = typeof window.__SX_SAMPLE !== 'undefined';
+    const card = (k, ic, t, s, dis) => `<button type="button" data-sxmode="${k}" ${dis ? 'disabled' : ''} style="text-align:left;flex:1;min-width:250px;padding:14px;border-radius:14px;cursor:${dis ? 'not-allowed' : 'pointer'};border:3px solid ${S.mode === k ? '#0f766e' : '#cbd5e1'};background:${S.mode === k ? '#f0fdfa' : '#fff'};opacity:${dis ? .5 : 1};font-family:inherit;color:#0f172a"><span style="font-size:26px">${ic}</span> <b style="font-size:16px">${t}</b><div style="margin-top:4px;font-weight:600;color:#475569">${s}</div></button>`;
+    $('sxBox').innerHTML = head('') + `
+      <div style="overflow:auto">
+      <div style="font-weight:800;margin:4px 0 6px">1. O que a planilha é?</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${card('soma', '📥', 'Chegou mercadoria', 'A quantidade de cada linha é SOMADA ao estoque que já existe. Serve para nota de compra ou lista do fornecedor.', !hasE())}
+        ${card('conta', '🔢', 'Contagem (acerto)', 'A quantidade de cada linha passa a ser o estoque do produto. Serve para fechar a contagem da prateleira.', false)}
+      </div>
+      ${!hasE() ? '<div style="margin-top:6px;color:#b45309;font-weight:700">A entrada de mercadoria não está ligada nesta loja; só a contagem está disponível.</div>' : ''}
+      <div style="font-weight:800;margin:14px 0 6px">2. Escolha a planilha (Excel ou CSV)</div>
+      <div id="sxDrop" style="border:3px dashed ${S.mode ? '#0f766e' : '#cbd5e1'};border-radius:14px;padding:22px;text-align:center;background:#f8fafc;opacity:${S.mode ? 1 : .55}">
+        <div style="font-size:30px">📄</div>
+        <div style="font-weight:800;margin:4px 0 8px">${S.mode ? 'Arraste o arquivo para cá ou' : 'Escolha primeiro o item 1'}</div>
+        <button type="button" id="sxPick" ${S.mode ? '' : 'disabled'} style="${B('#0f766e', '#fff')}">Escolher arquivo</button>
+        ${sample ? `<button type="button" id="sxSample" ${S.mode ? '' : 'disabled'} style="${B('#fff', '#0f766e', '#0f766e')};margin-left:8px">Usar planilha de exemplo (só nesta prévia)</button>` : ''}
+        <input type="file" id="sxFile" accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt" style="display:none">
+      </div>
+      ${S.err ? `<div style="margin-top:8px;color:#be123c;font-weight:800">⚠️ ${esc(S.err)}</div>` : ''}
+      <div style="margin-top:12px;background:#f1f5f9;border-radius:12px;padding:10px;color:#334155">
+        <b>Como a planilha precisa ser:</b> uma linha por produto, com o <b>código do produto</b> e/ou o <b>código de barras</b> (ou o nome) e a <b>quantidade</b>. O app descobre sozinho qual coluna é qual e você confere antes de salvar. Nada muda no estoque até você confirmar.
+        <div style="margin-top:6px"><button type="button" id="sxModelo" style="${B('#fff', '#334155', '#94a3b8')};padding:7px 12px;font-size:12px">⬇️ Baixar planilha modelo com os produtos da loja</button></div>
+      </div></div>`;
+    $('sxX').onclick = close;
+    document.querySelectorAll('[data-sxmode]').forEach(b => b.onclick = () => { S.mode = b.dataset.sxmode; drawStart(); });
+    const fi = $('sxFile'); $('sxPick').onclick = () => fi.click(); fi.onchange = () => fi.files[0] && pickFile(fi.files[0]);
+    const dr = $('sxDrop'); dr.ondragover = e => { e.preventDefault(); }; dr.ondrop = e => { e.preventDefault(); if (S.mode && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+    if ($('sxSample')) $('sxSample').onclick = () => { S.fileName = 'planilha-exemplo.xlsx'; S.sheet = ''; S.aoa = JSON.parse(JSON.stringify(window.__SX_SAMPLE)); afterLoad(); };
+    $('sxModelo').onclick = () => {
+      const l = ['Código do produto;Código de barras;Produto;Quantidade;Estoque atual (não precisa apagar)'];
+      catalog.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).forEach(p => l.push([p.plu, p.ean, p.name, '', p.stock == null ? '' : String(p.stock).replace('.', ',')].map(csvCell).join(';')));
+      dl('modelo-estoque.csv', l.join('\r\n'));
+    };
+  }
+  async function pickFile(f) {
+    S.err = '';
+    try { S.aoa = await readFile(f); afterLoad(); } catch (e) { S.err = String((e && e.message) || e); drawStart(); }
+  }
+  function afterLoad() {
+    setRows();
+    if (!S.rows.length) { S.err = 'Não achei nenhuma linha com produtos nessa planilha.'; drawStart(); return; }
+    S.stage = 'review'; S.tab = 'ok'; S.shown = 300; build(); draw();
+  }
+  function tabs() {
+    const c = { ok: 0, ask: 0, nf: 0, skip: 0 }; S.plans.forEach(p => c[p.status]++);
+    const T = [['ok', '✅ Prontos', c.ok, '#047857'], ['ask', '⚠️ Precisa de você', c.ask, '#b45309'], ['nf', '⛔ Não achei', c.nf, '#be123c'], ['skip', '⏭️ Ignorados', c.skip, '#475569']];
+    return T.map(([k, t, n, col]) => `<button type="button" data-sxtab="${k}" style="padding:8px 12px;border-radius:10px;cursor:pointer;font:800 13px system-ui,sans-serif;border:2px solid ${S.tab === k ? col : '#cbd5e1'};background:${S.tab === k ? col : '#fff'};color:${S.tab === k ? '#fff' : col}">${t}: ${n}</button>`).join(' ');
+  }
+  function mapSel(role, label, opt) {
+    const o = ['<option value="-1">— não usar —</option>'].concat(Array.from({ length: S.ncol }, (_, c) => { const h = S.heads[c], ex = cellStr((S.rows[0] || { v: [] }).v[c]); return `<option value="${c}" ${S.map[role] === c ? 'selected' : ''}>${colName(c)}${h ? ' · ' + esc(h) : ''}${ex ? '  (ex.: ' + esc(ex.slice(0, 18)) + ')' : ''}</option>`; }));
+    return `<label style="display:block;min-width:170px;flex:1"><span style="font-weight:800;font-size:12px;color:#334155">${label}${opt ? ' <i style="font-weight:600">(opcional)</i>' : ''}</span><select data-sxmap="${role}" style="width:100%;margin-top:2px;padding:7px;border:2px solid #cbd5e1;border-radius:9px;font:600 12px system-ui,sans-serif;background:#fff">${o.join('')}</select></label>`;
+  }
+  function tableHtml() {
+    const soma = S.mode === 'soma', list = S.plans.filter(p => p.status === S.tab), sh = list.slice(0, S.shown);
+    if (!list.length) return '<div style="padding:22px;text-align:center;color:#64748b;font-weight:700">Nada nesta aba.</div>';
+    const th = t => `<th style="text-align:left;padding:6px 8px;position:sticky;top:0;background:#f1f5f9;font-size:12px">${t}</th>`;
+    let h = '<table style="width:100%;border-collapse:collapse"><thead><tr>';
+    if (S.tab === 'ok' || S.tab === 'ask') h += th('Usar') + th('Linha') + th('Na planilha') + th('No cadastro') + th(soma ? 'Entra' : 'Contou') + th('Agora') + th('Vai ficar');
+    else if (S.tab === 'nf') h += th('Linha') + th('Na planilha') + th(soma ? 'Qtd' : 'Contou') + th('Motivo');
+    else h += th('Linha') + th('Na planilha') + th('Motivo');
+    h += '</tr></thead><tbody>';
+    sh.forEach(pl => {
+      const sp = `<div style="font-weight:800">${esc(pl.name || '(sem nome)')}</div><div style="font-size:11px;color:#64748b">${[pl.code && 'cód. ' + esc(pl.code), pl.ean && 'barras ' + esc(pl.ean)].filter(Boolean).join(' · ')}</div>`;
+      const td = (x, st) => `<td style="padding:6px 8px;border-top:1px solid #e2e8f0;vertical-align:top;${st || ''}">${x}</td>`;
+      if (S.tab === 'ok' || S.tab === 'ask') {
+        const p = prodOf(pl);
+        let cad;
+        if (pl.status === 'ask') cad = `<div style="color:#b45309;font-weight:700;font-size:12px;margin-bottom:3px">${esc(pl.reason)}</div>` + `<select data-sxpick="${pl.i}" style="max-width:300px;padding:5px;border:2px solid #fbbf24;border-radius:8px;font:600 12px system-ui,sans-serif">${pl.cands.map(c => `<option value="${c.id}" ${c.id == pl.pick ? 'selected' : ''}>${esc(c.name)}${c.plu ? ' (cód. ' + esc(c.plu) + ')' : ''}</option>`).join('')}</select>`;
+        else cad = `<div style="font-weight:800">${esc(p.name)}</div><div style="font-size:11px;color:#64748b">achado ${esc(pl.how)}${p.plu ? ' · cód. ' + esc(p.plu) : ''}</div>`;
+        const un = p ? p.unit : '';
+        h += '<tr' + (pl.warn ? ' style="background:#fff1f2"' : '') + '>' + td(`<input type="checkbox" data-sxuse="${pl.i}" ${pl.use ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer">`) + td(pl.line, 'color:#64748b') + td(sp) + td(cad) +
+          td(`<b>${soma ? '+' : ''}${fq(pl.qty)}</b> ${esc(fw(un, pl.qty))}`) + td(esc(pl.now), 'font-size:12px') +
+          td(pl.use && pl.same ? '<span style="color:#64748b;font-weight:700">igual ao de agora · não mexe</span>' : pl.use ? `<span style="font-weight:800;color:${pl.blocked ? '#be123c' : '#047857'}">${esc(pl.after || '—')}</span>${pl.warn ? `<div style="color:#be123c;font-size:11px;font-weight:700">⚠️ ${esc(pl.warn)}</div>` : ''}` : '<span style="color:#94a3b8">não vai mexer</span>', 'font-size:12px') + '</tr>';
+      } else if (S.tab === 'nf') h += '<tr>' + td(pl.line, 'color:#64748b') + td(sp) + td(fq(pl.qty)) + td(esc(pl.reason), 'color:#be123c') + '</tr>';
+      else h += '<tr>' + td(pl.line, 'color:#64748b') + td(sp) + td(esc(pl.reason), 'color:#475569') + '</tr>';
+    });
+    h += '</tbody></table>';
+    if (list.length > sh.length) h += `<div style="text-align:center;padding:10px"><button type="button" id="sxMore" style="${B('#fff', '#334155', '#94a3b8')}">Mostrar mais (${list.length - sh.length} restantes)</button></div>`;
+    return h;
+  }
+  function drawReview() {
+    const soma = S.mode === 'soma', M = S.map, nUse = S.plans.filter(p => p.use && prodOf(p) && !p.blocked && !p.same).length, nSame = S.plans.filter(p => p.use && p.same).length, nZero = S.plans.filter(p => p.use && p.warn === 'Vai zerar o estoque deste produto.').length;
+    const needMap = M.qty < 0 ? '<div style="margin:6px 0;color:#be123c;font-weight:800">⚠️ Escolha qual coluna é a QUANTIDADE.</div>' : (M.code < 0 && M.ean < 0 && M.name < 0 ? '<div style="margin:6px 0;color:#be123c;font-weight:800">⚠️ Escolha ao menos uma coluna para achar o produto (código, código de barras ou nome).</div>' : '');
+    $('sxBox').innerHTML = head(soma ? 'Chegou mercadoria' : 'Contagem') + `
+      <div style="color:#475569;margin-bottom:6px">Arquivo: <b>${esc(S.fileName)}</b>${S.sheet ? ' · aba ' + esc(S.sheet) : ''} · ${S.rows.length} linhas${S.hdr >= 0 ? '' : ' (sem linha de títulos)'}</div>
+      <details ${M.qty < 0 || (M.code < 0 && M.ean < 0 && M.name < 0) ? 'open' : ''} style="margin-bottom:8px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:8px 10px"><summary style="cursor:pointer;font-weight:800">Qual coluna é cada coisa? <span style="font-weight:600;color:#64748b">(o app já escolheu; abra só se algo estiver errado)</span></summary>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${mapSel('code', 'Código do produto', 1)}${mapSel('ean', 'Código de barras', 1)}${mapSel('name', 'Nome do produto', 1)}${mapSel('qty', soma ? 'Quantidade que chegou' : 'Quantidade contada', 0)}${soma ? mapSel('cost', 'Preço de custo', 1) : ''}</div>
+      </details>${needMap}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs()}</div>
+      ${S.tab === 'ok' || S.tab === 'ask' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><button type="button" id="sxAll" style="${B('#fff', '#334155', '#94a3b8')};padding:6px 10px;font-size:12px">Marcar todos desta aba</button><button type="button" id="sxNone" style="${B('#fff', '#334155', '#94a3b8')};padding:6px 10px;font-size:12px">Desmarcar todos desta aba</button>${!soma && nZero ? `<button type="button" id="sxNoZero" style="${B('#fff', '#be123c', '#fb7185')};padding:6px 10px;font-size:12px">Desmarcar os ${nZero} que vão zerar</button>` : ''}${nSame ? `<span style="color:#64748b;font-weight:700">${nSame} já estão com o número da planilha (não mexem)</span>` : ''}</div>` : ''}
+      <div id="sxTbl" style="overflow:auto;border:2px solid #e2e8f0;border-radius:12px;flex:1;min-height:120px">${tableHtml()}</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <button type="button" id="sxBack" style="${B('#f1f5f9', '#334155', '#cbd5e1')}">↩️ Trocar a planilha</button>
+        ${S.plans.some(p => p.status === 'nf') ? `<button type="button" id="sxNF" style="${B('#fff', '#be123c', '#fb7185')}">⬇️ Baixar lista dos que não achei</button>` : ''}
+        ${soma && M.cost >= 0 ? `<label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="sxCost" ${S.updCost ? 'checked' : ''} style="width:18px;height:18px"> Atualizar também o preço de custo <span style="color:#b45309">(o custo antigo não volta se desfazer)</span></label>` : ''}
+        <span style="flex:1"></span>
+        <button type="button" id="sxApply" ${nUse && !needMap ? '' : 'disabled'} style="${B(nUse && !needMap ? '#059669' : '#94a3b8', '#fff')}">✅ Conferir e aplicar (${nUse} ${nUse === 1 ? 'produto' : 'produtos'})</button>
+      </div>`;
+    wire();
+  }
+  function wire() {
+    $('sxX').onclick = close;
+    document.querySelectorAll('[data-sxtab]').forEach(b => b.onclick = () => { S.tab = b.dataset.sxtab; S.shown = 300; drawReview(); });
+    document.querySelectorAll('[data-sxmap]').forEach(s => s.onchange = () => { S.map[s.dataset.sxmap] = +s.value; build(); drawReview(); });
+    const tb = $('sxTbl');
+    tb.onchange = e => {
+      const t = e.target;
+      if (t.dataset.sxuse != null) { const pl = S.plans[+t.dataset.sxuse]; pl.use = t.checked; recalc(); const sc = tb.scrollTop; drawReview(); $('sxTbl').scrollTop = sc; }
+      else if (t.dataset.sxpick != null) { const pl = S.plans[+t.dataset.sxpick]; pl.pick = +t.value; pl.use = true; recalc(); const sc = tb.scrollTop; drawReview(); $('sxTbl').scrollTop = sc; }
+    };
+    if ($('sxMore')) $('sxMore').onclick = () => { S.shown += 300; const sc = tb.scrollTop; drawReview(); $('sxTbl').scrollTop = sc; };
+    const setAll = v => { S.plans.filter(p => p.status === S.tab && (p.status === 'ok' || prodOf(p))).forEach(p => { p.use = v; }); recalc(); drawReview(); };
+    if ($('sxAll')) $('sxAll').onclick = () => setAll(true); if ($('sxNone')) $('sxNone').onclick = () => setAll(false);
+    if ($('sxNoZero')) $('sxNoZero').onclick = () => { S.plans.forEach(p => { if (p.use && p.warn === 'Vai zerar o estoque deste produto.') p.use = false; }); recalc(); drawReview(); };
+    $('sxBack').onclick = () => { S.stage = 'start'; S.aoa = null; draw(); };
+    if ($('sxNF')) $('sxNF').onclick = () => { const l = ['Linha;Código do produto;Código de barras;Produto;Quantidade;Motivo']; S.plans.filter(p => p.status === 'nf').forEach(p => l.push([p.line, p.code, p.ean, p.name, fq(p.qty), p.reason].map(csvCell).join(';'))); dl('nao-achei.csv', l.join('\r\n')); };
+    if ($('sxCost')) $('sxCost').onchange = e => { S.updCost = e.target.checked; };
+    $('sxApply').onclick = apply;
+  }
+  function drawDone() {
+    const L = S.last, n = L.done.length;
+    $('sxBox').innerHTML = head(L.soma ? 'Entrada feita' : 'Contagem feita') + `<div style="overflow:auto">
+      ${L.undone ? `<div style="background:#f1f5f9;border-radius:12px;padding:14px;font-weight:800;font-size:15px">↩️ Desfeito: ${n} ${n === 1 ? 'produto voltou' : 'produtos voltaram'} para o estoque de antes.${L.undoBad ? `<div style="color:#be123c;margin-top:4px">⚠️ ${L.undoBad} não conseguiram voltar. Confira em Estoque › Histórico.</div>` : ''}</div>`
+      : `<div style="background:#ecfdf5;border:2px solid #10b981;border-radius:12px;padding:14px;font-weight:800;font-size:15px;color:#065f46">✅ ${n} ${n === 1 ? 'produto atualizado' : 'produtos atualizados'} no estoque. Já aparece em Estoque › Histórico.</div>`}
+      ${L.fails.length ? `<div style="margin-top:10px;background:#fff1f2;border:2px solid #fb7185;border-radius:12px;padding:10px;color:#be123c;font-weight:700">⚠️ ${L.fails.length} não foram salvos:<ul style="margin:4px 0 0 18px">${L.fails.slice(0, 8).map(f => `<li>${f.pl ? esc(prodOf(f.pl) ? prodOf(f.pl).name : f.pl.name) + ': ' : ''}${esc(f.why)}</li>`).join('')}</ul></div>` : ''}
+      ${L.costFail.length ? `<div style="margin-top:8px;color:#b45309;font-weight:700">⚠️ O custo de ${L.costFail.length} produto(s) não foi gravado.</div>` : ''}
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        ${L.undone || S.busy ? '' : `<button type="button" id="sxUndo" style="${B('#fff', '#be123c', '#fb7185')}">↩️ Desfazer tudo isso</button>`}
+        <button type="button" id="sxAgain" style="${B('#f1f5f9', '#334155', '#cbd5e1')}">📄 Outra planilha</button>
+        <button type="button" id="sxEnd" style="${B('#0f766e', '#fff')}">Fechar</button>
+      </div><div style="margin-top:10px;color:#64748b">Desfazer devolve só o que esta planilha mexeu; as vendas feitas depois continuam valendo.</div></div>`;
+    $('sxX') && ($('sxX').onclick = close); if ($('sxUndo')) $('sxUndo').onclick = undo;
+    $('sxAgain').onclick = () => { S.stage = 'start'; S.aoa = null; S.mode = null; draw(); }; $('sxEnd').onclick = close;
+  }
+  function draw() { if (S.busy) { const b = $('sxBox'); if (b && !b.querySelector('#sxBusy')) b.insertAdjacentHTML('afterbegin', '<div id="sxBusy" style="background:#0f766e;color:#fff;padding:10px;border-radius:10px;font-weight:800;margin-bottom:8px">⏳ Salvando no estoque… não feche esta tela.</div>'); return; } if (S.stage === 'start') drawStart(); else if (S.stage === 'review') drawReview(); else drawDone(); }
+
+  /* ---------- botão no menu Estoque ---------- */
+  function hook() {
+    const b = document.querySelector('[data-sxopen]'); if (b) b.onclick = () => { $('famModalM').style.display = 'none'; open(); };
+    document.addEventListener('keydown', e => { const m = $('famModalM'); if (m && m.style.display === 'flex' && e.key === '5') { e.preventDefault(); m.style.display = 'none'; open(); } }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
+  window.__sx = { S, matchRow, makeIdx, build, recalc, parseQty, autoMap, setRows, readFile, parseCsv };
+})();
+
+</script>
 </body>
 </html>
