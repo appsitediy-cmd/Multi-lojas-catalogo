@@ -1900,8 +1900,12 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
                   <button type="button" id="edit-mix-search-clear" onclick="document.getElementById('edit-mix-search').value=''; renderWholesaleMixPicker('edit');" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-[11px] font-black">✕</button>
                 </div>
                 <div id="edit-mix-candidates" class="space-y-1 max-h-36 overflow-y-auto pr-1"></div>
-                <div id="edit-mix-clear-all-wrap" class="hidden pt-2 border-t border-rose-100">
-                  <button type="button" onclick="disableWholesaleForAllMixGroup()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-black transition">🗑️ Desativar Atacado e Mix de TODOS os sabores deste grupo</button>
+                <div id="edit-mix-clear-all-wrap" class="hidden pt-2 border-t border-slate-200 space-y-1">
+                  <div class="text-[10px] font-bold text-slate-500">Vale para todos os sabores deste grupo:</div>
+                  <div class="flex gap-2">
+                    <button type="button" id="edit-mix-only-off" onclick="removeMixKeepWholesale()" title="Cada sabor passa a valer sozinho, mas o preço de atacado de cada um continua" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-slate-50 border-2 border-slate-600 text-slate-800 text-[10px] font-black transition whitespace-nowrap">✂️ Tirar só a mistura</button>
+                    <button type="button" onclick="disableWholesaleForAllMixGroup()" title="Apaga o preço de atacado e a mistura de todos os sabores do grupo" class="flex-1 py-1.5 px-2 rounded-lg bg-white hover:bg-rose-50 border-2 border-rose-500 text-rose-700 text-[10px] font-black transition whitespace-nowrap">🗑️ Tirar atacado e mistura</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -7524,6 +7528,39 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       filterProducts();
       renderManagerProducts();
       showToast(`🗑️ Atacado e Mix desativados em todos os ${idsArr.length} produtos de uma vez!`);
+    }
+
+    async function removeMixKeepWholesale() {
+      const curId = Number(document.getElementById('edit-product-id')?.value || currentEditMixProductId || 0);
+      const curProd = products.find(x => Number(x.id) === curId);
+      if (!curProd || !sb) return;
+      const gKey = String(curProd.wholesaleGroup || '').trim().toLowerCase();
+      const targetIds = new Set([curId, ...Array.from(draftMixLinkedIds.edit || []).map(Number)]);
+      if (gKey) {
+        products.forEach(p => { if (String(p.wholesaleGroup || '').trim().toLowerCase() === gKey) targetIds.add(Number(p.id)); });
+      }
+      const idsArr = Array.from(targetIds);
+      const prods = idsArr.map(id => products.find(x => Number(x.id) === id)).filter(Boolean);
+      const lista = prods.slice(0, 8).map(p => '• ' + p.name).join('\n') + (prods.length > 8 ? '\n• … e mais ' + (prods.length - 8) : '');
+      const run = async () => {
+        const { error } = await sb.from('products').update({ wholesale_group: null }).in('id', idsArr);
+        if (error) {
+          showToast('⚠️ Erro ao tirar a mistura do grupo: ' + error.message);
+          return;
+        }
+        idsArr.forEach(aid => {
+          const item = products.find(x => Number(x.id) === aid);
+          if (item) item.wholesaleGroup = '';
+        });
+        draftMixLinkedIds.edit = new Set();
+        if (document.getElementById('edit-mix-enabled')) document.getElementById('edit-mix-enabled').checked = false;
+        toggleWholesaleMixPicker('edit');
+        filterProducts();
+        renderManagerProducts();
+        showToast('✅ Mistura desfeita em ' + idsArr.length + ' produtos. O atacado de cada um continua valendo.');
+      };
+      openConfirmModal('Tirar só a MISTURA destes ' + idsArr.length + ' produtos?\n\n' + lista + '\n\nO preço de atacado de cada um CONTINUA valendo (ex.: 6 x R$ 19,99), mas cada sabor passa a valer sozinho: não soma mais com os outros.', run, { title: 'Tirar só a mistura', confirmText: 'Tirar só a mistura', confirmClass: 'bg-slate-800 hover:bg-slate-900 text-white' });
+      const _m = document.getElementById('confirm-modal-message'); if (_m) _m.style.whiteSpace = 'pre-line';
     }
 
     function computeCleanMixGroupName(namesList) {
