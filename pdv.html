@@ -1379,15 +1379,40 @@
       }
       return !!flag;
     }
+    function pdvFlashRodando() {
+      const f = (typeof currentStore !== 'undefined' && currentStore) ? currentStore.flash_sale : null;
+      if (!f || typeof f !== 'object' || !f.active) return false;
+      if (f.indefinite) return true;
+      return !!(f.endsAt && Date.now() < Number(f.endsAt));
+    }
+    function pdvFlashPreco(id, preco) {
+      if (!pdvFlashRodando()) return null;
+      const e = currentStore.flash_sale.items && currentStore.flash_sale.items[String(id)];
+      const v = e ? Number(e.price) : 0;
+      return (v > 0 && v < Number(preco)) ? v : null;
+    }
     function pdvPromoPrecoAgora(p) {
+      const fl = pdvFlashPreco(p.id, p.price);
+      if (fl) return fl;
       const pr = parseFloat(p.promo_price);
       return (pr > 0 && pdvPromoAtiva(p.promo, p.promo_start, p.promo_end)) ? pr : null;
     }
     function pdvPromoRefresh() {
       if (typeof catalog === 'undefined' || !Array.isArray(catalog)) return;
       catalog.forEach(x => {
-        if (x.promoRaw) x.promoPrice = (x.promoRaw.price > 0 && pdvPromoAtiva(x.promoRaw.flag, x.promoRaw.start, x.promoRaw.end)) ? x.promoRaw.price : null;
+        if (!x.promoRaw) return;
+        const fl = pdvFlashPreco(x.id, x.price);
+        x.promoPrice = fl || ((x.promoRaw.price > 0 && pdvPromoAtiva(x.promoRaw.flag, x.promoRaw.start, x.promoRaw.end)) ? x.promoRaw.price : null);
       });
+    }
+    let _flashTick = 0, _flashBusy = false;
+    async function pdvFlashReler() {
+      if (_flashBusy || typeof sb === 'undefined' || !sb || typeof currentStore === 'undefined' || !currentStore || !currentStore.id) return;
+      _flashBusy = true;
+      try {
+        const r = await sb.from('stores').select('flash_sale').eq('id', currentStore.id).maybeSingle();
+        if (r && !r.error && r.data) { currentStore.flash_sale = r.data.flash_sale || null; pdvPromoRefresh(); }
+      } catch (e) {} finally { _flashBusy = false; }
     }
     function pdvNovoCodigoVale() {
       let n;
@@ -7243,7 +7268,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
       finally { clearTimeout(solta); ocupado = false; }
     };
   });
-  setInterval(function () { try { pdvPromoRefresh(); } catch (e) {} }, 30000);
+  setInterval(function () { try { pdvPromoRefresh(); if ((_flashTick++ % 4) === 0) pdvFlashReler(); } catch (e) {} }, 30000);
 })();
 </script>
 <style id="sess-style">
