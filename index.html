@@ -214,6 +214,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase">🔑 Gestor</span>
         <select id="global-store-switcher" onchange="switchGlobalStore(this.value)" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-1 text-xs font-black focus:outline-none cursor-pointer"></select>
         <button id="gtb-esg" type="button" onclick="abrirEsgotadosGestor()" title="Produtos da vitrine sem estoque: toque para ver a lista" class="hidden btn-pill-white px-3 py-1 text-xs">📦 0 esgotados</button>
+        <button id="gtb-prc" type="button" onclick="iglPrecos()" title="Produtos com preço diferente em outra loja sua: toque para ver e corrigir" class="hidden btn-pill-white px-3 py-1 text-xs">💲 0 preços diferentes</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="gtb-btn-gestor" type="button" onclick="openManagerLoginModal()" class="btn-pill-white px-3 py-1 text-xs">⚙️ Gestor</button>
@@ -1294,7 +1295,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
             <span class="shrink-0 w-5 h-5 rounded-md bg-[#6B3F52] text-white text-[10px] font-extrabold flex items-center justify-center mr-1">4</span>
             <h3 id="manager-product-count" class="text-xs font-bold text-slate-700 mr-1">Produtos Cadastrados (0)</h3>
-            <button type="button" data-notog onclick="openCloneBranchModal()" class="btn-pill-white px-2.5 py-1 text-[11px]" title="Copiar catálogo de outra filial desta conta (com estoque 0)">📋 Clonar Filial</button>
+            <button type="button" data-notog onclick="openIgualar()" class="btn-pill-white px-2.5 py-1 text-[11px]" title="Comparar esta loja com outra da sua conta e copiar só o que você marcar (estoque nunca é copiado)">⚖️ Igualar lojas</button>
             <button type="button" data-notog onclick="exportJSON()" class="btn-pill-white px-2.5 py-1 text-[11px]">💾 Exportar</button>
           </div>
           <span id="mgr-sec-arrow-4" class="text-[10px] font-extrabold text-[#6B3F52] bg-[#6B3F52]/10 shrink-0 ml-2 px-2.5 py-1 rounded-full">▸ Abrir</span>
@@ -12810,6 +12811,115 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
   </div>
 
   <!-- MODAL CLONAR CATÁLOGO ENTRE FILIAIS (v69) -->
+<style id="igl-css">
+#igl-modal .igl-btn{border:2px solid #64748b;background:#fff;color:#1e293b;border-radius:999px;font-weight:900;cursor:pointer}
+#igl-modal .igl-btn:hover{background:#f1f5f9}
+#igl-modal .igl-btn:disabled{opacity:.5;cursor:not-allowed}
+#igl-modal .igl-btn-main{background:#334155;border-color:#1e293b;color:#fff}
+#igl-modal .igl-btn-main:hover{background:#1e293b}
+#igl-modal .igl-sel{border:2px solid #94a3b8;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13px;background:#fff;color:#1e293b}
+#igl-modal .igl-chip{border:1.5px solid #94a3b8;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;color:#334155;background:#f8fafc}
+#igl-modal .igl-chip b{color:#0f172a}
+#igl-modal .igl-fld{border:1.5px solid #94a3b8;border-radius:10px;padding:4px 9px;font-size:11px;font-weight:800;color:#1e293b;background:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+#igl-modal .igl-n{background:#e2e8f0;border-radius:999px;padding:0 6px;font-size:10px}
+#igl-modal .igl-list{border:2px solid #cbd5e1;border-radius:12px;max-height:30vh;overflow:auto;background:#fff}
+#igl-modal .igl-row{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid #e2e8f0;cursor:pointer}
+#igl-modal .igl-row:last-child{border-bottom:0}
+#igl-modal .igl-row input{margin-top:3px;width:16px;height:16px;accent-color:#334155;flex:none}
+#igl-modal .igl-row-s{padding:5px 10px}
+#igl-modal .igl-nm{font-size:12px;font-weight:900;color:#0f172a}
+#igl-modal .igl-tag{font-size:10px;font-weight:800;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:0 5px;margin-left:4px}
+#igl-modal .igl-tag-w{background:#fef3c7;border-color:#d97706;color:#92400e}
+#igl-modal .igl-d{font-size:11px;font-weight:700;color:#334155;margin-top:2px}
+#igl-modal .igl-old{color:#b91c1c;text-decoration:line-through}
+#igl-modal .igl-new{color:#047857;font-weight:900}
+#igl-modal .igl-empty{padding:14px;font-size:12px;font-weight:800;color:#64748b;text-align:center}
+#igl-modal .igl-more{display:block;width:100%;padding:8px;font-size:12px;font-weight:900;color:#334155;background:#f8fafc;border:0;border-top:1px solid #e2e8f0;cursor:pointer}
+#igl-modal .igl-warn{border:2px solid #b45309;background:#fffbeb;color:#78350f;border-radius:10px;padding:7px 10px;font-size:11px;font-weight:700}
+/* caixinha "Esconder produtos esgotados da vitrine": com cor para não passar despercebida */
+#mgr-sec-body-4 .s1-pause.neutro{flex-direction:column;align-items:stretch;gap:0;background:#fffbeb;border:2px solid #b45309;border-left:8px solid #b45309;border-radius:12px;padding:11px 13px;box-shadow:0 1px 0 rgba(180,83,9,.15)}
+#mgr-sec-body-4 .s1-pause.neutro:before{content:"VITRINE · PRODUTOS ESGOTADOS";display:block;font-size:10px;font-weight:900;letter-spacing:.06em;color:#92400e;margin-bottom:5px}
+#mgr-sec-body-4 .s1-pause.neutro label span.text-\[11px\]{font-size:12px}
+#mgr-sec-body-4 .s1-pause.neutro #config-hide-soldout{width:18px;height:18px;accent-color:#b45309}
+#mgr-sec-body-4 .s1-pause.neutro #hide-soldout-status{font-weight:900}
+</style>
+  <div id="igl-modal" class="hidden fixed inset-0 z-[86] bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col border-2 border-slate-500 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b-2 border-slate-300">
+        <h3 class="text-base font-black text-slate-900">⚖️ Igualar lojas</h3>
+        <button type="button" onclick="closeIgualar()" class="igl-btn px-3 py-1 text-xs">Fechar ✕</button>
+      </div>
+      <div id="igl-body" class="p-4 overflow-auto flex-1 text-slate-800">
+
+        <div id="igl-s1">
+          <p class="text-sm font-bold text-slate-700">Compara duas lojas da sua conta e copia <b>só o que você marcar</b>. O estoque nunca é copiado e nada é apagado. O preço só muda se você marcar "Preço".</p>
+          <div class="grid sm:grid-cols-2 gap-3 mt-3">
+            <label class="block text-xs font-black text-slate-700">Loja de referência (a que está certa)
+              <select id="igl-ref" onchange="iglPick('ref')" class="igl-sel mt-1 w-full"></select></label>
+            <label class="block text-xs font-black text-slate-700">Loja que vai ficar igual
+              <select id="igl-dst" onchange="iglPick('dst')" class="igl-sel mt-1 w-full"></select></label>
+          </div>
+          <div class="mt-4 flex items-center gap-2 flex-wrap">
+            <button type="button" id="igl-go" onclick="iglCompare()" class="igl-btn igl-btn-main px-5 py-2 text-sm">Comparar as lojas</button>
+            <span id="igl-undo-wrap" class="hidden"><button type="button" onclick="iglUndo()" class="igl-btn px-4 py-2 text-xs">↩️ Desfazer a última vez</button></span>
+          </div>
+          <label class="flex items-start gap-2 mt-4 border-2 border-slate-300 rounded-xl p-3 cursor-pointer"><input type="checkbox" id="igl-mirror" class="mt-0.5"> <span class="text-xs font-bold text-slate-800">Modo espelho <span class="font-normal text-slate-600">— deixa a loja que vai ficar igual <b>exatamente</b> como a referência, menos o estoque: copia também preço, fornecedor, custo, unidade e código interno, mostra o que só existe na outra loja (para você pausar) e arruma as listas de categorias, marcas e pesos. Nada é apagado e dá para desfazer.</span></span></label>
+          <p class="text-[11px] text-slate-500 font-bold mt-3">Serve também para uma loja nova: ela começa vazia, então todos os produtos aparecem em "faltam".</p>
+        </div>
+
+        <div id="igl-s2" class="hidden">
+          <div class="flex items-center justify-between gap-2"><div id="igl-title2" class="text-sm font-black text-slate-900"></div><button type="button" onclick="iglSwap()" class="igl-btn px-3 py-1 text-[11px]" title="Troca quem é a referência e quem recebe">⇄ Trocar lados</button></div>
+          <div id="igl-chips" class="flex gap-2 flex-wrap mt-2"></div>
+          <div id="igl-warn" class="hidden igl-warn mt-2"></div>
+          <div class="mt-3 text-[11px] font-black text-slate-700">O que copiar:</div>
+          <div id="igl-fields" class="flex gap-2 flex-wrap mt-1"></div>
+          <input id="igl-q" oninput="iglSearch(this.value)" placeholder="Buscar produto…" class="igl-sel w-full mt-3">
+          <div class="flex items-center justify-between gap-2 mt-3">
+            <div id="igl-ta" class="text-xs font-black text-slate-900"></div>
+            <div class="flex gap-1"><button type="button" class="igl-btn px-2 py-1 text-[11px]" onclick="iglAll(true)">Marcar todos</button><button type="button" class="igl-btn px-2 py-1 text-[11px]" onclick="iglAll(false)">Desmarcar todos</button></div>
+          </div>
+          <div id="igl-a" class="igl-list mt-1"></div>
+          <div id="igl-tb" class="text-xs font-black text-slate-900 mt-4"></div>
+          <div id="igl-b" class="igl-list mt-1"></div>
+          <div id="igl-wrapc" class="hidden">
+            <div class="flex items-center justify-between gap-2 mt-4">
+              <div id="igl-tc" class="text-xs font-black text-slate-900"></div>
+              <div class="flex gap-1"><button type="button" class="igl-btn px-2 py-1 text-[11px]" onclick="iglAllO(true)">Marcar todos</button><button type="button" class="igl-btn px-2 py-1 text-[11px]" onclick="iglAllO(false)">Desmarcar todos</button></div>
+            </div>
+            <div id="igl-c" class="igl-list mt-1"></div>
+          </div>
+          <div class="sticky bottom-0 bg-white pt-3 mt-3 border-t-2 border-slate-200 flex items-center justify-between gap-2">
+            <button type="button" onclick="iglBack('igl-s1')" class="igl-btn px-4 py-2 text-xs">← Voltar</button>
+            <button type="button" id="igl-next" onclick="iglNext()" class="igl-btn igl-btn-main px-5 py-2 text-sm"></button>
+          </div>
+        </div>
+
+        <div id="igl-s3" class="hidden">
+          <div id="igl-sum" class="text-sm text-slate-800"></div>
+          <label id="igl-tidy-wrap" class="hidden flex items-start gap-2 mb-3 text-xs font-bold text-slate-800 cursor-pointer"><input type="checkbox" id="igl-tidy" checked class="mt-0.5"> <span>Arrumar as listas de categorias, subcategorias, marcas e pesos <span class="font-normal text-slate-600">(ficam iguais às da referência; só sobram a mais as que algum produto desta loja ainda usa)</span></span></label>
+          <div id="igl-newstate" class="mt-4 border-2 border-slate-300 rounded-xl p-3">
+            <div class="text-xs font-black text-slate-800">Os produtos criados ficam:</div>
+            <label class="flex items-start gap-2 mt-2 text-xs font-bold text-slate-800 cursor-pointer"><input type="radio" name="igl-ns" value="pausado" checked class="mt-0.5"> <span>Pausados, com estoque 0 <span class="font-normal text-slate-600">(recomendado: voltam quando entrar estoque, se a loja pausa produto zerado)</span></span></label>
+            <label class="flex items-start gap-2 mt-2 text-xs font-bold text-slate-800 cursor-pointer"><input type="radio" name="igl-ns" value="ativo" class="mt-0.5"> <span>Ativos, com estoque 0 <span class="font-normal text-slate-600">(aparecem como "esgotado" na vitrine)</span></span></label>
+            <div id="igl-warn3" class="hidden igl-warn mt-2"></div>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <button type="button" onclick="iglBack('igl-s2')" class="igl-btn px-4 py-2 text-xs">← Voltar</button>
+            <button type="button" id="igl-apply" onclick="iglApply()" class="igl-btn igl-btn-main px-5 py-2 text-sm">Aplicar</button>
+          </div>
+        </div>
+
+        <div id="igl-s4" class="hidden">
+          <div id="igl-res"></div>
+          <div class="mt-4 flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="iglUndo()" class="igl-btn px-4 py-2 text-sm">↩️ Desfazer tudo isto</button>
+            <button type="button" onclick="closeIgualar()" class="igl-btn igl-btn-main px-5 py-2 text-sm">Fechar</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
   <div id="clone-branch-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
       <div class="bg-slate-950 text-white px-5 py-4 flex items-center justify-between gap-2">
@@ -18561,6 +18671,880 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
   place('edit'); place('new'); setInterval(function(){ place('edit'); place('new'); }, 1200);
   window.__kitTest = { map: function(){return kitMap;}, state: function(){return kitState;}, load: kitLoad, stockOf: kitStockOf };
   render('edit'); render('new');
+})();
+</script>
+<script id="mod-igualar">
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var brl = function (n) { return 'R$ ' + (Number(n) || 0).toFixed(2).replace('.', ','); };
+  var nk = function (s) { return normalizeProductNameKey(s); };
+  var bk = function (s) { return normalizeBarcodeKey(s); };
+  var cents = function (n) { return Math.round((Number(n) || 0) * 100); };
+  var FIELDS = [['name', 'Nome'], ['price', 'Preço'], ['category', 'Categoria'], ['subcategory', 'Subcategoria'], ['brand', 'Marca'], ['weight', 'Peso'], ['image_url', 'Foto'], ['grupo', 'Tamanhos e granel juntos']];
+  var EXTRA = [['supplier', 'Fornecedor'], ['cost', 'Custo e impostos'], ['unit_type', 'Unidade'], ['internal_code', 'Código interno']];
+  var ALLF = FIELDS.concat(EXTRA);
+  function curF() { return S.mirror ? ALLF : FIELDS; }
+  var S = { mirror: false, preset: null, onlyList: [], selO: {}, costRef: {}, costDst: {}, dest: [], prc: { total: 0, best: null, by: {} }, stores: [], ref: null, dst: null, pairs: [], news: [], onlyDst: 0, grp: {}, grpSize: {}, pairBySrc: {}, newBySrc: {}, on: {}, selP: {}, selN: {}, showN: 200, q: '', undo: null, busy: false, plan: null };
+
+  function sname(id) { var s = S.stores.find(function (x) { return x.id === id; }); return s ? (s.name || s.slug) : 'loja'; }
+  function short(id) { var n = sname(id).replace(/^RECANTO\s+PET\s*SHOP\s+/i, ''); return n.toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function show(scr) { ['igl-s1', 'igl-s2', 'igl-s3', 'igl-s4'].forEach(function (i) { var e = $(i); if (e) e.classList.toggle('hidden', i !== scr); }); var b = $('igl-body'); if (b) b.scrollTop = 0; }
+  function modal(on) { var m = $('igl-modal'); if (m) m.classList.toggle('hidden', !on); }
+
+  window.closeIgualar = function () { if (S.busy) return; modal(false); };
+
+  window.openIgualar = async function () {
+    if (!sb || !currentStoreOwnerId) { showToast('⚠️ Entre na conta do gestor primeiro.'); return; }
+    var r = await sb.from('stores').select('id,name,slug,categories,subcategories,brands,weights,auto_pause_zero_stock').eq('owner_id', currentStoreOwnerId);
+    var list = ((r && r.data) || []).filter(function (s) { return s.id === currentStoreId || !/^teste/i.test(s.slug || ''); });
+    if (list.length < 2) { showToast('ℹ️ Você ainda não tem outra loja nesta conta.'); return; }
+    list.sort(function (a, b) { return String(a.name || a.slug).localeCompare(String(b.name || b.slug), 'pt-BR'); });
+    S.stores = list;
+    var opts = list.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name || s.slug) + '</option>'; }).join('');
+    $('igl-ref').innerHTML = opts; $('igl-dst').innerHTML = opts;
+    $('igl-ref').value = currentStoreId;
+    var other = list.find(function (s) { return s.id !== currentStoreId; });
+    $('igl-dst').value = other.id;
+    $('igl-undo-wrap').classList.toggle('hidden', !S.undo);
+    show('igl-s1'); modal(true);
+  };
+
+  window.iglPick = function (which) {
+    var a = $('igl-ref'), b = $('igl-dst');
+    if (a.value === b.value) {
+      var other = S.stores.find(function (s) { return s.id !== (which === 'ref' ? a.value : b.value); });
+      (which === 'ref' ? b : a).value = other.id;
+    }
+  };
+
+  function index(list) {
+    var B = {}, C = {}, N = {};
+    list.forEach(function (p) {
+      var b = bk(p.barcode); if (b && !B[b]) B[b] = p;
+      (p.extra_barcodes || []).forEach(function (x) { var k = bk(typeof x === 'string' ? x : (x && x.code)); if (k && !B[k]) B[k] = p; });
+      var c = String(p.internal_code || '').trim().toLowerCase(); if (c && !C[c]) C[c] = p;
+      var n = nk(p.name); if (n && !N[n]) N[n] = p;
+    });
+    return { B: B, C: C, N: N };
+  }
+
+
+  function pairUp(src, dest, st) {
+    var ix = index(dest), used = {}, pairs = [], news = [], pairBySrc = {}, newBySrc = {};
+    src.forEach(function (s) {
+      var d = null, why = '', cand = [];
+      var b = bk(s.barcode); if (b) cand.push(['barcode', ix.B[b]]);
+      (s.extra_barcodes || []).forEach(function (x) { var k = bk(typeof x === 'string' ? x : (x && x.code)); if (k) cand.push(['barcode', ix.B[k]]); });
+      var c = String(s.internal_code || '').trim().toLowerCase(); if (c) cand.push(['codigo', ix.C[c]]);
+      var n = nk(s.name); if (n) cand.push(['nome', ix.N[n]]);
+      for (var i = 0; i < cand.length; i++) { var p = cand[i][1]; if (p && !used[p.id]) { d = p; why = cand[i][0]; break; } }
+      if (d) {
+        used[d.id] = true;
+        var weak = (why === 'codigo' && nk(s.name) !== nk(d.name));
+        var pr = { s: s, d: d, why: why, weak: weak, diffs: [] };
+        pairs.push(pr); pairBySrc[String(s.id)] = pr;
+      } else { var nw = { s: s }; news.push(nw); newBySrc[String(s.id)] = nw; }
+    });
+    return { pairs: pairs, news: news, pairBySrc: pairBySrc, newBySrc: newBySrc, used: used };
+  }
+
+  function priceInfo(s, d) {
+    var R = short(S.ref), D = short(S.dst), Re = esc(R), De = esc(D);
+    var cs = S.costRef[String(s.id)], cd = S.costDst[String(d.id)];
+    var cR = cs && Number(cs.cost_price) > 0 ? Number(cs.cost_price) : 0, cD = cd && Number(cd.cost_price) > 0 ? Number(cd.cost_price) : 0;
+    var cR2 = cR || cD, cD2 = cD || cR;
+    if (!cR2) return { h: '<i>Sem custo cadastrado nas duas lojas: não dá para saber pela margem. Veja qual preço está na prateleira.</i>', rec: null };
+    var pr = Number(s.price) || 0, pd = Number(d.price) || 0, mR = pr / cR2 - 1, mD = pd / cD2 - 1, med = S.medMk;
+    var pc = function (v) { return (v * 100).toFixed(0) + '%'; };
+    var l = 'Custo ' + brl(cR2) + (cR && cD && cents(cR) !== cents(cD) ? ' (na ' + De + ' ' + brl(cD) + ')' : '') + ' · margem sobre o custo: <b>' + Re + ' ' + pc(mR) + '</b> · <b>' + De + ' ' + pc(mD) + '</b>' + (med != null ? ' · padrão das suas lojas: ' + pc(med) : '');
+    var v, rec = null;
+    if (pr <= cR2 && pd > cD2) { v = '⚠️ O preço da ' + Re + ' está abaixo do custo: o certo parece ser o da ' + De + '. Deixei desmarcado.'; rec = 'dst'; }
+    else if (pd <= cD2 && pr > cR2) { v = '✓ O preço da ' + De + ' está abaixo do custo: o certo parece ser o da ' + Re + '.'; rec = 'ref'; }
+    else if (med == null) v = 'Sem padrão de margem para comparar.';
+    else {
+      var eR = Math.abs(mR - med), eD = Math.abs(mD - med);
+      if (Math.abs(eR - eD) < 0.03) v = 'Margens parecidas: a conta não decide. Confira na prateleira.';
+      else if (eR < eD) { v = '✓ O mais provável certo é o da ' + Re + ' (margem mais perto do padrão).'; rec = 'ref'; }
+      else { v = '⚠️ O mais provável certo é o da ' + De + ' (margem mais perto do padrão). Deixei desmarcado; se for esse, toque em "Trocar lados".'; rec = 'dst'; }
+    }
+    return { h: l + '<br><b>' + v + '</b>', rec: rec };
+  }
+  function diffOf(s, d) {
+    var out = [], R = short(S.ref);
+    if ((s.name || '').trim() && (s.name || '').trim() !== (d.name || '').trim()) out.push({ f: 'name', a: d.name, b: s.name });
+    if (s.price != null && cents(s.price) !== cents(d.price)) out.push({ f: 'price', a: brl(d.price), b: brl(s.price), info: priceInfo(s, d).h, rec: priceInfo(s, d).rec });
+    [['category', 'category'], ['subcategory', 'subcategory'], ['brand', 'brand'], ['weight', 'weight']].forEach(function (k) {
+      var sv = (s[k[0]] || '').trim(), dv = (d[k[0]] || '').trim();
+      if (sv && sv !== dv) out.push({ f: k[1], a: dv || '(vazio)', b: sv });
+    });
+    if (s.image_url && s.image_url !== d.image_url) out.push({ f: 'image_url', a: d.image_url ? 'outra foto' : 'sem foto', b: 'foto de ' + R });
+    if (S.mirror) {
+      if ((s.unit_type || '').trim() && (s.unit_type || '').trim() !== (d.unit_type || '').trim()) out.push({ f: 'unit_type', a: d.unit_type || '(vazio)', b: s.unit_type });
+      if (String(s.internal_code || '').trim() && String(s.internal_code || '').trim() !== String(d.internal_code || '').trim()) out.push({ f: 'internal_code', a: d.internal_code || '(vazio)', b: s.internal_code });
+      var cs = S.costRef[String(s.id)], cd = S.costDst[String(d.id)];
+      if (cs && String(cs.supplier || '').trim() && String(cs.supplier || '').trim() !== String((cd && cd.supplier) || '').trim()) out.push({ f: 'supplier', a: (cd && cd.supplier) || (cd ? '(vazio)' : '(sem custo)'), b: cs.supplier });
+      if (cs && (!cd || cents(cs.cost_price) !== cents(cd.cost_price) || cents(cs.tax_pct) !== cents(cd.tax_pct) || cents(cs.card_fee_pct) !== cents(cd.card_fee_pct))) out.push({ f: 'cost', a: cd ? brl(cd.cost_price) : 'sem custo', b: brl(cs.cost_price) });
+    }
+    var g = (s.variant_group || '').trim();
+    if (g && S.grpSize[g] >= 2) {
+      var tgt = S.grp[g];
+      if ((d.variant_group || '').trim() !== tgt) out.push({ f: 'grupo', a: 'em cartão separado', b: 'junto com os outros tamanhos' });
+    }
+    if (s.parent_product_id) {
+      var pp = S.pairBySrc[String(s.parent_product_id)];
+      if (pp) { if (String(d.parent_product_id || '') !== String(pp.d.id)) out.push({ f: 'grupo', a: 'sem ligação', b: 'ligado ao saco "' + pp.d.name + '" (granel)' }); }
+      else if (S.newBySrc[String(s.parent_product_id)] && !d.parent_product_id) out.push({ f: 'grupo', a: 'sem ligação', b: 'ligado ao saco (que será criado)' });
+    }
+    return out;
+  }
+
+  window.iglCompare = async function (pre) {
+    if (S.busy) return;
+    S.preset = (pre && pre.preco) ? 'preco' : null;
+    S.mirror = !S.preset && !!($('igl-mirror') && $('igl-mirror').checked);
+    var ref = $('igl-ref').value, dst = $('igl-dst').value;
+    if (!ref || !dst || ref === dst) { showToast('⚠️ Escolha duas lojas diferentes.'); return; }
+    S.ref = ref; S.dst = dst; S.busy = true;
+    var btn = $('igl-go'); btn.disabled = true; btn.textContent = '⏳ Comparando…';
+    try {
+      var rs = await Promise.all([
+        fetchAllRows(function () { return sb.from('products').select('*').eq('store_id', ref).order('id'); }),
+        fetchAllRows(function () { return sb.from('products').select('*').eq('store_id', dst).order('id'); })
+      ]);
+      if (rs[0].error || rs[1].error) { showToast('❌ Não deu para ler os produtos. Tente de novo.'); return; }
+      var src = rs[0].data || [], dest = rs[1].data || [];
+      var pu = pairUp(src, dest, S);
+      S.pairs = pu.pairs; S.news = pu.news; S.pairBySrc = pu.pairBySrc; S.newBySrc = pu.newBySrc;
+      S.dest = dest; S.onlyList = dest.filter(function (d) { return !pu.used[d.id]; });
+      S.selO = {};
+      S.onlyDst = S.onlyList.length;
+      /* grupos: qual chave usar na loja de destino */
+      var cnt = {}, size = {};
+      src.forEach(function (s) { var g = (s.variant_group || '').trim(); if (g) size[g] = (size[g] || 0) + 1; });
+      S.pairs.forEach(function (pr) {
+        var g = (pr.s.variant_group || '').trim(), dk = (pr.d.variant_group || '').trim();
+        if (g && dk) { cnt[g] = cnt[g] || {}; cnt[g][dk] = (cnt[g][dk] || 0) + 1; }
+      });
+      S.grp = {}; S.grpSize = size;
+      Object.keys(size).forEach(function (g) {
+        var best = g, bn = 0; var m = cnt[g] || {};
+        Object.keys(m).forEach(function (k) { if (m[k] > bn) { bn = m[k]; best = k; } });
+        S.grp[g] = best;
+      });
+      S.costRef = {}; S.costDst = {};
+      if (true) {
+        var rc2 = await Promise.all([
+          fetchAllRows(function () { return sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', ref).order('product_id'); }),
+          fetchAllRows(function () { return sb.from('product_costs').select('product_id,store_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', dst).order('product_id'); })
+        ]);
+        ((rc2[0] && rc2[0].data) || []).forEach(function (c) { S.costRef[String(c.product_id)] = c; });
+        ((rc2[1] && rc2[1].data) || []).forEach(function (c) { S.costDst[String(c.product_id)] = c; });
+      }
+      var mks = [];
+      src.forEach(function (s) { var c = S.costRef[String(s.id)]; if (c && Number(c.cost_price) > 0 && Number(s.price) > 0) mks.push(Number(s.price) / Number(c.cost_price) - 1); });
+      dest.forEach(function (d) { var c = S.costDst[String(d.id)]; if (c && Number(c.cost_price) > 0 && Number(d.price) > 0) mks.push(Number(d.price) / Number(c.cost_price) - 1); });
+      mks.sort(function (a, b) { return a - b; }); S.medMk = mks.length ? mks[Math.floor(mks.length / 2)] : null;
+      S.pairs.forEach(function (pr) { pr.diffs = diffOf(pr.s, pr.d); if (S.preset === 'preco' && pr.weak) pr.diffs = []; });
+      S.selP = {}; S.selN = {}; S.showN = 200; S.q = '';
+      ALLF.forEach(function (f) { S.on[f[0]] = false; });
+      if (S.preset === 'preco') { S.on.price = true; }
+      else { curF().forEach(function (f) { S.on[f[0]] = (f[0] !== 'price') || S.mirror; }); }
+      S.pairs.forEach(function (pr) { S.selP[pr.s.id] = !pr.weak && !(S.preset === 'preco' && pr.diffs.some(function (x) { return x.f === 'price' && x.rec === 'dst'; })); });
+      S.news.forEach(function (n) { S.selN[n.s.id] = S.preset !== 'preco'; });
+      var q = $('igl-q'); if (q) q.value = '';
+      renderS2(); show('igl-s2');
+    } catch (e) { console.error(e); showToast('❌ Erro ao comparar: ' + (e.message || e)); }
+    finally { S.busy = false; btn.disabled = false; btn.textContent = 'Comparar as lojas'; }
+  };
+
+  function visDiffs(pr) { return pr.diffs.filter(function (x) { return S.on[x.f]; }); }
+  function match(name) { return !S.q || nk(name).indexOf(S.q) >= 0; }
+
+  function dstStore() { return S.stores.find(function (x) { return x.id === S.dst; }) || {}; }
+
+  function renderS2() {
+    var D = short(S.dst), R = short(S.ref);
+    var withDiff = S.pairs.filter(function (pr) { return visDiffs(pr).length; });
+    var equal = S.pairs.length - S.pairs.filter(function (pr) { return pr.diffs.length; }).length;
+    $('igl-chips').innerHTML =
+      chip(equal, 'já iguais') + chip(S.pairs.filter(function (p) { return p.diffs.length; }).length, 'com diferença') +
+      chip(S.news.length, 'faltam na ' + D) + chip(S.onlyDst, 'só na ' + D + ' (não mexo)');
+    var ds = dstStore();
+    $('igl-warn').innerHTML = (ds.auto_pause_zero_stock === false)
+      ? '<b>Atenção:</b> na ' + esc(D) + ' a opção "pausar produto com estoque zero" está <b>desligada</b>. Os produtos criados lá ficam pausados e só voltam quando você ativar o produto.'
+      : '';
+    $('igl-warn').classList.toggle('hidden', !$('igl-warn').innerHTML);
+    var counts = {}; curF().forEach(function (f) { counts[f[0]] = S.pairs.filter(function (pr) { return pr.diffs.some(function (x) { return x.f === f[0]; }); }).length; });
+    $('igl-fields').innerHTML = curF().map(function (f) {
+      return '<label class="igl-fld"><input type="checkbox" data-fld="' + f[0] + '"' + (S.on[f[0]] ? ' checked' : '') + '> ' + f[1] + ' <span class="igl-n">' + counts[f[0]] + '</span></label>';
+    }).join('');
+    $('igl-ta').textContent = '1) Já existem nas duas lojas, com diferença (' + withDiff.length + ')';
+    $('igl-a').innerHTML = withDiff.filter(function (pr) { return match(pr.s.name); }).map(function (pr) {
+      var tag = pr.why === 'barcode' ? 'pelo código de barras' : pr.why === 'codigo' ? 'pelo código interno' : 'pelo nome';
+      return '<label class="igl-row"><input type="checkbox" data-pa="' + esc(pr.s.id) + '"' + (S.selP[pr.s.id] ? ' checked' : '') + '><div class="min-w-0"><div class="igl-nm">' + esc(pr.s.name) +
+        ' <span class="igl-tag' + (pr.weak ? ' igl-tag-w' : '') + '">' + tag + (pr.weak ? ' · confira, o nome é diferente' : '') + '</span></div>' +
+        visDiffs(pr).map(function (x) { var lab = ALLF.find(function (f) { return f[0] === x.f; })[1]; return '<div class="igl-d"><b>' + lab + ':</b> <span class="igl-old">' + esc(x.a) + '</span> → <span class="igl-new">' + esc(x.b) + '</span></div>' + (x.info ? '<div class="igl-d" style="color:#334155;font-size:11px;margin-top:2px">' + x.info + '</div>' : ''); }).join('') +
+        '</div></label>';
+    }).join('') || '<div class="igl-empty">Nada diferente com os campos marcados acima.</div>';
+    var nl = S.news.filter(function (n) { return match(n.s.name); });
+    var nsel = S.news.filter(function (n) { return S.selN[n.s.id]; }).length;
+    $('igl-tb').textContent = '2) Faltam na ' + D + ' (' + S.news.length + ') · marcados: ' + nsel;
+    $('igl-b').innerHTML = nl.slice(0, S.showN).map(function (n) {
+      return '<label class="igl-row igl-row-s"><input type="checkbox" data-pn="' + esc(n.s.id) + '"' + (S.selN[n.s.id] ? ' checked' : '') + '><div class="min-w-0"><div class="igl-nm">' + esc(n.s.name) + ' <span class="igl-tag">' + esc((n.s.category || '') + (n.s.subcategory ? ' › ' + n.s.subcategory : '')) + '</span></div></div></label>';
+    }).join('') + (nl.length > S.showN ? '<button type="button" class="igl-more" onclick="iglMore()">Mostrar mais ' + Math.min(200, nl.length - S.showN) + ' (faltam ver ' + (nl.length - S.showN) + ')</button>' : '') || '<div class="igl-empty">Nenhum produto faltando.</div>';
+    if (!S.news.length) $('igl-b').innerHTML = '<div class="igl-empty">Nenhum produto falta na ' + esc(D) + '.</div>';
+    var wrapC = $('igl-wrapc'); if (wrapC) wrapC.classList.toggle('hidden', !S.mirror);
+    if (S.mirror) {
+      var ol = S.onlyList.filter(function (d) { return match(d.name); });
+      var osel = S.onlyList.filter(function (d) { return S.selO[d.id]; }).length;
+      $('igl-tc').textContent = '3) Só existem na ' + D + ' (' + S.onlyList.length + ') · marque os que quer PAUSAR na vitrine: ' + osel;
+      $('igl-c').innerHTML = ol.slice(0, 200).map(function (d) {
+        return '<label class="igl-row igl-row-s"><input type="checkbox" data-po="' + esc(d.id) + '"' + (S.selO[d.id] ? ' checked' : '') + '><div class="min-w-0"><div class="igl-nm">' + esc(d.name) + ' <span class="igl-tag">' + esc((d.category || '') + (d.subcategory ? ' › ' + d.subcategory : '')) + ' · estoque ' + esc(d.stock_qty == null ? '—' : d.stock_qty) + (d.active === false ? ' · já pausado' : '') + '</span></div></div></label>';
+      }).join('') + (ol.length > 200 ? '<div class="igl-empty">Mostrando 200 de ' + ol.length + '. Use a busca.</div>' : '') || '<div class="igl-empty">Nenhum produto só da ' + esc(D) + '.</div>';
+    }
+    var npause = S.mirror ? S.onlyList.filter(function (d) { return S.selO[d.id]; }).length : 0;
+    var np = S.pairs.filter(function (pr) { return S.selP[pr.s.id] && visDiffs(pr).length; }).length;
+    $('igl-next').textContent = 'Continuar → ' + np + ' alterações · ' + nsel + ' novos' + (npause ? ' · ' + npause + ' a pausar' : '');
+    $('igl-next').disabled = (np + nsel + npause) === 0 && !S.mirror;
+    $('igl-title2').textContent = 'Copiar da ' + R + ' para a ' + D;
+  }
+  function chip(n, t) { return '<span class="igl-chip"><b>' + n + '</b> ' + esc(t) + '</span>'; }
+
+  window.iglSwap = async function () {
+    if (S.busy) return;
+    var r = S.ref, d = S.dst; $('igl-ref').value = d; $('igl-dst').value = r;
+    await window.iglCompare(S.preset ? { preco: true } : undefined);
+  };
+  window.iglMore = function () { S.showN += 200; renderS2(); };
+  window.iglAllO = function (on) { S.onlyList.forEach(function (d) { if (match(d.name)) S.selO[d.id] = on; }); renderS2(); };
+  window.iglAll = function (on) {
+    S.news.forEach(function (n) { if (match(n.s.name)) S.selN[n.s.id] = on; });
+    S.pairs.forEach(function (pr) { if (visDiffs(pr).length && match(pr.s.name)) S.selP[pr.s.id] = on; });
+    renderS2();
+  };
+  window.iglSearch = function (v) { S.q = nk(v); S.showN = 200; renderS2(); };
+
+  function onChange(e) {
+    var t = e.target;
+    if (t.dataset.fld) { S.on[t.dataset.fld] = t.checked; renderS2(); }
+    else if (t.dataset.pa != null) { S.selP[t.dataset.pa] = t.checked; renderS2(); }
+    else if (t.dataset.pn != null) { S.selN[t.dataset.pn] = t.checked; renderS2(); }
+    else if (t.dataset.po != null) { S.selO[t.dataset.po] = t.checked; renderS2(); }
+  }
+
+  /* ---------- plano (o que vai ser gravado) ---------- */
+  function buildPlan() {
+    var upd = [], addCat = {}, addSub = {}, addBrand = {}, addW = {};
+    function need(p) {
+      if (p.category && p.category !== 'Todos') addCat[p.category] = true;
+      if (p.category && p.subcategory) { (addSub[p.category] = addSub[p.category] || {})[p.subcategory] = true; }
+      if (p.brand) addBrand[p.brand] = true;
+      if (p.weight && p.weight !== 'Sem peso/medida') addW[p.weight] = true;
+    }
+    S.pairs.forEach(function (pr) {
+      if (!S.selP[pr.s.id]) return;
+      var vd = visDiffs(pr); if (!vd.length) return;
+      var patch = {}, before = {}, fields = {};
+      vd.forEach(function (x) {
+        fields[x.f] = true;
+        if (x.f === 'supplier' || x.f === 'cost') return;
+        if (x.f === 'grupo') {
+          var g = (pr.s.variant_group || '').trim();
+          if (g && S.grpSize[g] >= 2 && (pr.d.variant_group || '').trim() !== S.grp[g]) { patch.variant_group = S.grp[g]; before.variant_group = pr.d.variant_group == null ? null : pr.d.variant_group; }
+        } else { patch[x.f] = pr.s[x.f]; before[x.f] = pr.d[x.f] == null ? null : pr.d[x.f]; }
+      });
+      if (patch.category !== undefined || patch.subcategory !== undefined) need({ category: patch.category !== undefined ? patch.category : pr.d.category, subcategory: patch.subcategory !== undefined ? patch.subcategory : pr.d.subcategory, brand: null, weight: null });
+      if (patch.brand) addBrand[patch.brand] = true;
+      if (patch.weight && patch.weight !== 'Sem peso/medida') addW[patch.weight] = true;
+      var cost = null;
+      if (fields.supplier || fields.cost) {
+        var cs = S.costRef[String(pr.s.id)], cd = S.costDst[String(pr.d.id)];
+        var row = { product_id: pr.d.id, store_id: S.dst, cost_price: cd ? cd.cost_price : 0, tax_pct: cd ? cd.tax_pct : 0, card_fee_pct: cd ? cd.card_fee_pct : 0, supplier: cd ? (cd.supplier || '') : '' };
+        if (fields.cost && cs) { row.cost_price = cs.cost_price || 0; row.tax_pct = cs.tax_pct != null ? cs.tax_pct : 0; row.card_fee_pct = cs.card_fee_pct != null ? cs.card_fee_pct : 0; }
+        if (fields.supplier && cs) row.supplier = cs.supplier || '';
+        cost = { row: row, before: cd ? { product_id: pr.d.id, store_id: S.dst, cost_price: cd.cost_price, tax_pct: cd.tax_pct, card_fee_pct: cd.card_fee_pct, supplier: cd.supplier || '' } : null };
+      }
+      upd.push({ pr: pr, patch: patch, before: before, fields: fields, cost: cost });
+    });
+    var news = S.news.filter(function (n) { return S.selN[n.s.id]; });
+    news.forEach(function (n) { need(n.s); });
+    var pause = S.mirror ? S.onlyList.filter(function (d) { return S.selO[d.id] && d.active !== false; }) : [];
+    var tidy = S.mirror && $('igl-tidy') && $('igl-tidy').checked;
+    return { pause: pause, tidy: tidy, upd: upd, news: news, addCat: addCat, addSub: addSub, addBrand: addBrand, addW: addW };
+  }
+
+  window.iglNext = function () {
+    var pl = buildPlan(); S.plan = pl;
+    var D = short(S.dst), R = short(S.ref);
+    var byField = {};
+    pl.upd.forEach(function (u) { Object.keys(u.fields).forEach(function (f) { byField[f] = (byField[f] || 0) + 1; }); });
+    var lines = [];
+    if (pl.upd.length) lines.push('<li><b>' + pl.upd.length + '</b> produto(s) já existentes na ' + esc(D) + ' vão ser corrigidos: ' + curF().filter(function (f) { return byField[f[0]]; }).map(function (f) { return f[1].toLowerCase() + ' (' + byField[f[0]] + ')'; }).join(', ') + '.</li>');
+    if (pl.news.length) lines.push('<li><b>' + pl.news.length + '</b> produto(s) vão ser criados na ' + esc(D) + ', com <b>estoque 0</b>.</li>');
+    var ds = dstStore();
+    var newCats = Object.keys(pl.addCat).filter(function (c) { return (ds.categories || []).indexOf(c) < 0; });
+    if (newCats.length) lines.push('<li>Categorias novas na ' + esc(D) + ': ' + newCats.map(esc).join(', ') + '.</li>');
+    if (pl.pause.length) lines.push('<li><b>' + pl.pause.length + '</b> produto(s) que só existem na ' + esc(D) + ' vão ficar <b>pausados</b> na vitrine (não apaga, estoque e histórico ficam).</li>');
+    if (pl.tidy) lines.push('<li>As listas de categorias, subcategorias, marcas e pesos da ' + esc(D) + ' ficam <b>iguais às da ' + esc(R) + '</b> (só ficam a mais as que algum produto da ' + esc(D) + ' ainda usa).</li>');
+    if (S.mirror && !pl.upd.length && !pl.news.length && !pl.pause.length && !pl.tidy) lines.push('<li>Nada para mudar com o que está marcado.</li>');
+    lines.push('<li>O <b>estoque nunca é copiado</b> e <b>nada é apagado</b>. Depois você pode desfazer.</li>');
+    $('igl-sum').innerHTML = '<div class="font-black mb-1">Vai acontecer na loja ' + esc(D) + ' (referência: ' + esc(R) + '):</div><ul class="list-disc pl-5 space-y-1">' + lines.join('') + '</ul>';
+    $('igl-newstate').classList.toggle('hidden', !pl.news.length);
+    $('igl-tidy-wrap').classList.toggle('hidden', !S.mirror);
+    $('igl-warn3').innerHTML = (ds.auto_pause_zero_stock === false) ? 'Na ' + esc(D) + ' a opção "pausar com estoque zero" está desligada: se escolher "pausados", eles só voltam quando você ativar o produto.' : '';
+    $('igl-warn3').classList.toggle('hidden', !$('igl-warn3').innerHTML || !pl.news.length);
+    $('igl-apply').textContent = '✅ Aplicar na ' + D;
+    show('igl-s3');
+  };
+  window.iglBack = function (to) { show(to); };
+
+  /* ---------- gravar ---------- */
+  async function inChunks(arr, n, fn) { for (var i = 0; i < arr.length; i += n) await fn(arr.slice(i, i + n)); }
+  async function refreshIfDest() {
+    if (S.dst !== currentStoreId) return;
+    try { await loadStoreFromCloud(); await loadProductCostsFromCloud(); renderManagerCategories(); renderManagerBrands(); renderManagerWeights(); renderManagerProducts(); } catch (e) { console.warn(e); }
+  }
+
+  window.iglApply = async function () {
+    if (S.busy || !S.plan) return;
+    S.busy = true; var btn = $('igl-apply'); btn.disabled = true; btn.textContent = '⏳ Gravando…';
+    var pl = S.plan, errs = [], undo = { dst: S.dst, upd: [], created: [], costs: [], meta: null, paused: 0 };
+    var toPause = (document.querySelector('input[name="igl-ns"]:checked') || {}).value !== 'ativo';
+    try {
+      /* 1) categorias, marcas e pesos que faltam na loja de destino */
+      var ds = dstStore(), cats, subs, brs, ws;
+      if (S.dst === currentStoreId) { cats = categories; subs = subcategories; brs = brands; ws = weights; }
+      else { cats = (ds.categories || []).slice(); subs = JSON.parse(JSON.stringify(ds.subcategories || {})); brs = (ds.brands || []).slice(); ws = (ds.weights || []).slice(); }
+      var changedMeta = false;
+      undo.meta = null;
+      if (pl.tidy) {
+        var rf = S.stores.find(function (x) { return x.id === S.ref; }) || {};
+        undo.meta = { cats: cats.slice(), subs: JSON.parse(JSON.stringify(subs)), brs: brs.slice(), ws: ws.slice() };
+        var pbi = {}; pl.upd.forEach(function (u) { pbi[String(u.pr.d.id)] = u.patch; });
+        var uc = {}, us = {}, ub = {}, uw = {};
+        function usep(p) {
+          if (p.category) { uc[p.category] = true; if (p.subcategory) (us[p.category] = us[p.category] || {})[p.subcategory] = true; }
+          if (p.brand) ub[p.brand] = true; if (p.weight && p.weight !== 'Sem peso/medida') uw[p.weight] = true;
+        }
+        S.dest.forEach(function (d) { var pt = pbi[String(d.id)] || {}; usep({ category: pt.category !== undefined ? pt.category : d.category, subcategory: pt.subcategory !== undefined ? pt.subcategory : d.subcategory, brand: pt.brand !== undefined ? pt.brand : d.brand, weight: pt.weight !== undefined ? pt.weight : d.weight }); });
+        pl.news.forEach(function (n) { usep(n.s); });
+        var nc = (rf.categories || []).slice(); Object.keys(uc).forEach(function (c) { if (nc.indexOf(c) < 0) nc.push(c); });
+        var ns2 = {}; nc.forEach(function (c) { var l = ((rf.subcategories || {})[c] || ['Geral']).slice(); Object.keys(us[c] || {}).forEach(function (sv) { if (l.indexOf(sv) < 0) l.push(sv); }); ns2[c] = l; });
+        var nb = (rf.brands || []).slice(); Object.keys(ub).forEach(function (b) { if (nb.indexOf(b) < 0) nb.push(b); });
+        var nw = (rf.weights || []).slice(); Object.keys(uw).forEach(function (w) { if (nw.indexOf(w) < 0) nw.push(w); });
+        cats.length = 0; nc.forEach(function (c) { cats.push(c); });
+        Object.keys(subs).forEach(function (k) { delete subs[k]; }); Object.keys(ns2).forEach(function (k) { subs[k] = ns2[k]; });
+        brs.length = 0; nb.forEach(function (b) { brs.push(b); });
+        ws.length = 0; nw.forEach(function (w) { ws.push(w); });
+        changedMeta = true;
+      }
+      Object.keys(pl.addCat).forEach(function (c) { if (cats.indexOf(c) < 0) { cats.push(c); changedMeta = true; } });
+      Object.keys(pl.addSub).forEach(function (c) { if (!Array.isArray(subs[c])) { subs[c] = ['Geral']; changedMeta = true; } Object.keys(pl.addSub[c]).forEach(function (sv) { if (subs[c].indexOf(sv) < 0) { subs[c].push(sv); changedMeta = true; } }); });
+      Object.keys(pl.addBrand).forEach(function (b) { if (brs.indexOf(b) < 0) { brs.push(b); changedMeta = true; } });
+      Object.keys(pl.addW).forEach(function (w) { if (ws.indexOf(w) < 0) { ws.push(w); changedMeta = true; } });
+      if (changedMeta) {
+        if (S.dst === currentStoreId) { var okm = await saveStoreMetaToCloud(); if (!okm) errs.push('listas de categorias'); }
+        else { var rm = await sb.from('stores').update({ categories: cats, subcategories: subs, brands: brs, weights: ws }).eq('id', S.dst); if (rm.error) errs.push('listas de categorias'); ds.categories = cats; ds.subcategories = subs; ds.brands = brs; ds.weights = ws; }
+      }
+      /* 2) corrigir os que já existem */
+      for (var i = 0; i < pl.upd.length; i += 8) {
+        await Promise.all(pl.upd.slice(i, i + 8).map(async function (u) {
+          if (Object.keys(u.patch).length) {
+            var r = await sb.from('products').update(u.patch).eq('id', u.pr.d.id);
+            if (r.error) errs.push(u.pr.s.name); else undo.upd.push({ id: u.pr.d.id, before: u.before });
+          }
+          if (u.cost) {
+            var rcu = await sb.from('product_costs').upsert([u.cost.row], { onConflict: 'product_id' });
+            if (rcu.error) errs.push('custo ' + u.pr.s.name); else undo.costs.push({ pid: u.pr.d.id, before: u.cost.before });
+          }
+        }));
+      }
+      /* 2b) pausar os que só existem na loja de destino */
+      for (var pi = 0; pi < pl.pause.length; pi += 8) {
+        await Promise.all(pl.pause.slice(pi, pi + 8).map(async function (d) {
+          var was = d.active == null ? true : d.active;
+          var rp = await sb.from('products').update({ active: false }).eq('id', d.id);
+          if (rp.error) errs.push('pausar ' + d.name); else { undo.upd.push({ id: d.id, before: { active: was } }); undo.paused++; }
+        }));
+      }
+      /* 3) criar os que faltam */
+      var map = {}; S.pairs.forEach(function (pr) { map[String(pr.s.id)] = pr.d.id; });
+      var created = [];
+      var costs = [];
+      if (pl.news.length) {
+        var rc = await fetchAllRows(function () { return sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier').eq('store_id', S.ref).order('product_id'); });
+        var costBy = {}; ((rc && rc.data) || []).forEach(function (c) { costBy[String(c.product_id)] = c; });
+        var rows = pl.news.map(function (n) {
+          var s = n.s, g = (s.variant_group || '').trim();
+          return {
+            store_id: S.dst, name: s.name, price: s.price, promo_price: s.promo_price, promo_start: s.promo_start, promo_end: s.promo_end,
+            promo_show_end: !!s.promo_show_end, pickup_price: s.pickup_price, wholesale_qty: s.wholesale_qty, wholesale_price: s.wholesale_price,
+            pickup_start: s.pickup_start, pickup_end: s.pickup_end, wholesale_start: s.wholesale_start, wholesale_end: s.wholesale_end,
+            wholesale_group: s.wholesale_group, category: s.category, subcategory: s.subcategory, brand: s.brand, weight: s.weight,
+            image_url: s.image_url, barcode: s.barcode, extra_barcodes: s.extra_barcodes || [], internal_code: s.internal_code, ncm: s.ncm,
+            unit_type: s.unit_type || 'UN', stock_qty: 0, min_stock: s.min_stock, show_in_catalog: s.show_in_catalog !== false,
+            variant_group: g && S.grpSize[g] >= 2 ? S.grp[g] : (g || null),
+            active: toPause ? false : (s.active !== false), auto_paused_zero_stock: toPause ? true : false
+          };
+        });
+        var k = 0;
+        for (var j = 0; j < rows.length; j += 60) {
+          var chunk = rows.slice(j, j + 60);
+          var ins = await sb.from('products').insert(chunk).select('id');
+          if (ins.error) { errs.push('criação (' + ins.error.message + ')'); break; }
+          (ins.data || []).forEach(function (row, ix) {
+            var srcP = pl.news[j + ix].s; map[String(srcP.id)] = row.id; created.push(row.id); undo.created.push(row.id);
+            var c = costBy[String(srcP.id)];
+            if (c) costs.push({ product_id: row.id, store_id: S.dst, cost_price: c.cost_price || 0, tax_pct: c.tax_pct != null ? c.tax_pct : 0, card_fee_pct: c.card_fee_pct != null ? c.card_fee_pct : 0, supplier: c.supplier || '' });
+          });
+        }
+        if (costs.length) await inChunks(costs, 60, function (ch) { return sb.from('product_costs').upsert(ch, { onConflict: 'product_id' }); });
+      }
+      /* 4) ligar granel ao saco (pai e filho) */
+      var linkSrc = [];
+      pl.news.forEach(function (n) { if (map[String(n.s.id)]) linkSrc.push({ s: n.s, did: map[String(n.s.id)], cur: null }); });
+      pl.upd.forEach(function (u) { if (u.fields.grupo) linkSrc.push({ s: u.pr.s, did: u.pr.d.id, cur: u.pr.d }); });
+      for (var m = 0; m < linkSrc.length; m++) {
+        var L = linkSrc[m], s2 = L.s;
+        if (!s2.parent_product_id) continue;
+        var pid = map[String(s2.parent_product_id)];
+        if (!pid || (L.cur && String(L.cur.parent_product_id || '') === String(pid))) continue;
+        var rl = await sb.from('products').update({ parent_product_id: pid, conversion_factor: s2.conversion_factor }).eq('id', L.did);
+        if (rl.error) errs.push('ligação ' + s2.name);
+        else undo.upd.push({ id: L.did, before: { parent_product_id: L.cur ? (L.cur.parent_product_id == null ? null : L.cur.parent_product_id) : null, conversion_factor: L.cur ? (L.cur.conversion_factor == null ? null : L.cur.conversion_factor) : null } });
+      }
+      S.undo = undo;
+      await refreshIfDest();
+      setTimeout(prcContar, 500);
+      $('igl-res').innerHTML = '<div class="text-base font-black text-slate-900">' + (errs.length ? '⚠️ Terminou, mas com ' + errs.length + ' problema(s)' : '✅ Pronto!') + '</div>' +
+        '<ul class="list-disc pl-5 mt-2 space-y-1 text-sm"><li><b>' + (undo.upd.length - undo.paused + undo.costs.length) + '</b> alteração(ões) gravada(s) em produtos existentes</li>' + (undo.paused ? '<li><b>' + undo.paused + '</b> produto(s) pausado(s) na vitrine</li>' : '') + (undo.meta ? '<li>Listas de categorias, marcas e pesos arrumadas</li>' : '') + '<li><b>' + created.length + '</b> produto(s) criado(s) com estoque 0</li><li>Estoque: nada foi copiado</li></ul>' +
+        (errs.length ? '<div class="mt-2 text-xs text-red-700 font-bold">Não gravou: ' + errs.slice(0, 5).map(esc).join('; ') + (errs.length > 5 ? '…' : '') + '</div>' : '');
+      show('igl-s4');
+    } catch (e) { console.error(e); showToast('❌ Erro ao gravar: ' + (e.message || e)); }
+    finally { S.busy = false; btn.disabled = false; }
+  };
+
+  window.iglUndo = async function () {
+    var u = S.undo; if (!u || S.busy) return;
+    S.busy = true; var errs = 0, back = 0, del = 0, kept = 0;
+    try {
+      for (var i = u.upd.length - 1; i >= 0; i--) { var r = await sb.from('products').update(u.upd[i].before).eq('id', u.upd[i].id); if (r.error) errs++; else back++; }
+      for (var ci = 0; ci < (u.costs || []).length; ci++) {
+        var cu = u.costs[ci];
+        var rr = cu.before ? await sb.from('product_costs').upsert([cu.before], { onConflict: 'product_id' }) : await sb.from('product_costs').delete().eq('product_id', cu.pid);
+        if (rr.error) errs++; else back++;
+      }
+      if (u.meta) {
+        var dsx = S.stores.find(function (x) { return x.id === u.dst; }) || {};
+        if (u.dst === currentStoreId) {
+          categories.length = 0; u.meta.cats.forEach(function (c) { categories.push(c); });
+          Object.keys(subcategories).forEach(function (k) { delete subcategories[k]; }); Object.keys(u.meta.subs).forEach(function (k) { subcategories[k] = u.meta.subs[k]; });
+          brands.length = 0; u.meta.brs.forEach(function (c) { brands.push(c); }); weights.length = 0; u.meta.ws.forEach(function (c) { weights.push(c); });
+          if (!(await saveStoreMetaToCloud())) errs++;
+        } else {
+          var rm2 = await sb.from('stores').update({ categories: u.meta.cats, subcategories: u.meta.subs, brands: u.meta.brs, weights: u.meta.ws }).eq('id', u.dst);
+          if (rm2.error) errs++; else { dsx.categories = u.meta.cats; dsx.subcategories = u.meta.subs; dsx.brands = u.meta.brs; dsx.weights = u.meta.ws; }
+        }
+      }
+      var ids = u.created.slice();
+      for (var j = 0; j < ids.length; j += 60) {
+        var ch = ids.slice(j, j + 60);
+        var st = await sb.from('products').select('id,stock_qty').in('id', ch);
+        var ok = ((st && st.data) || []).filter(function (x) { return Number(x.stock_qty || 0) === 0; }).map(function (x) { return x.id; });
+        kept += ch.length - ok.length;
+        if (ok.length) {
+          await sb.from('product_costs').delete().in('product_id', ok);
+          var d = await sb.from('products').delete().in('id', ok);
+          if (d.error) errs++; else del += ok.length;
+        }
+      }
+      var dstId = u.dst; S.undo = null;
+      if (dstId === currentStoreId) { S.dst = dstId; await refreshIfDest(); }
+      $('igl-undo-wrap').classList.add('hidden');
+      showToast('↩️ Desfeito: ' + back + ' alteração(ões) voltaram' + (del ? ', ' + del + ' produto(s) criado(s) removido(s)' : '') + (kept ? ' · ' + kept + ' ficaram por já terem estoque' : '') + (errs ? ' · ' + errs + ' erro(s)' : ''));
+      show('igl-s1');
+    } catch (e) { console.error(e); showToast('❌ Erro ao desfazer: ' + (e.message || e)); }
+    finally { S.busy = false; }
+  };
+
+  document.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('#igl-modal')) onChange(e); });
+
+  /* ---------- botão "preços diferentes" na barra do Gestor ---------- */
+  /* ================= v5: tela "Preços e custos diferentes" (lojas lado a lado, 1 clique, deixar como está) ================= */
+  var P = { prods: {}, costs: {}, stores: [], rows: [], ignList: [], ign: [], ignErr: false, med: null, log: [], showIgn: false, busy: false, loaded: false, confirmBulk: false };
+  function pIsPromo(p) {
+    if (!p || !p.promo || !(Number(p.promo_price) > 0)) return false;
+    var now = Date.now();
+    if (p.promo_start && new Date(p.promo_start).getTime() > now) return false;
+    if (p.promo_end && new Date(p.promo_end).getTime() < now) return false;
+    return true;
+  }
+  function pCostRow(sid, pid) { return (P.costs[sid] || {})[String(pid)] || null; }
+  function pCostOf(sid, pid) { var c = pCostRow(sid, pid); return c && Number(c.cost_price) > 0 ? Number(c.cost_price) : 0; }
+  function pWhen(sid, pid) { var c = pCostRow(sid, pid); return c && c.updated_at ? new Date(c.updated_at).getTime() : 0; }
+  function pDM(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function pNames(ids) { return ids.map(function (sid) { return esc(short(sid)); }).join(' e '); }
+
+  function pClassify(row) {
+    var ms = row.members;
+    ms.forEach(function (m) { m.own = pCostOf(m.sid, m.p.id); m.when = pWhen(m.sid, m.p.id); });
+    var withC = ms.filter(function (m) { return m.own > 0; });
+    row.priceDiff = !ms.every(function (m) { return cents(m.p.price) === cents(ms[0].p.price); });
+    var dc = {}; withC.forEach(function (m) { dc[cents(m.own)] = 1; });
+    row.costVals = Object.keys(dc).map(Number);
+    row.costDiff = row.costVals.length >= 2;
+    row.costMissing = withC.length > 0 && withC.length < ms.length;
+    var cost = withC.length ? withC[0].own : 0;
+    row.cost = cost; row.rec = null; row.recSids = []; row.costRec = null;
+    row.diff = Math.max.apply(null, ms.map(function (m) { return Number(m.p.price); })) - Math.min.apply(null, ms.map(function (m) { return Number(m.p.price); }));
+    /* --- custo --- */
+    var cv = [];
+    if (row.costDiff) {
+      var best = null, tie = false;
+      withC.forEach(function (m) { if (!best || m.when > best.when) { best = m; tie = false; } else if (m.when === best.when && cents(m.own) !== cents(best.own)) tie = true; });
+      if (best && best.when > 0 && !tie) { row.costRec = cents(best.own); cv.push('Os custos são diferentes. O mais recente é ' + brl(best.own) + ' (da ' + esc(short(best.sid)) + ', alterado em ' + pDM(best.when) + ').'); }
+      else cv.push('Os custos são diferentes e não dá para saber qual é o mais recente.');
+    }
+    if (row.costMissing) {
+      var miss = ms.filter(function (m) { return !m.own; }).map(function (m) { return m.sid; });
+      cv.push('Falta o custo na ' + pNames(miss) + '.' + (row.costDiff ? '' : ' A ' + pNames(withC.map(function (m) { return m.sid; })) + ' tem ' + brl(withC[0].own) + '.'));
+    }
+    row.costVerdict = cv.join(' ');
+    /* --- preço --- */
+    if (!row.priceDiff) { row.grp = 'costonly'; row.verdict = ''; return; }
+    if (!cost) { row.grp = 'nocost'; row.verdict = 'Não tem custo cadastrado, então a conta não decide. Olhe na prateleira qual está certo.'; return; }
+    ms.forEach(function (m) { m.cost = m.own || cost; m.mg = Number(m.p.price) / m.cost - 1; m.loss = Number(m.p.price) <= m.cost; });
+    var ok = ms.filter(function (m) { return !m.loss; }), lossN = ms.length - ok.length;
+    function pickBest(list) {
+      if (P.med == null) return null;
+      var b = null; list.forEach(function (m) { m.err = Math.abs(m.mg - P.med); if (!b || m.err < b.err - 1e-9) b = m; });
+      return b;
+    }
+    function setRec(b) { row.rec = cents(b.p.price); ms.forEach(function (m) { if (cents(m.p.price) === row.rec) { m.sug = true; row.recSids.push(m.sid); } }); }
+    if (lossN) {
+      row.grp = 'loss';
+      var names = ms.filter(function (m) { return m.loss; }).map(function (m) { return m.sid; });
+      if (!ok.length) { row.verdict = 'Todos os preços estão no custo ou abaixo dele. Nenhum parece certo.'; return; }
+      var bst = pickBest(ok) || ok[0]; setRec(bst);
+      row.verdict = 'Abaixo do custo na ' + pNames(names) + '. O certo parece ser ' + brl(bst.p.price) + ' (preço da ' + pNames(row.recSids) + ').';
+      return;
+    }
+    if (P.med == null) { row.grp = 'nocost'; row.verdict = 'Ainda não há margem padrão para comparar. Olhe na prateleira qual está certo.'; return; }
+    var best2 = pickBest(ms), worst = Math.max.apply(null, ms.map(function (m) { return m.err; }));
+    if (worst - best2.err < 0.03) { row.grp = 'close'; row.verdict = 'As margens estão todas perto do padrão: a conta não decide. Pode ser uma diferença intencional.'; return; }
+    row.grp = 'off'; setRec(best2);
+    row.verdict = 'O mais provável certo é ' + brl(best2.p.price) + ' (preço da ' + pNames(row.recSids) + '): é a margem mais perto do padrão.';
+  }
+  function pCompute() {
+    P.rows = []; P.ignList = [];
+    var mks = [];
+    Object.keys(P.prods).forEach(function (sid) {
+      (P.prods[sid] || []).forEach(function (p) { var c = pCostOf(sid, p.id); if (c && Number(p.price) > 0 && p.active !== false) mks.push(Number(p.price) / c - 1); });
+    });
+    mks.sort(function (x, y) { return x - y; }); P.med = mks.length ? mks[Math.floor(mks.length / 2)] : null;
+    S.medMk = P.med;
+    var sts = P.stores, par = {}, obj = {};
+    function f(x) { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; }
+    sts.forEach(function (st) { (P.prods[st.id] || []).forEach(function (p) { var k = st.id + '|' + p.id; par[k] = k; obj[k] = { sid: st.id, p: p }; }); });
+    for (var i = 0; i < sts.length; i++) for (var j = i + 1; j < sts.length; j++) {
+      pairUp(P.prods[sts[i].id] || [], P.prods[sts[j].id] || [], null).pairs.forEach(function (pr) {
+        if (pr.weak) return;
+        var a = f(sts[i].id + '|' + pr.s.id), b = f(sts[j].id + '|' + pr.d.id); if (a !== b) par[a] = b;
+      });
+    }
+    var cl = {};
+    Object.keys(obj).forEach(function (k) { var r = f(k); (cl[r] = cl[r] || []).push(obj[k]); });
+    var order = {}; sts.forEach(function (st, ix) { order[st.id] = ix; });
+    Object.keys(cl).forEach(function (r) {
+      var seen = {}, ms = [];
+      cl[r].sort(function (x, y) { return order[x.sid] - order[y.sid]; }).forEach(function (m) {
+        if (seen[m.sid] || m.p.active === false || m.p.price == null) return; seen[m.sid] = 1; ms.push({ sid: m.sid, p: m.p });
+      });
+      if (ms.length < 2) return;
+      var row = { members: ms, name: ms[0].p.name };
+      pClassify(row);
+      if (!row.priceDiff && !row.costDiff && !row.costMissing) return;
+      row.sig = ms.map(function (m) { return m.p.id + ':' + cents(m.p.price) + ':' + (m.own ? cents(m.own) : 'x'); }).sort().join('|');
+      if (P.ign.some(function (g) { return g.sig === row.sig; })) P.ignList.push(row); else P.rows.push(row);
+    });
+    var ord = { loss: 0, off: 1, close: 2, nocost: 3, costonly: 4 };
+    P.rows.sort(function (x, y) { return (ord[x.grp] - ord[y.grp]) || (y.diff - x.diff) || String(x.name).localeCompare(String(y.name)); });
+    var nP = P.rows.filter(function (r) { return r.priceDiff; }).length, nC = P.rows.filter(function (r) { return r.costDiff; }).length, nM = P.rows.filter(function (r) { return r.costMissing; }).length;
+    S.prc = { total: P.rows.length, best: null, by: {}, nP: nP, nC: nC, nM: nM };
+    var parts = [];
+    if (nP) parts.push(nP + (nP === 1 ? ' preço diferente' : ' preços diferentes'));
+    if (nC) parts.push(nC + (nC === 1 ? ' custo diferente' : ' custos diferentes'));
+    if (nM) parts.push(nM + ' sem custo');
+    var b = $('gtb-prc');
+    if (b) { b.textContent = '💲 ' + parts.join(' · '); b.classList.toggle('hidden', !parts.length); }
+  }
+  async function prcContar() {
+    try {
+      if (!sb || !currentStoreOwnerId || !currentStoreId) return;
+      var r = await sb.from('stores').select('id,name,slug').eq('owner_id', currentStoreOwnerId);
+      var all = ((r && r.data) || []);
+      var cur = all.find(function (s) { return s.id === currentStoreId; });
+      var outras = all.filter(function (s) { return s.id !== currentStoreId && !/^teste/i.test(s.slug || '') && !/^teste/i.test(storeSlug || ''); });
+      P.stores = (cur ? [cur] : []).concat(outras);
+      S.stores = P.stores.slice();
+      P.prods = {}; P.costs = {};
+      if (outras.length) {
+        for (var i = 0; i < P.stores.length; i++) {
+          var sid = P.stores[i].id;
+          var pr = await fetchAllRows(function () { return sb.from('products').select('id,name,barcode,extra_barcodes,internal_code,price,active,promo,promo_price,promo_start,promo_end').eq('store_id', sid).order('id'); });
+          P.prods[sid] = (pr && pr.data) || [];
+          var cr = await fetchAllRows(function () { return sb.from('product_costs').select('product_id,cost_price,tax_pct,card_fee_pct,supplier,updated_at').eq('store_id', sid).order('product_id'); });
+          P.costs[sid] = {}; ((cr && cr.data) || []).forEach(function (c) { P.costs[sid][String(c.product_id)] = c; });
+        }
+        var ig = await sb.from('price_diff_ignores').select('*');
+        P.ignErr = !!(ig && ig.error); P.ign = (ig && !ig.error && ig.data) || [];
+      }
+      P.loaded = true;
+      pCompute();
+      if (P.open) pRender();
+    } catch (e) { console.warn('prcContar', e); }
+  }
+  window.iglPrcContar = prcContar;
+
+  /* ---------- a tela ---------- */
+  var GRP = {
+    loss: ['Abaixo do custo', 'Atenção primeiro: uma das lojas vende por menos do que paga.', '#b91c1c'],
+    off: ['Uma loja fora do padrão', 'A margem de uma das lojas está longe do seu padrão. O app sugere o preço mais perto dele.', '#334155'],
+    close: ['Margens parecidas', 'As lojas estão perto do padrão. Muitas vezes a diferença é intencional.', '#475569'],
+    nocost: ['Sem custo para comparar', 'A conta não decide. Olhe na prateleira.', '#475569'],
+    costonly: ['Preço igual, custo para acertar', 'Os preços já estão iguais. Aqui falta acertar ou completar o custo.', '#475569']
+  };
+  function pEnsureModal() {
+    if ($('prc-modal')) return;
+    var d = document.createElement('div');
+    d.id = 'prc-modal'; d.className = 'hidden fixed inset-0 z-[87] bg-slate-950/75 flex items-center justify-center p-3';
+    d.innerHTML = '<style>#prc-modal .igl-btn{border:2px solid #64748b;background:#fff;color:#1e293b;border-radius:999px;font-weight:900;cursor:pointer}#prc-modal .igl-btn:hover{background:#f1f5f9}</style><div class="bg-white rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col border-2 border-slate-500 shadow-2xl">' +
+      '<div class="flex items-center justify-between gap-2 px-4 py-3 border-b-2 border-slate-300"><h3 class="text-base font-black text-slate-900">💲 Preços e custos entre as suas lojas</h3><button type="button" data-pa="close" class="igl-btn px-3 py-1 text-xs">Fechar ✕</button></div>' +
+      '<div id="prc-body" class="p-4 overflow-auto flex-1 text-slate-800"></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-pa]'); if (!t) return;
+      pAct(t.getAttribute('data-pa'), t.getAttribute('data-k'), t.getAttribute('data-i'));
+    });
+  }
+  function pBtn(act, k, i, main, title, sub) {
+    return '<button type="button" data-pa="' + act + '" data-k="' + k + '"' + (i != null ? ' data-i="' + i + '"' : '') + ' class="igl-btn prc-opt' + (main ? ' igl-btn-main' : '') + ' px-3 py-1.5 text-xs"><b>' + title + '</b>' + (sub ? '<span class="block text-[10px] font-bold" style="opacity:.85">' + sub + '</span>' : '') + '</button>';
+  }
+  function pRowHtml(row, ignored) {
+    var k = esc(row.sig), N = row.members.length;
+    var tags = row.members.filter(function (m) { return pIsPromo(m.p); }).map(function (m) { return '<span class="prc-tag">' + esc(short(m.sid)) + ' em promoção</span>'; }).join('');
+    var s = '<div class="prc-row" data-row="' + k + '"><div class="font-black text-sm text-slate-900">' + esc(row.name) + ' ' + tags + '</div><div class="flex gap-2 flex-wrap mt-2">';
+    P.stores.forEach(function (st) {
+      var m = row.members.find(function (x) { return x.sid === st.id; });
+      if (!m) { s += '<div class="prc-box prc-none"><div class="text-[11px] font-black">' + esc(short(st.id)) + '</div><div class="text-[11px] font-bold mt-1">Não tem este produto (ou está pausado)</div></div>'; return; }
+      var cls = 'prc-box' + (m.sug ? ' prc-sug' : '') + (m.loss ? ' prc-loss' : '');
+      s += '<div class="' + cls + '"><div class="text-[11px] font-black">' + esc(short(st.id)) + '</div><div class="text-base font-black">' + brl(m.p.price) + '</div>' +
+        '<div class="text-[11px] font-bold">' + (m.own ? 'custo ' + brl(m.own) : '<span style="color:#b45309">sem custo</span>') + '</div>' +
+        (m.mg != null ? '<div class="text-[10px] font-bold">margem ' + Math.round(m.mg * 100) + '%</div>' : '') +
+        (m.loss ? '<div class="text-[10px] font-black" style="color:#b91c1c">abaixo do custo</div>' : '') + (m.sug ? '<div class="text-[10px] font-black">✓ preço sugerido</div>' : '') + '</div>';
+    });
+    s += '</div>';
+    if (P.med != null && row.cost) s += '<div class="text-[11px] text-slate-600 mt-1">Margem padrão das suas lojas: ' + Math.round(P.med * 100) + '% (a margem usa o custo da própria loja; se faltar, o de outra loja)</div>';
+    if (ignored) return s + '<div class="mt-2">' + pBtn('unign', k, null, false, 'Voltar a mostrar', '') + '</div></div>';
+    if (row.priceDiff) {
+      s += '<div class="text-[11px] font-bold text-slate-800 mt-1">' + esc(row.verdict) + '</div><div class="text-[10px] font-black text-slate-500 mt-2">PREÇO</div><div class="flex gap-2 flex-wrap mt-1">';
+      var seen = {};
+      row.members.forEach(function (m) {
+        var c = cents(m.p.price); if (seen[c]) return; seen[c] = 1;
+        var who = row.members.filter(function (x) { return cents(x.p.price) === c; }).map(function (x) { return x.sid; });
+        s += pBtn('all', k, c, row.rec === c, 'Usar ' + brl(m.p.price) + ' nas ' + N + ' lojas', 'preço da ' + pNames(who) + (row.rec === c ? ' · ✓ sugerido' : ''));
+      });
+      s += '</div>';
+    }
+    if (row.costDiff || row.costMissing) {
+      s += '<div class="text-[11px] font-bold text-slate-800 mt-2">' + row.costVerdict + '</div><div class="text-[10px] font-black text-slate-500 mt-1">CUSTO</div><div class="flex gap-2 flex-wrap mt-1">';
+      var seenC = {}, miss = row.members.filter(function (m) { return !m.own; }).map(function (m) { return m.sid; });
+      row.members.forEach(function (m) {
+        if (!m.own) return; var c = cents(m.own); if (seenC[c]) return; seenC[c] = 1;
+        var who = row.members.filter(function (x) { return x.own && cents(x.own) === c; }).map(function (x) { return x.sid; });
+        if (!row.costDiff) s += pBtn('cost', k, c, true, 'Completar o custo: ' + brl(m.own) + ' na ' + pNames(miss), 'copiado da ' + pNames(who));
+        else s += pBtn('cost', k, c, row.costRec === c, 'Usar custo ' + brl(m.own) + ' nas ' + N + ' lojas', 'custo da ' + pNames(who) + (row.costRec === c ? ' · ✓ mais recente' : ''));
+      });
+      s += '</div>';
+    }
+    s += '<div class="mt-2">' + pBtn('ign', k, null, false, 'Deixar como está', '') + '</div>';
+    return s + '</div>';
+  }
+  function pBulk() {
+    var out = [];
+    P.rows.forEach(function (r) {
+      if (!r.costMissing || r.costVals.length !== 1) return;
+      var src = r.members.find(function (m) { return m.own > 0; });
+      r.members.forEach(function (m) { if (!m.own) out.push({ sid: m.sid, p: m.p, srcSid: src.sid, srcId: src.p.id, cost: src.own, name: r.name }); });
+    });
+    return out;
+  }
+  function pRender() {
+    pEnsureModal();
+    var body = $('prc-body'); if (!body) return;
+    if (P.stores.length < 2) { body.innerHTML = '<p class="text-sm font-bold">Você ainda não tem outra loja nesta conta.</p>'; return; }
+    var rows = P.rows, ig = P.ignList;
+    var css = '#prc-modal .igl-btn{border:2px solid #64748b;background:#fff;color:#1e293b;border-radius:999px;font-weight:900;cursor:pointer}#prc-modal .igl-btn:hover{background:#f1f5f9}#prc-modal .igl-btn-main{background:#334155;border-color:#1e293b;color:#fff}#prc-modal .igl-btn-main:hover{background:#1e293b}#prc-modal .prc-opt{border-radius:12px;text-align:left}' +
+      '#prc-modal .prc-row{border:2px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}#prc-modal .prc-tag{display:inline-block;border:1.5px solid #64748b;border-radius:6px;padding:0 5px;font-size:10px;font-weight:800;color:#334155;margin-left:4px}' +
+      '#prc-modal .prc-grp{border-left:5px solid;padding:2px 0 2px 10px;margin-top:16px}#prc-modal .prc-box{border:2px solid #94a3b8;border-radius:10px;padding:6px 12px;min-width:118px;background:#fff;color:#1e293b}#prc-modal .prc-sug{border-color:#1e293b;background:#e2e8f0}#prc-modal .prc-loss{border-color:#b91c1c}#prc-modal .prc-none{border-style:dashed;color:#64748b;background:#f8fafc;max-width:150px}';
+    var h = '<style>' + css + '</style>';
+    h += '<p class="text-xs font-bold text-slate-700">Cada produto aparece <b>uma vez</b>, com preço e custo de cada loja lado a lado. Compara os produtos que existem em mais de uma loja (preço normal; pausados ficam de fora). Nada muda sem o seu clique.</p>';
+    var bulk = pBulk();
+    if (bulk.length) {
+      var nProd = {}; bulk.forEach(function (b) { nProd[b.name] = 1; });
+      h += '<div class="mt-3 border-2 border-slate-400 rounded-xl p-3 bg-white"><div class="text-xs font-black text-slate-900">Custos que faltam: ' + Object.keys(nProd).length + ' produto(s) ' + (bulk.length > 1 ? '(' + bulk.length + ' lojas sem custo)' : '') + '</div>' +
+        '<div class="text-[11px] font-bold text-slate-600 mt-0.5">Onde só há um custo possível, o app completa nas lojas sem custo, copiando o custo da outra loja. Impostos e taxas ficam como na loja de onde veio o custo.</div>';
+      if (P.confirmBulk) h += '<div class="mt-2 text-xs font-black text-slate-900">Vai completar o custo de ' + bulk.length + ' item(ns) em ' + Object.keys(nProd).length + ' produto(s). Depois você pode desfazer.</div><div class="flex gap-2 mt-2">' + pBtn('bulkgo', 'x', null, true, 'Confirmar', '') + pBtn('bulkno', 'x', null, false, 'Cancelar', '') + '</div>';
+      else h += '<div class="mt-2">' + pBtn('bulk', 'x', null, false, 'Completar os custos que faltam', '') + '</div>';
+      h += '</div>';
+    }
+    if (P.log.length) {
+      h += '<div class="mt-3 border-2 border-slate-400 rounded-xl p-3 bg-slate-50"><div class="text-xs font-black text-slate-800 mb-1">Feito agora</div>' +
+        P.log.slice(0, 6).map(function (l, i) { return '<div class="flex items-center justify-between gap-2 text-xs py-1"><span>✓ ' + esc(l.text) + '</span><button type="button" data-pa="undo" data-i="' + i + '" class="igl-btn px-2 py-1 text-[11px]">Desfazer</button></div>'; }).join('') + '</div>';
+    }
+    if (!rows.length) h += '<div class="mt-4 border-2 border-slate-300 rounded-xl p-4 text-sm font-bold text-slate-800">✓ Nenhum preço ou custo diferente entre as suas lojas.</div>';
+    var shown = 0, CAP = 100;
+    ['loss', 'off', 'close', 'nocost', 'costonly'].forEach(function (g) {
+      var list = rows.filter(function (r) { return r.grp === g; }); if (!list.length) return;
+      h += '<div class="prc-grp" style="border-color:' + GRP[g][2] + '"><div class="text-sm font-black" style="color:' + GRP[g][2] + '">' + GRP[g][0] + ' (' + list.length + ')</div><div class="text-[11px] text-slate-600 font-bold">' + GRP[g][1] + '</div></div>';
+      list.forEach(function (r) { if (shown < CAP) { h += pRowHtml(r, false); shown++; } });
+    });
+    if (rows.length > CAP) h += '<p class="text-[11px] font-bold text-slate-600 mt-2">Mostrando os ' + CAP + ' primeiros de ' + rows.length + '. Resolva estes e os outros aparecem.</p>';
+    if (ig.length || P.ignErr) {
+      h += '<div class="mt-5"><button type="button" data-pa="toggleign" class="igl-btn px-3 py-1.5 text-xs">' + (P.showIgn ? '▾' : '▸') + ' Deixados como estão (' + ig.length + ')</button>';
+      if (P.showIgn) h += ig.slice(0, CAP).map(function (r) { return pRowHtml(r, true); }).join('');
+      h += '</div>';
+    }
+    body.innerHTML = h;
+  }
+  function pFind(k) { return P.rows.concat(P.ignList).find(function (r) { return r.sig === k; }); }
+  function pLocalPrice(storeId, id, price) {
+    var p = (P.prods[storeId] || []).find(function (x) { return String(x.id) === String(id); }); if (p) p.price = price;
+    if (storeId === currentStoreId) {
+      try { var lp = products.find(function (x) { return String(x.id) === String(id); }); if (lp) lp.price = price; } catch (e) {}
+    }
+  }
+  /* grava custos: items = [{sid, pid, cost, srcRow}] ; devolve o que mudou (para desfazer) */
+  async function pWriteCosts(items) {
+    var done = [], fail = 0, now = new Date().toISOString();
+    for (var i = 0; i < items.length; i += 100) {
+      var chunk = items.slice(i, i + 100), snaps = chunk.map(function (it) { var e0 = pCostRow(it.sid, it.pid); return e0 ? JSON.parse(JSON.stringify(e0)) : null; });
+      var rows = chunk.map(function (it) {
+        var ex = pCostRow(it.sid, it.pid), src = it.srcRow || {};
+        return { product_id: it.pid, store_id: it.sid, cost_price: it.cost,
+          tax_pct: ex && ex.tax_pct != null ? ex.tax_pct : (src.tax_pct != null ? src.tax_pct : 0),
+          card_fee_pct: ex && ex.card_fee_pct != null ? ex.card_fee_pct : (src.card_fee_pct != null ? src.card_fee_pct : 0),
+          supplier: ex ? (ex.supplier || '') : '', updated_at: now };
+      });
+      var r = await sb.from('product_costs').upsert(rows, { onConflict: 'product_id' });
+      if (r && r.error) { fail += chunk.length; continue; }
+      chunk.forEach(function (it, ix) {
+        done.push({ sid: it.sid, pid: it.pid, before: snaps[ix] });
+        (P.costs[it.sid] = P.costs[it.sid] || {})[String(it.pid)] = rows[ix];
+      });
+    }
+    return { done: done, fail: fail };
+  }
+  async function pRefreshCurrentCosts(list) {
+    if (list.some(function (d) { return d.sid === currentStoreId; })) { try { await loadProductCostsFromCloud(); renderManagerProducts(); } catch (e) {} }
+  }
+  async function pAct(act, k, i) {
+    if (act === 'close') { P.open = false; modal2(false); return; }
+    if (act === 'toggleign') { P.showIgn = !P.showIgn; pRender(); return; }
+    if (act === 'bulk') { P.confirmBulk = true; pRender(); return; }
+    if (act === 'bulkno') { P.confirmBulk = false; pRender(); return; }
+    if (P.busy) return;
+    P.busy = true;
+    try {
+      if (act === 'all') {
+        var row = pFind(k); if (!row) return;
+        var c = Number(i), novo = c / 100, done = [], fail = 0;
+        for (var x = 0; x < row.members.length; x++) {
+          var m = row.members[x]; if (cents(m.p.price) === c) continue;
+          var before = Number(m.p.price);
+          var r = await sb.from('products').update({ price: novo }).eq('id', m.p.id);
+          if (r && r.error) { fail++; continue; }
+          pLocalPrice(m.sid, m.p.id, novo); done.push({ storeId: m.sid, id: m.p.id, before: before });
+        }
+        if (done.length) { P.log.unshift({ kind: 'price', items: done, text: row.name + ': preço agora ' + brl(novo) + ' nas ' + row.members.length + ' lojas' }); try { renderManagerProducts(); } catch (e) {} }
+        if (fail) showToast('⚠️ ' + fail + ' loja(s) não gravaram o preço. Confira e tente de novo.');
+        pCompute(); pRender();
+      } else if (act === 'cost' || act === 'bulkgo') {
+        var items = [], text = '';
+        if (act === 'cost') {
+          var rc = pFind(k); if (!rc) return;
+          var cc = Number(i), srcM = rc.members.find(function (mm) { return mm.own && cents(mm.own) === cc; });
+          rc.members.forEach(function (mm) { if (!mm.own || cents(mm.own) !== cc) items.push({ sid: mm.sid, pid: mm.p.id, cost: cc / 100, srcRow: pCostRow(srcM.sid, srcM.p.id) }); });
+          text = rc.name + ': custo agora ' + brl(cc / 100) + ' nas ' + rc.members.length + ' lojas';
+        } else {
+          var bl = pBulk(); bl.forEach(function (b) { items.push({ sid: b.sid, pid: b.p.id, cost: b.cost, srcRow: pCostRow(b.srcSid, b.srcId) }); });
+          var nn = {}; bl.forEach(function (b) { nn[b.name] = 1; });
+          text = 'Custos completados em ' + Object.keys(nn).length + ' produto(s) (' + bl.length + ' lojas)';
+          P.confirmBulk = false;
+        }
+        var res = await pWriteCosts(items);
+        if (res.done.length) { P.log.unshift({ kind: 'cost', items: res.done, text: text }); await pRefreshCurrentCosts(res.done); }
+        if (res.fail) showToast('⚠️ ' + res.fail + ' custo(s) não gravaram. Confira e tente de novo.');
+        pCompute(); pRender();
+      } else if (act === 'ign') {
+        if (P.ignErr) { showToast('⚠️ Ainda não dá para guardar "deixar como está" (falta ativar no banco).'); return; }
+        var rw = pFind(k); if (!rw) return;
+        var rec = { store_id: currentStoreId, sig: rw.sig };
+        var ins = await sb.from('price_diff_ignores').insert(rec);
+        if (ins && ins.error) { showToast('❌ Não gravou: ' + (ins.error.message || 'erro')); return; }
+        P.ign.push(rec); P.log.unshift({ kind: 'ign', rec: rec, text: rw.name + ': deixado como está' });
+        pCompute(); pRender();
+      } else if (act === 'unign') {
+        var rv = pFind(k); if (!rv) return;
+        var dl = await sb.from('price_diff_ignores').delete().eq('sig', rv.sig);
+        if (dl && dl.error) { showToast('❌ Não deu para voltar a mostrar.'); return; }
+        P.ign = P.ign.filter(function (g) { return g.sig !== rv.sig; });
+        pCompute(); pRender();
+      } else if (act === 'undo') {
+        var l = P.log[Number(i)]; if (!l) return;
+        if (l.kind === 'price') {
+          var bad = 0;
+          for (var y = 0; y < l.items.length; y++) {
+            var it = l.items[y], rr = await sb.from('products').update({ price: it.before }).eq('id', it.id);
+            if (rr && rr.error) { bad++; continue; } pLocalPrice(it.storeId, it.id, it.before);
+          }
+          if (bad) showToast('⚠️ Alguma loja não desfez. Confira.');
+          try { renderManagerProducts(); } catch (e) {}
+        } else if (l.kind === 'cost') {
+          var bad2 = 0;
+          for (var z = 0; z < l.items.length; z++) {
+            var d = l.items[z], q;
+            if (d.before) q = await sb.from('product_costs').upsert([d.before], { onConflict: 'product_id' });
+            else q = await sb.from('product_costs').delete().eq('product_id', d.pid).eq('store_id', d.sid);
+            if (q && q.error) { bad2++; continue; }
+            if (d.before) (P.costs[d.sid] = P.costs[d.sid] || {})[String(d.pid)] = d.before; else if (P.costs[d.sid]) delete P.costs[d.sid][String(d.pid)];
+          }
+          if (bad2) showToast('⚠️ Alguma loja não desfez. Confira.');
+          await pRefreshCurrentCosts(l.items);
+        } else {
+          var d1 = await sb.from('price_diff_ignores').delete().eq('sig', l.rec.sig);
+          if (d1 && d1.error) { showToast('❌ Não deu para desfazer.'); return; }
+          P.ign = P.ign.filter(function (g) { return g.sig !== l.rec.sig; });
+        }
+        P.log.splice(Number(i), 1); pCompute(); pRender();
+      }
+    } catch (e) { console.error(e); showToast('❌ Erro: ' + (e.message || e)); }
+    finally { P.busy = false; }
+  }
+  function modal2(on) { var m = $('prc-modal'); if (m) m.classList.toggle('hidden', !on); }
+  window.iglPrecos = async function () {
+    if (!sb || !currentStoreOwnerId) { showToast('⚠️ Entre na conta do gestor primeiro.'); return; }
+    pEnsureModal(); P.open = true; P.showIgn = false; P.confirmBulk = false;
+    $('prc-body').innerHTML = '<p class="text-sm font-bold text-slate-700">⏳ Comparando as lojas…</p>'; modal2(true);
+    await prcContar();
+    pRender();
+  };
+  setTimeout(prcContar, 5000);
+  setInterval(prcContar, 180000);
+
+  window.__IGL = S;
 })();
 </script>
 </body>
