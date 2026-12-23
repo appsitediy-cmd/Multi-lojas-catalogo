@@ -450,6 +450,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
             <p id="store-share-url" class="text-xs font-bold text-slate-800 break-all sm:break-normal"></p>
           </div>
           <button onclick="copyStoreLink()" class="btn-pill-white px-3 py-1.5 text-xs shrink-0 whitespace-nowrap">📋 Copiar Link</button>
+          <button type="button" id="btn-arte-divulgar" onclick="window.abrirArteDivulgar&&abrirArteDivulgar()" class="btn-pill-white px-3 py-1.5 text-xs shrink-0 whitespace-nowrap">🖼️ Arte para divulgar</button>
         </div>
       </div>
 
@@ -2680,7 +2681,12 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
         try { localStorage.setItem('pwa_invite_n_' + storeSlug, String(n + 1)); } catch (e) {}
         const lg = document.getElementById('pwa-invite-logo'); if (lg) lg.src = (storeConfig && storeConfig.logo) || getDefaultStoreLogo();
         const tt = document.getElementById('pwa-invite-title'); if (tt) tt.textContent = 'Instale o app ' + ((storeConfig && storeConfig.name) || '');
-        setTimeout(() => { if (!isStandaloneMode()) box.classList.remove('hidden'); }, 600);
+        setTimeout(() => {
+          if (isStandaloneMode()) return;
+          const carrinho = document.getElementById('cart-modal');
+          if (carrinho && !carrinho.classList.contains('hidden')) { window.__conviteEspera = true; return; }
+          box.classList.remove('hidden');
+        }, 600);
       } catch (e) {}
     }
     function dismissPwaInvite() { const b = document.getElementById('pwa-invite'); if (b) b.classList.add('hidden'); }
@@ -5647,6 +5653,8 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
     }
 
     function openCartModal() {
+      // o convite de instalar não pode ficar por cima do carrinho: espera fechar
+      try { const _cv = document.getElementById('pwa-invite'); if (_cv && !_cv.classList.contains('hidden')) { _cv.classList.add('hidden'); window.__conviteEspera = true; } } catch (e) {}
       const modal = document.getElementById('cart-modal');
       const body = document.getElementById('cart-modal-body');
       const prevForm = {
@@ -5834,6 +5842,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
 
     function closeCartModal() {
       document.getElementById('cart-modal').classList.add('hidden');
+      if (window.__conviteEspera && !isStandaloneMode()) { window.__conviteEspera = false; document.getElementById('pwa-invite')?.classList.remove('hidden'); }
     }
 
     function toggleChangeField() {
@@ -5990,6 +5999,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
             items: itemsList.join(', '),
             total: subtotal,
             payment,
+            pay_method: /pix/i.test(payment) ? 'PIX' : /d[eé]bito/i.test(payment) ? 'Débito' : /cr[eé]dito/i.test(payment) ? 'Crédito' : 'Dinheiro',
             change_for: trocoPara,
             notes: notasPedido
           });
@@ -19553,6 +19563,88 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
   setInterval(prcContar, 180000);
 
   window.__IGL = S;
+})();
+</script>
+<!-- arte-divulgar-v1: gera a imagem de stories da loja (cores tiradas do logo) a partir do Gestor -->
+<style>#arte-jan{display:flex}#arte-tela,#arte-pronta{display:block}#arte-jan.hidden,#arte-tela.hidden,#arte-pronta.hidden{display:none}</style>
+<div id="arte-jan" class="hidden" style="position:fixed;inset:0;z-index:2147483000;background:rgba(16,32,43,.7);align-items:center;justify-content:center;padding:8px">
+  <div role="dialog" aria-label="Arte para divulgar" style="background:#fff;border-radius:18px;padding:12px;width:min(440px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:8px">
+    <canvas id="arte-tela" width="1080" height="1920" style="margin:0 auto;height:min(58vh,720px);width:auto;max-width:100%;aspect-ratio:9/16;border:1px solid #c9d3da;border-radius:8px"></canvas>
+    <img id="arte-pronta" class="hidden" alt="Arte pronta" style="margin:0 auto;height:min(58vh,720px);width:auto;max-width:100%;aspect-ratio:9/16;border:1px solid #c9d3da;border-radius:8px">
+    <label class="text-xs font-bold text-slate-600">Frase principal<input type="text" id="arte-frase" maxlength="28" class="w-full border-2 border-slate-400 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900"></label>
+    <div id="arte-aviso" class="text-xs font-bold text-center text-slate-600">No stories, ponha a figurinha do link no espaço vazio.</div>
+    <div class="flex gap-2">
+      <button type="button" id="arte-baixar" class="flex-1 bg-slate-900 text-white font-black rounded-xl py-2.5 text-sm border-2 border-slate-900 cursor-pointer">⬇️ Baixar imagem</button>
+      <button type="button" id="arte-fechar" class="bg-white text-slate-900 font-black rounded-xl px-4 py-2.5 text-sm border-2 border-slate-500 cursor-pointer">Fechar</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const PADRAO = 'Nosso catálogo online';
+  const chave = () => 'arteFrase-' + storeSlug;
+  let logo = null, vez = 0;
+  const hsl = (r,g,b) => { r/=255; g/=255; b/=255; const M=Math.max(r,g,b), m=Math.min(r,g,b), l=(M+m)/2, d=M-m; let h=0, s=0;
+    if (d) { s=d/(1-Math.abs(2*l-1)); h = M===r ? ((g-b)/d+6)%6 : M===g ? (b-r)/d+2 : (r-g)/d+4; h*=60; } return [h,s,l]; };
+  const daLoja = () => { const h = String(storeConfig.primaryColor || storeConfig.primary_color || '').match(/^#([0-9a-f]{6})$/i); return h ? [0,2,4].map(i => parseInt(h[1].substr(i,2),16)) : [16,32,43]; };
+  function corDoLogo(img) {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 120; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img,0,0,120,120);
+      const d = x.getImageData(0,0,120,120).data, g = {};
+      for (let i=0;i<d.length;i+=4) { if (d[i+3]<200) continue; const [h,s,l] = hsl(d[i],d[i+1],d[i+2]); if (s<.35||l<.15||l>.85) continue;
+        const k = Math.round(h/20)%18, o = g[k] || (g[k]=[0,0,0,0]); o[0]++; o[1]+=d[i]; o[2]+=d[i+1]; o[3]+=d[i+2]; }
+      const v = Object.values(g).sort((a,b)=>b[0]-a[0])[0]; return v ? [v[1]/v[0],v[2]/v[0],v[3]/v[0]] : daLoja();
+    } catch (e) { return daLoja(); }
+  }
+  const lum = c => { const f = v => { v/=255; return v<=.03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4); }; return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2]); };
+  const escurece = (c,min) => { let r=c.slice(); while (1.05/(lum(r)+.05) < min) r = r.map(v=>v*.95); return r; };
+  const rgb = c => 'rgb(' + c.map(Math.round).join(',') + ')';
+  function texto(x,t,y,tam,peso,cor) { x.fillStyle=cor; do { x.font = peso+' '+tam+'px Inter, system-ui, sans-serif'; tam-=2; } while (x.measureText(t).width>980 && tam>24); x.fillText(t,540,y); }
+  function carregaLogo() {
+    const src = String(storeConfig.logo || '');
+    if (!src || src === DEFAULT_LOGO_IMG || src === NEUTRAL_LOGO_IMG) return Promise.resolve(null);
+    return new Promise(res => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => res(img); img.onerror = () => res(null);
+      img.src = /^https?:/i.test(src) ? src + (src.includes('?') ? '&' : '?') + 'arte=1' : src; });
+  }
+  async function desenha() {
+    const eu = ++vez;
+    try { await Promise.race([Promise.all([document.fonts.load('800 90px Inter'), document.fonts.load('600 50px Inter')]), new Promise(r=>setTimeout(r,1500))]); } catch (e) {}
+    if (eu !== vez) return;
+    const base = logo ? corDoLogo(logo) : daLoja(), forte = rgb(escurece(base,4.5)), viva = rgb(escurece(base,2));
+    const x = $('arte-tela').getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,1080,1920); x.textAlign='center'; x.textBaseline='middle';
+    if (logo) { const e = Math.min(620/(logo.width||600), 620/(logo.height||600)), w=(logo.width||600)*e, h=(logo.height||600)*e; x.drawImage(logo, 540-w/2, 300+(620-h)/2, w, h); }
+    else texto(x, storeConfig.name || '', 610, 110, 800, forte);
+    texto(x, $('arte-frase').value, 1000, 90, 800, forte);
+    texto(x,'Veja produtos e preços',1100,50,600,'#3c4a55'); texto(x,'pelo celular',1165,50,600,'#3c4a55');
+    x.strokeStyle=viva; x.lineWidth=13; x.lineCap='round'; x.lineJoin='round'; x.beginPath(); x.moveTo(512,1220); x.lineTo(540,1250); x.lineTo(568,1220); x.stroke();
+    texto(x,'Toque no link',1455,60,800,forte);
+    texto(x,'Não achou? Pergunte no WhatsApp',1540,34,600,'#3c4a55');
+    texto(x, storeConfig.name || '', 1605, 34, 600, '#3c4a55');
+    $('arte-tela').dataset.cor = forte; $('arte-tela').dataset.pronto = eu;
+  }
+  function volta() { $('arte-tela').classList.remove('hidden'); $('arte-pronta').classList.add('hidden'); $('arte-aviso').textContent = 'No stories, ponha a figurinha do link no espaço vazio.'; }
+  window.abrirArteDivulgar = async function () {
+    let f = ''; try { f = localStorage.getItem(chave()) || ''; } catch (e) {}
+    $('arte-frase').value = f || PADRAO; volta(); $('arte-jan').classList.remove('hidden');
+    logo = await carregaLogo(); await desenha();
+  };
+  const fecha = () => $('arte-jan').classList.add('hidden');
+  $('arte-fechar').addEventListener('click', fecha);
+  $('arte-jan').addEventListener('click', e => { if (e.target === $('arte-jan')) fecha(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('arte-jan').classList.contains('hidden')) fecha(); });
+  $('arte-frase').addEventListener('input', () => { try { localStorage.setItem(chave(), $('arte-frase').value); } catch (e) {} volta(); desenha(); });
+  function segurar() { try { $('arte-pronta').src = $('arte-tela').toDataURL('image/png'); $('arte-pronta').classList.remove('hidden'); $('arte-tela').classList.add('hidden'); $('arte-aviso').textContent = 'Segure o dedo na imagem e escolha salvar.'; } catch (e) { $('arte-aviso').textContent = 'Não deu para salvar. Tire um print desta tela.'; } }
+  $('arte-baixar').addEventListener('click', () => {
+    try {
+      $('arte-tela').toBlob(b => {
+        if (!b) return segurar();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'arte-' + storeSlug + '.png'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('arte-aviso').textContent = 'Imagem baixada. Procure na pasta de downloads ou na galeria.';
+        if (/iPad|iPhone|iPod|WhatsApp|Instagram|FBAN|FBAV/i.test(navigator.userAgent)) segurar();
+      }, 'image/png');
+    } catch (e) { segurar(); }
+  });
 })();
 </script>
 </body>

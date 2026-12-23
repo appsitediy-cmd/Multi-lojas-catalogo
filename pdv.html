@@ -5588,6 +5588,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
                 ${agePill}
               </div>
               <div class="font-bold text-slate-600">🛒 ${escapeHtml(itemsTxt)} — <span class="font-black text-slate-900">${brl(o.total)}</span></div>
+              ${String(o.notes || '').trim() ? `<div data-mb-obs class="rounded-xl px-3 py-2 bg-yellow-100 border-2 border-yellow-500 text-slate-900 text-xs font-black break-words">📝 Obs: ${escapeHtml(String(o.notes).trim())}</div>` : ''}
             </div>
             ${paySel}
             ${(primary || avisar || puxar) ? `<div class="flex flex-wrap items-center gap-2">${primary}${avisar}${puxar}</div>` : ''}
@@ -6055,6 +6056,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (o.customer_address || o.address) lines.push(`END:     ${o.customer_address || o.address}`);
       const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
       lines.push(`ITENS:   ${itemsTxt}`);
+      if (String(o.notes || '').trim()) lines.push(`OBS:     ${String(o.notes).trim()}`);
       const method = normalizePayMethod(o.pay_method);
       if ((o.pay_status || 'cod') === 'paid') {
         lines.push(`>>> ✅ JA PAGO (${method}) - NAO COBRAR <<<`);
@@ -9094,6 +9096,83 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   window.__sx = { S, matchRow, makeIdx, build, recalc, parseQty, autoMap, setRows, readFile, parseCsv };
 })();
 
+</script>
+<script>
+/* aviso-pedido-novo-v1: o caixa procura sozinho pedido novo da vitrine, toca e mostra uma faixa até alguém tocar em "Vi" */
+(function(){
+  const CADA = window.__avisoCada || 20000;   // procura a cada 20 segundos
+  const REPETE = 8000;                        // o som repete até tocar em "Vi"
+  let fila = [], som = null, ocupado = false, ctx = null;
+  const chave = () => 'avisoPedidoVisto-' + currentStore.id;
+  const vistos = () => { try { return JSON.parse(localStorage.getItem(chave()) || '[]').map(String); } catch (e) { return []; } };
+  let vistosAgora = [];                       // vale mesmo se o navegador não deixar guardar
+  const marcar = ids => { vistosAgora = vistosAgora.concat(ids.map(String)); try { localStorage.setItem(chave(), JSON.stringify(vistos().concat(ids.map(String)).slice(-300))); } catch (e) {} };
+  function tocar() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; ctx = ctx || new C();
+      if (ctx.state === 'suspended') ctx.resume();
+      [0, 0.22, 0.44].forEach((t, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square'; o.frequency.value = i === 2 ? 1320 : 990; g.gain.value = 0.16;
+        o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.16);
+      });
+      window.__avisoToques = (window.__avisoToques || 0) + 1;
+    } catch (e) {}
+  }
+  // o navegador só libera som depois do primeiro toque ou tecla na tela
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {} }, true));
+  function faixa() {
+    let f = document.getElementById('aviso-pedido');
+    if (f) return f;
+    const st = document.createElement('style');
+    st.textContent = '#aviso-pedido{position:sticky;top:0;z-index:45;display:flex;align-items:center;gap:14px;background:#b91c1c;color:#fff;padding:10px 18px;border-bottom:4px solid #facc15;font-family:Inter,system-ui,sans-serif}' +
+      '#aviso-pedido[hidden]{display:none}#aviso-pedido b{font-size:18px;font-weight:900;display:block}#aviso-pedido span{font-size:14px;font-weight:700;display:block}' +
+      '#aviso-pedido .av-txt{flex:1;min-width:0}#aviso-pedido button{background:#fff;color:#7f1d1d;border:3px solid #facc15;border-radius:12px;font-size:18px;font-weight:900;padding:8px 34px;cursor:pointer}' +
+      '#aviso-pedido i{font-style:normal;font-size:26px;animation:avp 1s infinite}@keyframes avp{50%{opacity:.25}}';
+    document.head.appendChild(st);
+    f = document.createElement('div'); f.id = 'aviso-pedido'; f.hidden = true; f.setAttribute('role', 'alert');
+    f.innerHTML = '<i>🔔</i><div class="av-txt"><b></b><span></span></div><button type="button">Vi</button>';
+    document.body.insertBefore(f, document.body.firstChild);
+    const b = f.querySelector('button');
+    b.addEventListener('mousedown', e => e.preventDefault()); // não tira o cursor do leitor de código
+    b.addEventListener('click', () => { marcar(fila.map(o => o.id)); fila = []; desenhar(); });
+    return f;
+  }
+  function desenhar() {
+    const f = faixa();
+    if (!fila.length) { f.hidden = true; clearInterval(som); som = null; return; }
+    const linha = o => `${o.customer_name || o.name || 'Cliente'} · ${brl(o.total)} · ${/retirar na loja/i.test(o.address || '') ? 'vem retirar' : 'para entregar'}`;
+    f.querySelector('b').textContent = fila.length === 1 ? 'PEDIDO NOVO DO APP' : `${fila.length} PEDIDOS NOVOS DO APP`;
+    f.querySelector('span').textContent = fila.slice(0, 3).map(linha).join('   |   ') + (fila.length > 3 ? '   |   …' : '') + '   — tecle M e Enter para abrir o painel';
+    f.hidden = false;
+    if (!som) som = setInterval(tocar, REPETE);
+  }
+  async function procurar() {
+    if (ocupado || typeof sb === 'undefined' || !sb || typeof currentStore === 'undefined' || !currentStore || !currentStore.id || !navigator.onLine) return;
+    const porta = document.getElementById('pdv-gate'); if (porta && !porta.classList.contains('hidden')) return;
+    if (currentStore.modules && currentStore.modules.deliveries === false) return; // loja sem o módulo de entregas
+    ocupado = true;
+    try {
+      const desde = new Date(Date.now() - 24 * 3600000).toISOString();
+      const { data, error } = await sb.from('customer_orders').select('id,name,customer_name,total,address,origin,stock_deducted,delivery_status,created_at')
+        .eq('store_id', currentStore.id).eq('delivery_status', 'waiting').gte('created_at', desde).order('created_at', { ascending: false }).limit(30);
+      if (error || !data) return;
+      const ja = new Set(vistos().concat(vistosAgora));
+      // só o que veio da vitrine: o que o próprio caixa lançou já baixa estoque na hora
+      const novos = data.filter(o => (o.origin || 'app') === 'app' && !o.stock_deducted && !ja.has(String(o.id)));
+      const chegou = novos.some(o => !fila.some(x => x.id === o.id));
+      const mudou = chegou || novos.length !== fila.length;
+      fila = novos;
+      if (mudou) { if (chegou) { await loadAppOrders(); tocar(); } desenhar(); }
+    } catch (e) { console.warn('[aviso de pedido]', e && e.message); }
+    finally { ocupado = false; }
+  }
+  setInterval(procurar, CADA);
+  setTimeout(procurar, 2500);
+  window.addEventListener('online', () => setTimeout(procurar, 1500));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) procurar(); });
+  window.__avisoProcurar = procurar;
+})();
 </script>
 </body>
 </html>
