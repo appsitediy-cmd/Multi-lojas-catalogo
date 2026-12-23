@@ -2360,7 +2360,7 @@
       const hasItems = cupom.length > 0;
       document.getElementById('state-caixa-livre').classList.toggle('hidden', hasItems);
       document.getElementById('state-cupom-aberto').classList.toggle('hidden', !hasItems);
-      if (!hasItems) return;
+      if (!hasItems) { saleType = 'balcao'; return; } // venda nova sempre começa em retirada (a "Entrega" não passa para a venda seguinte)
 
       const groupTotals = {};
       cupom.forEach(c => {
