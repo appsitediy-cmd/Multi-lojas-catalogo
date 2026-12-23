@@ -2326,6 +2326,7 @@
     }
     // na retirada vale o menor entre o preço de retirada e o preço normal/promoção; o atacado só entra se for menor que isso
     function precoDaLinha(c) {
+      if (c.precoPedido != null) return c.precoPedido; // linha que veio de um pedido: vale o preço combinado
       return (saleType === 'balcao' && c.pickupPrice > 0) ? Math.min(c.pickupPrice, c.base_unit) : c.base_unit;
     }
     function recalcCupomPricing() {
@@ -2723,7 +2724,17 @@
       const semCadastro = [];
       itemsArr.forEach(it => {
         const match = acharProdutoDoPedido(it);
-        if (match) addToCupom(match, Number(it.qty) || 1);
+        const qtd = Number(it.qty) || 1, preco = Number(it.price) || 0;
+        if (match && preco > 0) {
+          // pedido feito no caixa já traz o preço de cada item
+          const sub = Number(it.subtotal) > 0 ? Number(it.subtotal) : +(preco * qtd).toFixed(2);
+          const linha = { product_id: match.id, name: match.name, qty: qtd, base_unit: match.promoPrice || match.price,
+            unit_price: preco, precoPedido: preco, subtotal: sub, unit_type: match.unit,
+            pickupPrice: match.pickupPrice || null, is_diversos: false };
+          if (Math.abs(preco * qtd - sub) > 0.009) linha.custom_total = sub; // granel vendido por valor
+          cupom.push(linha);
+        }
+        else if (match) addToCupom(match, qtd);
         else {
           semCadastro.push(it.name || 'Item App');
           cupom.push({
@@ -2733,15 +2744,24 @@
           });
         }
       });
-      renderCupom();
-      const nomeCli = ord.customer_name || 'Cliente';
+      // pedido da vitrine para entregar usa o preço de entrega; "Retirar na Loja" continua com o de retirada
+      if (!/retirar na loja/i.test(ord.customer_address || ord.address || '')) setSaleType('entrega'); else renderCupom();
+      const nomeCli = ord.customer_name || ord.name || 'Cliente';
       const totalPedido = Number(ord.total) || 0;
+      let ajuste = 0;
+      if (totalPedido > 0 && !semCadastro.length) {
+        // o que faltar para bater com o pedido entra como desconto ou acréscimo
+        ajuste = +(totalPedido - getCupomSubtotal()).toFixed(2);
+        discountAmount = ajuste < 0 ? -ajuste : 0;
+        extraAmount = ajuste > 0 ? ajuste : 0;
+        renderCupom();
+      }
       const totalCaixa = getCupomNetTotal();
       let aviso = `📥 Pedido de ${nomeCli} carregado no caixa! Forma combinada: ${normalizePayMethod(ord.pay_method)}. Confira e receba.`;
       if (semCadastro.length) {
         aviso = `⚠️ ${semCadastro.length === 1 ? 'Este item não foi achado' : semCadastro.length + ' itens não foram achados'} no cadastro e está com R$ 0,00: ${semCadastro.join(', ')}. Corrija o preço no cupom.`;
-      } else if (totalPedido > 0 && Math.abs(totalPedido - totalCaixa) > 0.009) {
-        aviso = `ℹ️ O pedido de ${nomeCli} foi feito por ${brl(totalPedido)} e no caixa deu ${brl(totalCaixa)} (diferença ${brl(Math.abs(totalPedido - totalCaixa))}). Se precisar, ajuste em Desconto ou Acréscimo.`;
+      } else if (Math.abs(ajuste) > 0.009) {
+        aviso = `ℹ️ Mantido o valor do pedido de ${nomeCli}: ${brl(totalCaixa)} (${ajuste < 0 ? 'desconto' : 'acréscimo'} de ${brl(Math.abs(ajuste))}).`;
       }
       showToast(aviso);
       if (aviso.length > 60) { clearTimeout(window._tt); window._tt = setTimeout(() => document.getElementById('toast').classList.add('hidden'), 9000); }
@@ -5362,7 +5382,10 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       };
       const { error: ordErr } = await sb.from('customer_orders').insert(orderPayload);
       if (ordErr) {
-        showToast('⚠️ Rode o SQL da Etapa 5 no Supabase! (' + ordErr.message + ')');
+        console.warn('Entrega não gravada:', ordErr.message);
+        alert(delivCheckoutMode === 'paid'
+          ? '⚠️ A ENTREGA NÃO FOI CRIADA, mas a venda JÁ ENTROU no caixa.\n\nNão envie de novo agora: a venda entraria duas vezes.\n\nChame o responsável: aperte R (Vendas de Hoje), cancele essa venda (o estoque volta) e só então envie a entrega de novo.'
+          : '⚠️ A ENTREGA NÃO FOI CRIADA, mas o estoque já baixou.\n\nNão fique tentando: cada tentativa baixa o estoque outra vez.\n\nChame o responsável para acertar o estoque e anote o pedido.');
         return;
       }
 
@@ -5766,7 +5789,8 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       try {
         let res;
         if (!o.is_urgent) {
-          const dl = prompt('Horário limite ou motivo da urgência (opcional):', 'Cliente sai às 12:00');
+          const dl = prompt('Horário limite ou motivo da urgência (pode deixar vazio). Exemplo: Cliente sai às 12:00', '');
+          if (dl === null) return;
           res = await sb.from('customer_orders').update({ is_urgent: true, urgent_deadline: (dl || '').trim() }).eq('id', id);
           if (!res.error) showToast('🚨 Pedido movido para o TOPO como Entrega urgente!');
         } else {
@@ -5809,11 +5833,13 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       } finally { deliveryActionBusy = false; }
     }
 
-    async function cancelDeliveryOrder(id) {
+    async function cancelDeliveryOrder(id, liberadoPor) {
       const o = appOrders.find(x => x.id === id); if (!o || deliveryActionBusy) return;
       const hasLinkedSale = Boolean(o.linked_sale_id);
       const hadStock = Boolean(o.stock_deducted);
-      if (!confirm(`Cancelar o pedido #${o.id} de ${(o.customer_name || o.name || 'Cliente')}?\n\nOs produtos voltarão para o estoque automaticamente${hasLinkedSale ? ' e o valor será estornado do caixa' : ''}.`)) return;
+      const motivo = prompt(`Cancelar o pedido #${o.id} de ${(o.customer_name || o.name || 'Cliente')}?\n\nOs produtos voltarão para o estoque automaticamente${hasLinkedSale ? ' e o valor será estornado do caixa' : ''}.\n\nEscreva o motivo do cancelamento:`, '');
+      if (motivo === null) return;
+      if (motivo.trim().length < 3) { showToast('⚠️ Para cancelar, escreva o motivo.'); return; }
       deliveryActionBusy = true;
       try {
         if (hasLinkedSale) {
@@ -5834,7 +5860,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         }
         const { error } = await sb.from('customer_orders').update({ delivery_status: 'cancelled', is_urgent: false, stock_deducted: false, linked_sale_id: null }).eq('id', id);
         if (error) { showToast('❌ Erro ao cancelar pedido: ' + error.message); return; }
-        delivLogId(id, 'Cancelou o pedido' + (hasLinkedSale ? ' (venda estornada)' : '') + (hadStock ? ' (produtos devolvidos ao estoque)' : ''), 'cancel_pedido');
+        delivLogId(id, 'Cancelou o pedido' + (hasLinkedSale ? ' (venda estornada)' : '') + (hadStock ? ' (produtos devolvidos ao estoque)' : '') + ` · motivo: ${motivo.trim()}` + (liberadoPor ? ` · liberado por ${liberadoPor.name}` : ''), 'cancel_pedido');
         await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
         showToast(hasLinkedSale
           ? '❌ Pedido cancelado · Estornado do caixa e produtos devolvidos ao estoque.'
@@ -6735,6 +6761,7 @@ window.confirmDiscount=function(){if(!active())return _cdisc.apply(this,argument
   const pct=discMode==='pct'?Math.min(100,v):Math.min(100,v/sub*100);const p=Math.ceil(pct-0.001);
   need('desconto',p,`dar ${pct.toFixed(1).replace('.',',')}% de desconto`,by=>{_cdisc();l2log('desconto',`Desconto de ${brl(discountAmount)} (${pct.toFixed(1).replace('.',',')}%) numa venda de ${brl(sub)}`,by,cxCart());});};
 const _san=window.openCaixaMoveModal;window.openCaixaMoveModal=function(){const a=arguments;need('sangria',0,'fazer retirada ou suprimento',()=>_san.apply(this,a));};
+const _cdo=window.cancelDeliveryOrder;window.cancelDeliveryOrder=function(id){if(!active())return _cdo(id);need('cancVenda',0,'cancelar um pedido de entrega',by=>_cdo(id,by));};
 const _crs=window.cancelRecordedSale;window.cancelRecordedSale=function(idx){const s=salesHistory[idx];if(!s||!active()||(s.payments||[]).some(p=>p.troca))return _crs.apply(this,arguments);
   need('cancVenda',0,'cancelar uma venda já feita',async by=>{const tot=s.total;const n0=salesHistory.length;await _crs(idx);if(salesHistory.length<n0)l2log('cancel_venda',`Cancelou venda já feita de ${brl(tot)} (itens voltaram ao estoque)`,by,{tipo:'venda_feita',venda_id:s.id,feita_em:s.dateTime||s.time||'',cliente:s.client||'',pagamentos:(s.payments||[]).map(p=>({forma:p.method||p.type||p.name||'',valor:p.amount!=null?p.amount:p.value})),desconto:s.discount||0,itens:(s.items||[]).map(cxIt)});});};
 const _gm=window.goToManager;window.goToManager=function(){need('func',0,'abrir o Gestor',()=>_gm());};
