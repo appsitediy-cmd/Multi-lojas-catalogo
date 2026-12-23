@@ -2360,12 +2360,24 @@
     function getCupomSubtotal() { return cupom.reduce((s, x) => s + Number(x.subtotal || 0), 0); }
     function getCupomNetTotal() { return Math.max(0, +(getCupomSubtotal() - discountAmount + extraAmount).toFixed(2)); }
 
+    // Pedido puxado cujos itens foram todos apagados: solta, para a próxima venda não contar como pagamento dele
+    let pedidoNaTela = null;
+    function soltarPedidoSeEsvaziou() {
+      if (!activeAppOrderId || pedidoNaTela !== activeAppOrderId) return;
+      activeAppOrderId = null; activeAppOrderPre = null; pedidoNaTela = null;
+      discountAmount = 0; extraAmount = 0; currentPayments = [];
+      document.getElementById('top-client-name').textContent = 'Consumidor';
+      showToast('ℹ️ Venda vazia: o pedido continua no painel, esperando.');
+    }
+    const AVISO_JA_NA_FILA = '⚠️ Este pedido JÁ ESTÁ no painel do motoboy. Não envie de novo.\n\nAperte M e use os botões do próprio pedido ("Saiu para entrega").\n\nPara só limpar a tela: Cancelar Venda (o pedido continua no painel).';
+
     function renderCupom() {
       recalcCupomPricing();
       const hasItems = cupom.length > 0;
       document.getElementById('state-caixa-livre').classList.toggle('hidden', hasItems);
       document.getElementById('state-cupom-aberto').classList.toggle('hidden', !hasItems);
-      if (!hasItems) { saleType = 'balcao'; return; } // venda nova sempre começa em retirada (a "Entrega" não passa para a venda seguinte)
+      if (!hasItems) { saleType = 'balcao'; soltarPedidoSeEsvaziou(); return; } // venda nova sempre começa em retirada (a "Entrega" não passa para a venda seguinte)
+      pedidoNaTela = activeAppOrderId;
 
       const groupTotals = {};
       cupom.forEach(c => {
@@ -5267,6 +5279,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     function openDeliveryCheckoutModal(mode) {
       if (!cupom.length) { showToast('⚠️ Lance pelo menos 1 produto no caixa primeiro.'); return; }
+      if (activeAppOrderId) { alert(AVISO_JA_NA_FILA); return; }
       delivCheckoutMode = mode;
       const tot = getCupomNetTotal();
       const hdr = document.getElementById('deliv-co-header');
@@ -5307,6 +5320,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
 
     async function confirmDeliveryCheckout() {
       if (deliveryActionBusy) return;
+      if (activeAppOrderId) { alert(AVISO_JA_NA_FILA); return; }
       if (!navigator.onLine || !sb || !currentStore) { showToast('🟠 Conecte à internet para salvar entregas na fila.'); return; }
       if (delivCoMissing()) return;
       deliveryActionBusy = true;
