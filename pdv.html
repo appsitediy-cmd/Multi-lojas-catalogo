@@ -4769,6 +4769,13 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       return [];
     }
 
+    // Itens para MOSTRAR na tela/ficha: o pedido da vitrine chega como texto ("1x A, 2x B") e já traz a quantidade
+    function textoItensPedido(raw) {
+      const s = typeof raw === 'string' ? raw.trim() : '';
+      if (/^\d+(?:[.,]\d+)?\s*x\s/i.test(s)) return s.split(/,\s+(?=\d+(?:[.,]\d+)?\s*x\s)/i).join(' + ');
+      return parseOrderItems(raw).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
+    }
+
     function normalizePayMethod(m) {
       const s = String(m || '').trim();
       if (/pix/i.test(s)) return 'PIX';
@@ -5518,7 +5525,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       const schedAlert = isDeliveryScheduledAlert(o), schedQuiet = isDeliveryScheduledQuiet(o);
       const method = normalizePayMethod(o.pay_method);
       const changeFor = parseFloat(o.change_for) || 0;
-      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ') || 'Itens do pedido';
+      const itemsTxt = textoItensPedido(o.items) || 'Itens do pedido';
       const dt = new Date(o.order_date || o.created_at);
       const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const dayLbl = delivDayLabel(o);
@@ -5886,7 +5893,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function openDeliverySettleModal(id) {
       const o = appOrders.find(x => x.id === id); if (!o) return;
       delivSettleId = id;
-      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
+      const itemsTxt = textoItensPedido(o.items);
       document.getElementById('deliv-settle-summary').innerHTML = `
         <div class="text-sm font-black text-slate-900">#${o.id} — ${escapeHtml((o.customer_name || o.name || 'Cliente'))}</div>
         <div class="text-slate-600">${escapeHtml(itemsTxt)}</div>
@@ -6054,7 +6061,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       lines.push(`PEDIDO #${o.id} [${(o.origin || 'app').toUpperCase()}]`);
       lines.push(`CLIENTE: ${(o.customer_name || o.name || 'Cliente')} ${(o.customer_phone || o.phone) ? '| ' + (o.customer_phone || o.phone) : ''}`);
       if (o.customer_address || o.address) lines.push(`END:     ${o.customer_address || o.address}`);
-      const itemsTxt = (parseOrderItems(o.items)).map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
+      const itemsTxt = textoItensPedido(o.items);
       lines.push(`ITENS:   ${itemsTxt}`);
       if (String(o.notes || '').trim()) lines.push(`OBS:     ${String(o.notes).trim()}`);
       const method = normalizePayMethod(o.pay_method);
