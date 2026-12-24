@@ -2557,7 +2557,7 @@
     function openPdvSupportWhatsApp(customText) {
       const loja = (currentStore && currentStore.name) ? currentStore.name : (storeSlug || 'Minha Loja');
       const msg = customText || `Olá! Sou da loja ${loja} e preciso falar com o suporte sobre o acesso ao PDV.`;
-      window.open(`https://wa.me/${PDV_SUPPORT_WA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+      abrirWhats(`https://wa.me/${PDV_SUPPORT_WA}?text=${encodeURIComponent(msg)}`);
     }
 
     function hasPdvDeliveryModule() {
@@ -5085,7 +5085,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
     function cadAbrirZap(fone, nome) {
       const d = cadLimpaFone(fone);
       if (d.length < 10) { showToast('⚠️ Telefone incompleto.'); return false; }
-      window.open(`https://wa.me/55${d}?text=${encodeURIComponent(cadTexto(nome))}`, '_blank', 'noopener');
+      abrirWhats(`https://wa.me/55${d}?text=${encodeURIComponent(cadTexto(nome))}`);
       return true;
     }
     function cadMandarVitrine(fone, nome) { if (cadAbrirZap(fone, nome)) { try { window.l2log && window.l2log('Mandou a vitrine', `${nome} ${fone}`, null); } catch (e) {} } }
@@ -5245,7 +5245,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (fone.length < 10) { vitAviso('⚠️ O WhatsApp está incompleto. Precisa de DDD + número.'); return; }
       vitAviso('');
       const d = fone;
-      window.open(`https://wa.me/55${d}?text=${encodeURIComponent(vitTexto(nome))}`, '_blank', 'noopener');
+      abrirWhats(`https://wa.me/55${d}?text=${encodeURIComponent(vitTexto(nome))}`);
       try { window.l2log && window.l2log('Mandou a vitrine', `${nome || 'sem nome'} ${document.getElementById('vit-tel').value}`, null); } catch (e) {}
       const bt = document.getElementById('vit-cad'); bt.classList.add('hidden');
       try {
@@ -5281,7 +5281,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (digits.length < 10) return;
       const first = (name || 'cliente').split(' ')[0];
       const msg = `Olá, ${first}! 😊 Passando para saber se está precisando repor algum item hoje. Se quiser, já separamos para entrega!`;
-      window.open(`https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      abrirWhats(`https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(msg)}`);
     }
 
     function openDeliveryCheckoutModal(mode) {
@@ -5729,7 +5729,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       } else {
         msg = `Olá, ${first}! 😊 Aqui é a equipe${loja}. Recebemos o seu pedido e ele já está sendo separado. Avisamos assim que sair para entrega.`;
       }
-      window.open(`https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      abrirWhats(`https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(msg)}`);
     }
 
     async function markDeliveryOut(id) {
@@ -9187,6 +9187,32 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
   document.addEventListener('visibilitychange', () => { if (!document.hidden) procurar(); });
   window.__avisoProcurar = procurar;
 })();
+</script>
+<script>
+/* whats-no-programa-v1: no computador da loja abre direto no WhatsApp instalado (sem aba nova), com saida para o navegador. So no caixa e no Gestor. */
+function abrirWhats(url) {
+  const fone = String(url).match(/(?:wa\.me\/|[?&]phone=)(\d+)/), texto = String(url).match(/[?&]text=([^&]*)/);
+  const web = () => window.open(url, '_blank', 'noopener,noreferrer');
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || !fone) { web(); return; } // no celular o link normal ja abre o aplicativo
+  const programa = () => { const a = document.createElement('a'); a.href = 'whatsapp://send?phone=' + fone[1] + (texto ? '&text=' + texto[1] : ''); a.click(); };
+  const usaNavegador = () => { try { return localStorage.getItem('whatsNoNavegador') === '1' || window.__whatsNavegador === true; } catch (e) { return window.__whatsNavegador === true; } };
+  const escolher = nav => { window.__whatsNavegador = nav; try { localStorage.setItem('whatsNoNavegador', nav ? '1' : '0'); } catch (e) {} };
+  const noNavegador = usaNavegador();
+  if (noNavegador) web(); else programa();
+  let f = document.getElementById('whats-faixa');
+  if (!f) {
+    f = document.createElement('div'); f.id = 'whats-faixa'; f.setAttribute('role', 'status');
+    f.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100060;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 20px);background:#0f172a;color:#fff;border:2px solid #22c55e;border-radius:14px;padding:10px 14px;font:700 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+    f.innerHTML = '<span></span><button type="button" style="background:#fff;color:#0f172a;border:0;border-radius:10px;padding:8px 14px;font:800 13px Inter,system-ui,sans-serif;cursor:pointer"></button>';
+    f.querySelector('button').addEventListener('mousedown', e => e.preventDefault()); // nao tira o cursor do leitor de codigo
+    document.body.appendChild(f);
+  }
+  f.querySelector('span').textContent = noNavegador ? 'Abrindo o WhatsApp no navegador.' : 'Abrindo no WhatsApp do computador.';
+  const b = f.querySelector('button');
+  b.textContent = noNavegador ? 'Usar o programa do computador' : 'Não abriu? Usar no navegador';
+  b.onclick = () => { escolher(!noNavegador); f.style.display = 'none'; if (noNavegador) programa(); else web(); };
+  f.style.display = 'flex'; clearTimeout(f.t); f.t = setTimeout(() => { f.style.display = 'none'; }, 10000);
+}
 </script>
 </body>
 </html>

@@ -3114,7 +3114,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       const text = customNeed
         ? `Olá! Sou da loja ${loja} (${plano}) e preciso de ajuda para ${customNeed}.`
         : `Olá! Sou da loja ${loja} (${plano}) e preciso de suporte no Painel Gestor.`;
-      window.open(`https://wa.me/${SAAS_SUPPORT_WA}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      abrirWhats(`https://wa.me/${SAAS_SUPPORT_WA}?text=${encodeURIComponent(text)}`);
     }
 
     function openSaasUpgradeModal(modKey) {
@@ -11626,7 +11626,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       let num = document.getElementById('reheat-phone').value.replace(/\D/g, '');
       if (num.length >= 10 && num.length <= 11 && !num.startsWith('55')) num = '55' + num;
       const msg = encodeURIComponent(document.getElementById('reheat-message').value.trim());
-      window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank', 'noopener,noreferrer');
+      abrirWhats(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`);
       closeReheatModal();
     }
 
@@ -12804,7 +12804,7 @@ body.gv2 #mgr-sec-6{background:#fff!important;border:2px solid #dc2626!important
       <div class="p-5 space-y-4">
         <p id="saas-up-desc" class="text-xs font-semibold text-slate-600 leading-relaxed"></p>
         <div id="saas-up-benefits" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 text-xs font-bold text-slate-800"></div>
-        <a id="saas-up-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition">
+        <a id="saas-up-wa-link" href="#" onclick="event.preventDefault(); abrirWhats(this.href)" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.04 2.003C8.32 2.003 2.04 8.283 2.04 16c0 2.47.65 4.88 1.88 7.01L2 30l7.19-1.88A13.94 13.94 0 0 0 16.04 30C23.76 30 30 23.72 30 16S23.76 2.003 16.04 2.003zm0 25.63c-2.17 0-4.3-.58-6.16-1.69l-.44-.26-4.27 1.12 1.14-4.16-.29-.46a11.58 11.58 0 0 1-1.78-6.18c0-6.4 5.21-11.61 11.62-11.61 6.4 0 11.61 5.21 11.61 11.61 0 6.41-5.21 11.63-11.43 11.63zm6.37-8.71c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9 1.13-1.1 1.36-.2.23-.41.26-.76.09-.35-.17-1.47-.54-2.8-1.73-1.04-.93-1.74-2.07-1.94-2.42-.2-.35-.02-.54.15-.71.16-.16.35-.41.52-.61.17-.2.23-.35.35-.58.12-.23.06-.44-.03-.61-.09-.17-.78-1.88-1.07-2.58-.28-.68-.57-.58-.78-.59h-.67c-.23 0-.61.09-.93.44-.32.35-1.22 1.19-1.22 2.9 0 1.71 1.25 3.36 1.42 3.59.17.23 2.46 3.76 5.96 5.27.83.36 1.48.57 1.99.73.84.27 1.6.23 2.2.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41z"/></svg>
           <span>Falar no WhatsApp para Ativar</span>
         </a>
@@ -19646,6 +19646,32 @@ body>footer.sticky .text-slate-500,body>footer.sticky #footer-store-label{color:
     } catch (e) { segurar(); }
   });
 })();
+</script>
+<script>
+/* whats-no-programa-v1: no computador da loja abre direto no WhatsApp instalado (sem aba nova), com saida para o navegador. So no caixa e no Gestor. */
+function abrirWhats(url) {
+  const fone = String(url).match(/(?:wa\.me\/|[?&]phone=)(\d+)/), texto = String(url).match(/[?&]text=([^&]*)/);
+  const web = () => window.open(url, '_blank', 'noopener,noreferrer');
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || !fone) { web(); return; } // no celular o link normal ja abre o aplicativo
+  const programa = () => { const a = document.createElement('a'); a.href = 'whatsapp://send?phone=' + fone[1] + (texto ? '&text=' + texto[1] : ''); a.click(); };
+  const usaNavegador = () => { try { return localStorage.getItem('whatsNoNavegador') === '1' || window.__whatsNavegador === true; } catch (e) { return window.__whatsNavegador === true; } };
+  const escolher = nav => { window.__whatsNavegador = nav; try { localStorage.setItem('whatsNoNavegador', nav ? '1' : '0'); } catch (e) {} };
+  const noNavegador = usaNavegador();
+  if (noNavegador) web(); else programa();
+  let f = document.getElementById('whats-faixa');
+  if (!f) {
+    f = document.createElement('div'); f.id = 'whats-faixa'; f.setAttribute('role', 'status');
+    f.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100060;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 20px);background:#0f172a;color:#fff;border:2px solid #22c55e;border-radius:14px;padding:10px 14px;font:700 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+    f.innerHTML = '<span></span><button type="button" style="background:#fff;color:#0f172a;border:0;border-radius:10px;padding:8px 14px;font:800 13px Inter,system-ui,sans-serif;cursor:pointer"></button>';
+    f.querySelector('button').addEventListener('mousedown', e => e.preventDefault()); // nao tira o cursor do leitor de codigo
+    document.body.appendChild(f);
+  }
+  f.querySelector('span').textContent = noNavegador ? 'Abrindo o WhatsApp no navegador.' : 'Abrindo no WhatsApp do computador.';
+  const b = f.querySelector('button');
+  b.textContent = noNavegador ? 'Usar o programa do computador' : 'Não abriu? Usar no navegador';
+  b.onclick = () => { escolher(!noNavegador); f.style.display = 'none'; if (noNavegador) programa(); else web(); };
+  f.style.display = 'flex'; clearTimeout(f.t); f.t = setTimeout(() => { f.style.display = 'none'; }, 10000);
+}
 </script>
 </body>
 </html>
