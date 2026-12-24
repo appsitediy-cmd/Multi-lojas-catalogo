@@ -5288,7 +5288,11 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (!cupom.length) { showToast('⚠️ Lance pelo menos 1 produto no caixa primeiro.'); return; }
       if (activeAppOrderId) { alert(AVISO_JA_NA_FILA); return; }
       delivCheckoutMode = mode;
+      // para entrega vale o preço de entrega: mostra o total certo sem mexer na venda (se apertar Voltar, nada muda)
+      const totAntes = getCupomNetTotal(), tipoAntes = saleType;
+      if (tipoAntes !== 'entrega') { saleType = 'entrega'; recalcCupomPricing(); }
       const tot = getCupomNetTotal();
+      if (tipoAntes !== 'entrega') { saleType = tipoAntes; recalcCupomPricing(); }
       const hdr = document.getElementById('deliv-co-header');
       const ttl = document.getElementById('deliv-co-title');
       if (mode === 'paid') {
@@ -5305,7 +5309,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
         document.getElementById('deliv-co-change-wrap').classList.remove('hidden');
       }
       const summaryTxt = cupom.map(it => `${fmtQ(it.qty)}x ${it.name}`).join(' + ');
-      document.getElementById('deliv-co-summary').innerHTML = `🛒 ${escapeHtml(summaryTxt)}<div class="text-sm font-black text-slate-900 mt-1">Total: ${brl(tot)}</div>`;
+      document.getElementById('deliv-co-summary').innerHTML = `🛒 ${escapeHtml(summaryTxt)}<div class="text-sm font-black text-slate-900 mt-1">Total: ${brl(tot)}</div>` + (Math.abs(tot - totAntes) > 0.001 ? `<div class="text-[11px] font-black text-amber-700 mt-0.5">🛵 Preço de entrega aplicado (na retirada era ${brl(totAntes)})</div>` : '');
       ['deliv-co-phone','deliv-co-name','deliv-co-address','deliv-co-change','deliv-co-sched','deliv-co-deadline'].forEach(id => { document.getElementById(id).value = ''; });
       foneSet(document.getElementById('deliv-co-phone'), '');
       document.getElementById('deliv-co-alert').value = '30';
@@ -5330,6 +5334,7 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       if (activeAppOrderId) { alert(AVISO_JA_NA_FILA); return; }
       if (!navigator.onLine || !sb || !currentStore) { showToast('🟠 Conecte à internet para salvar entregas na fila.'); return; }
       if (delivCoMissing()) return;
+      if (saleType !== 'entrega') setSaleType('entrega'); // mandou para entrega: vale o preço de entrega, mesmo sem tocar em "Entrega"
       deliveryActionBusy = true;
       try {
       const tot = getCupomNetTotal();
@@ -5424,12 +5429,13 @@ Deseja imprimir o comprovante térmico para entregar ao cliente?`)) {
       closeModal('modal-delivery-checkout');
       delivWarnHide();
       await Promise.all([loadCatalog(), loadAppOrders(), loadTodaySales()]);
-      openMotoboyModal();
+      openMotoboyModal(undefined, true);
       showToast(delivCheckoutMode === 'paid' ? '✅ Venda recebida no caixa e enviada para entrega!' : '✅ Pedido enviado para entrega (cobrar na entrega) · Estoque reservado!');
       } finally { deliveryActionBusy = false; }
     }
 
-    function openMotoboyModal(focusId) {
+    function openMotoboyModal(focusId, semCalar) {
+      if (!semCalar && window.__avisoViu) window.__avisoViu(); // quem abriu o painel já viu o pedido novo: o apito para
       mbFocusId = (typeof focusId === 'number') ? focusId : null;
       openModal('modal-motoboy');
       loadAppOrders().then(renderMotoboyPanel);
@@ -9174,6 +9180,7 @@ function bindTabs(){body().querySelectorAll('[data-tab]').forEach(b=>b.onclick=(
     } catch (e) { console.warn('[aviso de pedido]', e && e.message); }
     finally { ocupado = false; }
   }
+  window.__avisoViu = () => { if (fila.length) { marcar(fila.map(o => o.id)); fila = []; desenhar(); } };
   setInterval(procurar, CADA);
   setTimeout(procurar, 2500);
   window.addEventListener('online', () => setTimeout(procurar, 1500));
